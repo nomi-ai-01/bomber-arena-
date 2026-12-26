@@ -1,0 +1,95 @@
+{
+ "id": "bomber-arena",
+ "name": "Bomber Arena 3D",
+ "short_name": "Bomber 3D",
+ "description": "Bomberman-style 3D arcade game: 28 stages in 7 worlds, bosses, 24 heroes, co-op, daily challenge and online ranks.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b1020",
+ "theme_color": "#0b1020",
+ "lang": "en",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "display_override": [
+  "standalone",
+  "fullscreen"
+ ],
+ "dir": "ltr",
+ "prefer_related_applications": false,
+ "related_applications": [],
+ "launch_handler": {
+  "client_mode": "navigate-existing"
+ },
+ "handle_links": "preferred",
+ "edge_side_panel": {
+  "preferred_width": 420
+ },
+ "shortcuts": [
+  {
+   "name": "Daily Challenge",
+   "short_name": "Daily",
+   "url": "./?mode=daily",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Co-op 2P",
+   "short_name": "Co-op",
+   "url": "./?mode=coop",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "screenshot-narrow.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Arena with bombs and bots"
+  },
+  {
+   "src": "screenshot-wide.png",
+   "sizes": "1920x1080",
+   "type": "image/png",
+   "form_factor": "wide",
+   "label": "Bomber Arena on a big screen"
+  }
+ ]
+}
