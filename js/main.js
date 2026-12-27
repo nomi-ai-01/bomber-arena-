@@ -4,7 +4,7 @@ import { FX } from './fx.js';
 import { input, initInput, initTouch, pollGamepad } from './input.js';
 import { UI, dailyInfo } from './ui.js';
 import * as audio from './audio.js';
-import { setLang, t } from './i18n.js';
+import { setLang, t, getLang } from './i18n.js';
 import * as store from './storage.js';
 import { icons_ok } from './selftest.js';
 import { svg } from './icons.js';
@@ -60,7 +60,14 @@ function showcase(h, tintId, o = {}) {
 }
 
 /* ---------- loader ---------- */
-function loaderOn(text, p) { const l = $('loader'); l.classList.remove('off'); l.style.display = ''; $('ltxt').textContent = text || t('loading'); $('lfill').style.width = Math.round((p || 0.1) * 100) + '%'; }
+const TIPS = [
+  ['Bombs blow up in a plus shape. Hide around a corner.', 'Bomb + shakal mein phatta hai. Mor ke peeche chhupo.'],
+  ['Break crates to find power-ups.', 'Dabbe torho, power-ups milenge.'],
+  ['One bomb can set off another.', 'Ek bomb doosre ko bhi phaar deta hai.'],
+  ['Pinch with two fingers to zoom the arena.', 'Do ungliyon se zoom karo.'],
+  ['Every hero has a different skill. Try them all.', 'Har hero ki alag taqat hai. Sab azmao.']
+];
+function loaderOn(text, p) { const tip = TIPS[Math.floor(Math.random() * TIPS.length)]; $('ltip').textContent = tip[getLang() === 'rm' ? 1 : 0]; const l = $('loader'); l.classList.remove('off'); l.style.display = ''; $('ltxt').textContent = text || t('loading'); $('lfill').style.width = Math.round((p || 0.1) * 100) + '%'; }
 function loaderOff() { const l = $('loader'); l.classList.add('off'); setTimeout(() => { if (l.classList.contains('off')) l.style.display = 'none'; }, 450); document.body.classList.remove('loading'); }
 
 /* ---------- run lifecycle ---------- */
@@ -96,6 +103,8 @@ async function startRun(run) {
   audio.resumeMusic(); audio.music(trackFor(g));
   main.state = 'play'; main.last = performance.now(); loaderOff();
   layout(); guardBack();
+  const boss = g.ps.find(p => p.type === 'boss');
+  if (boss) startIntro(boss);
   if (run.mode !== 'custom') { S().stats.plays++; store.addProgress('plays'); store.persist(); }
   if (main.tut) tutorialStep(true);
 }
@@ -112,10 +121,26 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) audio
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 
 function stopGame() {
+  clearIntro();
   main.state = 'menu'; main.g = null; main.paused = false; input.clear(); input.enabled = false;
   UI.hud.show(false); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
   main.R.stopGame(); main.fx.clear(); layout();
 }
+
+/* ---------- boss intro: the camera visits the boss before the fight; tap to skip ---------- */
+function startIntro(boss) {
+  main.state = 'intro'; main.introEnd = performance.now() + 3400; main.introFrom = performance.now();
+  main.R.introP = boss;
+  $('iname').textContent = boss.name; $('iskip').textContent = getLang() === 'rm' ? 'Chhorne ke liye tap karo' : 'Tap to skip'; $('intro').hidden = false;
+  $('touch').style.visibility = $('touch2').style.visibility = 'hidden'; document.body.classList.add('intro');
+  audio.play('boss');
+}
+function endIntro() {
+  if (main.state !== 'intro') return;
+  main.state = 'play'; main.last = performance.now(); input.clear();
+  clearIntro();
+}
+function clearIntro() { document.body.classList.remove('intro'); $('intro').hidden = true; $('touch').style.visibility = $('touch2').style.visibility = ''; if (main.R) main.R.introP = null; }
 
 /* ---------- tutorial (first campaign stage) ---------- */
 function tutorialStep(init) {
@@ -185,6 +210,7 @@ function frame(now) {
   const dt = Math.min(raw, 0.05);
   pollGamepad();
   const g = main.g;
+  if (main.state === 'intro' && now >= main.introEnd) endIntro();
   if (main.state === 'play' && g && !main.paused) {
     for (let i = 0; i < 2; i++) { if (input.bomb[i]) { g.bombReq[i] += input.bomb[i]; input.bomb[i] = 0; } }
     g.update(dt);
@@ -447,6 +473,7 @@ function onBack() {
   else if (main.state === 'result') leave(main.run && main.run.mode === 'custom' ? 'editor' : 'home');
   else if (main.state === 'revive') declineRevive();
   else if (main.state === 'menu' && UI.curName && UI.curName !== 'home') UI.back();
+  else if (main.state === 'intro') endIntro();
   else if (main.state !== 'loading') handled = false;
   if (handled) guardBack(); else history.back();
 }
@@ -460,6 +487,8 @@ async function boot() {
   UI.init(app); applyCfg();
   addEventListener('popstate', onBack);
   addEventListener('pointerup', guardBack);
+  $('intro').addEventListener('pointerdown', () => { if (performance.now() - main.introFrom > 500) endIntro(); });
+  addEventListener('keydown', e => { if (main.state === 'intro' && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); endIntro(); } }, true);
   $('bPause').onclick = pause; $('bCam').onclick = cycleCam; $('bSnd').onclick = toggleMute;
   $('stage').addEventListener('pointerdown', e => { audio.unlock(); main.spinX = e.clientX; });
   addEventListener('pointerdown', () => { audio.unlock(); if (!main.musicStarted) { main.musicStarted = true; audio.music(main.g && main.state !== 'menu' ? trackFor(main.g) : 'menu'); } }, { once: false });

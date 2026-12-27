@@ -426,7 +426,7 @@ export class Renderer3D {
     this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = (this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1) * (this.opt.fx || 1); fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
     this.buildWorld(g.worldIdx, g.W, g.H);
     this.clearGame();
-    this.showG.visible = false; this.gameG.visible = true; this.focusHero = false; this.look = null; this.cw = 0;
+    this.showG.visible = false; this.gameG.visible = true; this.focusHero = false; this.introP = null; this.look = null; this.cw = 0;
     this.sun.visible = true;
     // gimmick visuals
     const R = this.worldRes(g.worldIdx);
@@ -609,6 +609,16 @@ export class Renderer3D {
     cam.position.lerp(this.tmpV.set(px, 0.6 + Math.sin(el) * d, py + Math.cos(el) * d), k);
     cam.lookAt(this.look); this.fogFor(cam.position.distanceTo(this.look));
   }
+  /* boss intro: swoop from the arena view down to the boss */
+  introCamera(dt) {
+    const cam = this.cam, g = this.g, [px, py] = g.pos(this.introP);
+    cam.setViewOffset(this.cw, this.ch, 0, this.ch * 0.06, this.cw, this.ch);
+    if (!this.look) this.look = new THREE.Vector3(cam.position.x, 0, cam.position.z - cam.position.y / Math.tan(this.fitEl));
+    const k = this.rm ? 1 : Math.min(1, dt * 2.6), el = 0.5, d = cam.aspect > 1.15 ? 5.5 : 7;
+    this.look.lerp(this.tmpV.set(px, 1, py), k);
+    cam.position.lerp(this.tmpV.set(px, 1 + Math.sin(el) * d, py + Math.cos(el) * d), k);
+    cam.lookAt(this.look); this.fogFor(cam.position.distanceTo(this.look));
+  }
   /* haze starts behind the arena, whatever the camera distance */
   fogFor(d) { const f = this.sc.fog; f.near = this.dark ? Math.max(2, d - 2) : d + 9; f.far = this.dark ? d + 12 : d + 60; }
   /* pinch / wheel / buttons: zoom; two-finger drag: move the view */
@@ -617,6 +627,7 @@ export class Renderer3D {
   resetView() { this.zoom = 1; this.pan.x = this.pan.z = 0; this.chase = null; }
   placeCamera(dt) {
     const cam = this.cam, g = this.g;
+    if (this.mode === 'game' && g && this.introP) return this.introCamera(dt);
     if (this.mode === 'game' && g && this.focusHero && g.ps[0]) return this.focusCamera(dt);
     if (this.look) { this.look = null; this.cw = 0; }
     if (this.mode === 'game' && g) {
@@ -742,14 +753,14 @@ export class Renderer3D {
       }
       const [x, y] = g.pos(p), lift = (p.hover || p.flying) ? 0.28 + Math.sin(an * 5 + p.id) * 0.05 : 0;
       e.grp.position.set(x, lift, y);
-      const dv = this.focusHero && p === g.ps[0] ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
+      const dv = (this.focusHero && p === g.ps[0]) || p === this.introP ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
       let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13); e.grp.rotation.y = e.ang;
       const dying = !p.alive;
       if (p.alive && e.root && !this.findAnim(e, 'death')) e.root.scale.setScalar(e.base);
       const star = this.focusHero && p === g.ps[0]; // the result screen looks at the hero
       e.grp.visible = star || p.alive || p.deathT < 1.3;
       if (dying) { this.playAnim(e, 'death', true); if (!this.findAnim(e, 'death') && e.root) { const s = Math.max(0, 1 - p.deathT * 2); e.root.scale.setScalar(e.base * s); } }
-      else if (won && p.human >= 0 && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
+      else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');
       if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1 + 0.06 * Math.sin(an * 5)); }
       if (e.icon) e.icon.visible = p.alive;

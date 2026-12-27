@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bomber Arena 3D</title>
-<meta name="description" content="Bomber Arena 3D - a free Bomberman-style arcade game: 28 stages, 7 worlds, bosses, 24 heroes, co-op and more.">
+<meta name="description" content="Bomber Arena 3D - a free Bomberman-style arcade game: 32 stages, 8 worlds, bosses, 24 heroes, co-op and more.">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -54,7 +54,8 @@
   <div id="modal" hidden></div>
   <div id="toasts"></div>
   <div id="fps" hidden></div>
-  <div id="loader"><div class="lcard"><div class="llogo">BOMBER ARENA</div><div class="lbar"><i id="lfill"></i></div><div class="ltxt" id="ltxt">Loading...</div></div></div>
+  <div id="loader"><img class="lart" src="ui/splash.webp" alt=""><div class="lcard"><div class="llogo">BOMBER ARENA</div><div class="lbar"><i id="lfill"></i></div><div class="ltxt" id="ltxt">Loading...</div><div class="ltip" id="ltip"></div></div></div>
+  <div id="intro" hidden><div class="cine t"></div><div class="cine b"><div class="iboss">BOSS</div><div class="iname" id="iname"></div><div class="iskip" id="iskip"></div></div></div>
   <button id="upd" hidden></button>
   <noscript>This game needs JavaScript.</noscript>
 </div>

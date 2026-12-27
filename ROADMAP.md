@@ -5,14 +5,14 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
-## Abhi (v3.6.0)
+## Abhi (v3.8.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
 3D menus, 6-tab settings, offline PWA.
 
 ## Review: kami kahan hai
-1. Awaaz aur music poori code se banti hai (js/audio.js) — sab se bari kami.
-2. Game khulte waqt koi asli loading screen / intro nahi.
-3. Jeet, haar, boss aane par koi cinematic camera ya character animation nahi.
+1. (Ho gaya 3.7) Asli awaazein aur music.
+2. (Ho gaya 3.8) Loading art.
+3. (Ho gaya 3.8) Boss intro camera; jeet par dance.
 4. Campaign ek list hai; 3D world map nahi.
 5. Kahani nahi (hero, villain, har duniya ki baat).
 6. Power-ups / hits par character reaction kam.
@@ -20,7 +20,7 @@ High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 mod
 
 ## Kaam (tarteeb se)
 - [x] 3.7 Asli recorded sound effects aur music (CC0) — sounds/, js/audio.js
-- [ ] 3.8 Loading screen (3D + progress bar), boss intro camera, jeet par hero dance
+- [x] 3.8 Loading screen art (ui/splash.webp), boss intro camera (jeet par hero dance pehle se hai)
 - [ ] 3.9 3D world map (8 duniyayein, raaste par stages)
 - [ ] 4.0 Kahani: 3D hero portraits ke saath dialogue har duniya / boss se pehle (EN + Roman Urdu)
 - [ ] 4.1 Polish: character reactions, nayi power-up effects, phone performance

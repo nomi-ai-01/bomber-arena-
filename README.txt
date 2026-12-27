@@ -1,3 +1,7 @@
+3.8.0
+- Loading screen with art of the heroes and bosses, and tips.
+- Every boss fight opens with a short camera visit to the boss (tap to skip).
+
 3.7.0
 - Recorded sound effects and jingles; a music track for the menu, each of the 8 worlds and boss fights (all CC0, see sounds/CREDITS.txt).
   Upload the sounds/ folder too.
