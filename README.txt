@@ -1,3 +1,9 @@
+3.6.0
+- New 8th world Neon City (4 stages, Mecha Titan boss): 32 stages in all.
+- Settings in 6 tabs: sound, graphics, camera, controls, game, more.
+- 3D look on every menu; effects (flames, debris, smoke, conveyor arrows) built from models.
+- New models: Kenney City Kit/Quaternius (CC0) and KayKit City Builder (CC0).
+
 3.5.0
 - Clear picture from any camera distance (haze now follows the camera); sharper resolution, no camera jumps.
 - Game pieces are downloaded CC0 models: floor tiles, stone walls, bombs, power-ups, spikes, teleport pads, crystal core.

@@ -28,11 +28,15 @@ export const UI = {
     const prev = this.cur;
     if (!opts.replace && this.curName && this.curName !== 'home' && prev && !opts.noPush) this.stack.push({ name: this.curName, params: this.curParams });
     if (name === 'home') this.stack = [];
+    // same screen redrawn (toggle, tab): swap at once, keep the scroll place, no entrance animation
+    const same = !!prev && this.curName === name, top = same ? (prev.querySelector('.scroll') || {}).scrollTop || 0 : 0;
     this.curName = name; this.curParams = params;
     const el = document.createElement('div'); el.className = 'screen ' + (R[name].cls || '');
     el.innerHTML = R[name](params);
     this.root.appendChild(el); this.cur = el;
-    if (prev) { prev.classList.add('out'); setTimeout(() => prev.remove(), 210); }
+    if (same) { prev.remove(); el.style.animation = 'none'; const sc = el.querySelector('.scroll'); if (sc && this.curTab === params.tab) sc.scrollTop = top; }
+    else if (prev) { prev.classList.add('out'); setTimeout(() => prev.remove(), 210); }
+    this.curTab = params.tab;
     el.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && A[a.dataset.a]) A[a.dataset.a](a, params, e); });
     el.addEventListener('input', e => { const a = e.target.closest('[data-i]'); if (a && A[a.dataset.i]) A[a.dataset.i](a, params, e); });
     if (R[name].post) R[name].post(el, params);
@@ -127,8 +131,10 @@ export const UI = {
 };
 
 /* ---------- helpers ---------- */
+const BAR_PIC = { modes: 'modes', daily: 'daily', awards: 'awards', ranks: 'ranks', event: 'event', season: 'season', shop: 'shop' };
 function topbar(title, o = {}) {
-  return '<div class="bar">' + (o.back === false ? '' : '<button class="ib" data-a="back" aria-label="' + t('back') + '">' + svg('back') + '</button>') + '<h1>' + esc(title) + '</h1>' + (o.coins === false ? '' : '<span class="chip coinchip">' + svg('coin') + S().coins + '</span>') + (o.extra || '') + '</div>';
+  const bp = BAR_PIC[UI.curName] ? '<img class="barpic" src="ui/' + BAR_PIC[UI.curName] + '.webp" alt="">' : '';
+  return '<div class="bar">' + (o.back === false ? '' : '<button class="ib" data-a="back" aria-label="' + t('back') + '">' + svg('back') + '</button>') + bp + '<h1>' + esc(title) + '</h1>' + (o.coins === false ? '' : '<span class="chip coinchip">' + svg('coin') + S().coins + '</span>') + (o.extra || '') + '</div>';
 }
 const hero = id => HEROES.find(h => h.id === id) || HEROES[0];
 const stageStars = i => (S().stages[i] && S().stages[i].stars) || 0;
@@ -222,7 +228,7 @@ function heroPanel(p, shop) {
     body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div><div class="row">${act}</div>`;
   } else {
     const list = tab === 'tint' ? TINTS : AURAS, ownList = tab === 'tint' ? S().ownTints : S().ownAuras, cur = tab === 'tint' ? S().tint : S().aura;
-    body = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${cur === x.id ? 'sel' : ''}" data-a="item" data-k="${tab}" data-id="${x.id}"><div class="row"><span class="swatch" style="background:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
+    body = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${cur === x.id ? 'sel' : ''}" data-a="item" data-k="${tab}" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
   }
   return topbar(shop ? t('shop') : t('heroes')) + '<div class="spin grow" id="spinzone"></div><div class="glass pad" style="max-height:62%;overflow-y:auto;touch-action:pan-y">' + tabs + body + '</div>';
 }
@@ -234,7 +240,7 @@ function heroPost(el, p) {
 
 R.daily = () => {
   rollDaily(); const D = S().daily, info = dailyInfo(), st = streakStatus(), W = WORLDS[info.world];
-  const days = DAILY_REWARDS.map((r, i) => `<div class="day ${i === st.count % 7 ? 'cur' : ''} ${i < st.count % 7 ? 'done' : ''}">${i === st.count % 7 && st.canClaim ? t('today') : 'D' + (i + 1)}<br>${svg('coin')}${r}</div>`).join('');
+  const days = DAILY_REWARDS.map((r, i) => `<div class="day ${i === st.count % 7 ? 'cur' : ''} ${i < st.count % 7 ? 'done' : ''}">${i === st.count % 7 && st.canClaim ? t('today') : 'D' + (i + 1)}<img src="ui/daily.webp" alt="">${r}</div>`).join('');
   const ms = D.missions.map(id => { const m = DAILY_MISSIONS.find(x => x.id === id), pr = Math.min(m.n, D.progress[id] || 0), done = pr >= m.n, cl = D.claimed[id]; return `<div class="glass ach ${done ? 'done' : ''}"><span class="ai">${svg(done ? 'check' : 'target')}</span><span class="grow"><b>${t('m_' + 'x') && m.name.replace('{n}', m.n)}</b><div class="pb"><i style="width:${pr / m.n * 100}%"></i></div></span>${cl ? '<span class="mut small">' + t('claimed') + '</span>' : done ? `<button class="btn gold sm" data-a="claimM" data-id="${id}">+${m.reward}</button>` : `<span class="small gold">${svg('coin')}${m.reward}</span>`}</div>`; }).join('');
   return topbar(t('daily')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2>${t('dailyChallenge')}</h2><p><b style="color:${W.accent}">${W.name}</b> · ${esc(info.mod.name)}</p><p class="mut small">${esc(info.mod.desc)}</p><div class="row" style="margin-top:10px"><button class="btn pri grow" data-a="playDaily">${svg('play')} ${t('play')}</button></div>${D.done ? '<p class="small gold" style="margin-top:6px">' + svg('check') + ' ' + t('cleared') + '</p>' : ''}</div>
   <div class="glass pad" style="margin-bottom:10px"><h2>${svg('gift')} ${t('streak')}: ${st.count}</h2><div class="days">${days}</div><button class="btn gold ${st.canClaim ? '' : 'dis'}" style="width:100%;margin-top:10px" data-a="claimStreak">${st.canClaim ? t('claim') + ' +' + DAILY_REWARDS[st.count % 7] : t('claimed')}</button></div>
@@ -242,7 +248,7 @@ R.daily = () => {
 };
 R.awards = () => {
   const stats = { ...S().stats, stars: totalStars() }, done = ACHIEVEMENTS.filter(a => S().ach[a.id]).length;
-  return topbar(t('achievements') + ' ' + done + '/' + ACHIEVEMENTS.length) + '<div class="scroll">' + ACHIEVEMENTS.map(a => { const v = Math.min(a.n, stats[a.key] || 0), d = !!S().ach[a.id]; return `<div class="glass ach ${d ? 'done' : ''}"><span class="ai">${svg(d ? 'trophy' : 'lock')}</span><span class="grow"><b>${esc(a.name)}</b><br><span class="mut small">${esc(a.desc)}</span><div class="pb"><i style="width:${v / a.n * 100}%"></i></div></span><span class="small gold">${svg('coin')}${a.reward}</span></div>`; }).join('') + '</div>';
+  return topbar(t('achievements') + ' ' + done + '/' + ACHIEVEMENTS.length) + '<div class="scroll">' + ACHIEVEMENTS.map(a => { const v = Math.min(a.n, stats[a.key] || 0), d = !!S().ach[a.id]; return `<div class="glass ach ${d ? 'done' : ''}"><span class="ai pic"><img src="ui/${d ? 'awards' : 'shop'}.webp" alt=""></span><span class="grow"><b>${esc(a.name)}</b><br><span class="mut small">${esc(a.desc)}</span><div class="pb"><i style="width:${v / a.n * 100}%"></i></div></span><span class="small gold">${svg('coin')}${a.reward}</span></div>`; }).join('') + '</div>';
 };
 R.ranks = (p) => {
   const tab = p.tab || 'local';
@@ -250,39 +256,39 @@ R.ranks = (p) => {
 };
 R.ranks.post = async (el, p) => {
   const body = el.querySelector('#lbbody'), tab = p.tab || 'local';
-  const rows = a => a.length ? a.map((x, i) => `<div class="lbrow"><span class="rk">${i + 1}</span><span class="grow">${esc(x.n)}</span><span class="gold">${x.s}</span></div>`).join('') : '<p class="mut">-</p>';
+  const rows = a => a.length ? a.map((x, i) => `<div class="lbrow"><span class="rk r${i}">${i + 1}</span><span class="grow">${esc(x.n)}</span><span class="gold">${x.s}</span></div>`).join('') : `<div class="glass pad" style="text-align:center"><img src="ui/ranks.webp" alt="" style="width:110px;height:110px;object-fit:contain"><p>${L('No scores yet. Play a game to get on the list!', 'Abhi koi score nahi. Game khelo aur list mein aao!')}</p></div>`;
   if (tab === 'local') { const a = (S().lb || []).slice().sort((x, y) => y.s - x.s).slice(0, 10); body.innerHTML = rows(a); return; }
   const a = await fetchTop(tab === 'week'); if (UI.curName !== 'ranks') return;
   body.innerHTML = a ? rows(a) : '<p class="mut">' + t('onlineSoon') + '</p>';
 };
-R.settings = () => {
-  const c = S().cfg, tg = (k, on) => `<button class="tgl ${on ? 'on' : ''}" data-a="tgl" data-k="${k}" role="switch" aria-checked="${on}"></button>`;
-  const seg = (k, opts, cur) => '<div class="seg">' + opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-a="segv" data-k="${k}" data-v="${v}">${l}</button>`).join('') + '</div>';
-  return topbar(t('settings'), { coins: false }) + `<div class="scroll"><div class="glass pad">
-  <h3>${svg('sound')} Audio</h3>
-  <div class="set"><label>${t('music')}</label><input type="range" min="0" max="100" value="${Math.round(c.music * 100)}" data-i="rng" data-k="music"></div>
-  <div class="set"><label>${t('sfx')}</label><input type="range" min="0" max="100" value="${Math.round(c.sfx * 100)}" data-i="rng" data-k="sfx"></div>
-  <div class="set"><label>${t('vibration')}</label>${tg('vib', c.vib)}</div>
-  <h3 style="margin-top:12px">${svg('camera')} ${t('quality')}</h3>
-  <div class="set"><label>${t('quality')}</label>${seg('quality', [['auto', t('qAuto')], ['low', t('qLow')], ['medium', t('qMed')], ['high', t('qHigh')]], c.quality)}</div>
-  <div class="set"><label>${t('fullscreen')}</label>${tg('fs', c.fs)}</div>
-  <div class="set wrapset"><label>${t('camera')}</label>${seg('cam', [['auto', t('camAuto')], ['angled', t('camAngled')], ['top', t('camTop')], ['chase', t('camChase')]], c.cam)}</div>
-  <h3 style="margin-top:12px">${svg('gamepad')} ${t('controls')}</h3>
-  <div class="set"><label>${t('controls')}</label>${seg('ctrl', [['joy', t('cJoy')], ['dpad', t('cDpad')], ['swipe', t('cSwipe')]], c.ctrl)}</div>
-  <div class="set"><label>${t('ctrlSize')}</label><input type="range" min="70" max="140" value="${Math.round(c.ctrlSize * 100)}" data-i="rng" data-k="ctrlSize"></div>
-  <div class="set"><label>${t('leftHand')}</label>${tg('left', c.left)}</div>
-  <div class="set"><label>${t('difficulty')}</label>${seg('diff', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Insane']], c.diff)}</div>
-  <h3 style="margin-top:12px">${svg('info')} ${t('language')} / Access</h3>
-  <div class="set"><label>${t('language')}</label>${seg('lang', [['en', 'English'], ['rm', 'Roman Urdu']], c.lang)}</div>
-  <div class="set"><label>${t('colorblind')}</label>${tg('cb', c.cb)}</div>
-  <div class="set"><label>${t('reduceMotion')}</label>${tg('rm', c.rm)}</div>
-  <h3 style="margin-top:12px">${svg('hero')} ${t('name')}</h3>
-  <div class="set"><label>${esc(S().name) || '-'}</label><button class="btn sm" data-a="setName">${t('save')}</button></div>
-  <div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>
-  <div class="set"><label>${t('offline')}</label><button class="btn sm" data-a="offline">${svg('download')}</button></div>
-  ${UI.app.canInstall && UI.app.canInstall() ? `<div class="set"><label>${t('install')}</label><button class="btn sm pri" data-a="install">${svg('plus')}</button></div>` : ''}
-  <div class="set"><label>${t('reset')}</label><button class="btn sm bad" data-a="resetAll">${svg('close')}</button></div>
-  <p class="mut small" style="margin-top:10px">Bomber Arena 3D v${VERSION}<br>Models: Quaternius (CC0).</p></div></div>`;
+const L = (en, rm) => getLang() === 'rm' ? rm : en;
+R.settings = (p) => {
+  const c = S().cfg, tab = p.tab || 'audio';
+  const tg = (k, label, note) => `<div class="set"><label>${label}${note ? '<small>' + note + '</small>' : ''}</label><button class="tgl ${c[k] ? 'on' : ''}" data-a="tgl" data-k="${k}" role="switch" aria-checked="${!!c[k]}" aria-label="${label}"></button></div>`;
+  const seg = (k, label, opts) => `<div class="set wrapset"><label>${label}</label><div class="seg">` + opts.map(([v, l]) => `<button class="${String(c[k]) === String(v) ? 'on' : ''}" data-a="segv" data-k="${k}" data-v="${v}">${l}</button>`).join('') + '</div></div>';
+  const rg = (k, label, min, max) => `<div class="set"><label>${label}</label><input type="range" min="${min}" max="${max}" value="${Math.round(c[k] * 100)}" data-i="rng" data-k="${k}" aria-label="${label}"><output>${Math.round(c[k] * 100)}${k === 'tilt' ? '' : '%'}</output></div>`;
+  const act = (a, label, btn, cls = '') => `<div class="set"><label>${label}</label><button class="btn sm ${cls}" data-a="${a}">${btn}</button></div>`;
+  const sec = (icon, title, body) => `<div class="glass pad sbox"><h3><span class="badge3d">${svg(icon)}</span>${title}</h3>${body}</div>`;
+  const TABS = [['audio', 'sound', L('Sound', 'Awaaz')], ['graphics', 'star', L('Graphics', 'Graphics')], ['camera', 'camera', L('Camera', 'Camera')], ['controls', 'gamepad', L('Controls', 'Controls')], ['game', 'bomb', L('Game', 'Game')], ['more', 'settings', L('More', 'Mazeed')]];
+  let body = '';
+  if (tab === 'audio') body = sec('sound', L('Sound', 'Awaaz'),
+    `<div class="set"><label>${L('All sound', 'Sari awaaz')}</label><button class="tgl ${c.muted ? '' : 'on'}" data-a="muteT" aria-label="sound"></button></div>` + rg('master', L('Master volume', 'Kul awaaz'), 0, 100) + rg('music', t('music'), 0, 100) + rg('sfx', t('sfx'), 0, 100) + tg('vib', t('vibration')));
+  else if (tab === 'graphics') body = sec('star', t('quality'),
+    seg('quality', t('quality'), [['auto', t('qAuto')], ['low', t('qLow')], ['medium', t('qMed')], ['high', t('qHigh')]]) + rg('bright', L('Brightness', 'Roshni'), 70, 140) + seg('fxq', L('Effects', 'Effects'), [['low', t('qLow')], ['normal', L('Normal', 'Darmiyana')], ['high', t('qHigh')]]) +
+    tg('shadows', L('Shadows', 'Saaye'), L('Needs High graphics', 'High graphics mein')) + tg('scenery', L('Buildings around arena', 'Arena ke gird imaratein')) + tg('weather', L('Weather (snow, dust...)', 'Mausam (barf, dhool...)')))
+    + sec('clock', L('Speed', 'Raftaar'), tg('limit30', L('Battery saver (30 FPS)', 'Battery bachao (30 FPS)')) + tg('fps', L('Show FPS', 'FPS dikhao')) + tg('fs', t('fullscreen')) + tg('awake', L('Keep screen on', 'Screen jagti rahe')));
+  else if (tab === 'camera') body = sec('camera', t('camera'),
+    seg('cam', t('camera'), [['auto', t('camAuto')], ['angled', t('camAngled')], ['top', t('camTop')], ['chase', t('camChase')]]) + rg('zoom', L('Zoom', 'Zoom'), 70, 220) + rg('tilt', L('Camera height', 'Camera ki unchai'), -25, 25) + tg('shake', L('Blast shake', 'Dhamake ka jhatka')) + tg('camBtns', L('Zoom buttons on screen', 'Screen par zoom buttons')) + act('camReset', L('Reset camera', 'Camera wapas'), svg('refresh')));
+  else if (tab === 'controls') body = sec('gamepad', t('controls'),
+    seg('ctrl', t('controls'), [['dpad', t('cDpad')], ['joy', t('cJoy')], ['swipe', t('cSwipe')]]) + rg('ctrlSize', t('ctrlSize'), 70, 140) + rg('bombSize', L('Bomb button size', 'Bomb button ka size'), 70, 140) + rg('btnAlpha', L('Button visibility', 'Buttons kitne nazar aayen'), 35, 100) + tg('left', t('leftHand')))
+    + sec('info', L('Keyboard / gamepad', 'Keyboard / gamepad'), `<p class="mut small">${L('Move: arrows or WASD · Bomb: Space · Pause: P · Camera: C · Zoom: + and − · Reset view: 0 · Sound: M · Full screen: F', 'Chalna: arrows ya WASD · Bomb: Space · Rokna: P · Camera: C · Zoom: + aur − · View wapas: 0 · Awaaz: M · Poori screen: F')}</p>`);
+  else if (tab === 'game') body = sec('bomb', L('Game', 'Game'),
+    seg('diff', t('difficulty'), [[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Insane']]) + tg('danger', L('Red warning tiles', 'Laal khatre wale tiles')) + tg('badges', L('Power-up name badges', 'Power-up ke nishaan')) + tg('popups', L('Floating score text', 'Score wale lafz')) + tg('hints', L('Mission hints', 'Mission ke ishare')) + tg('tags', L('Off-screen enemy dots', 'Bahar wale dushman ke nishaan')) + tg('autoPause', L('Pause when app is hidden', 'App band ho to ruk jao')) + act('tutorial', L('Play tutorial again', 'Tutorial dobara'), svg('play')));
+  else body = sec('info', t('language'), seg('lang', t('language'), [['en', 'English'], ['rm', 'Roman Urdu']]) + tg('cb', t('colorblind')) + tg('rm', t('reduceMotion')))
+    + sec('hero', t('name'), act('setName', esc(S().name) || '-', t('save')) + `<div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>`)
+    + sec('download', 'App', act('offline', t('offline'), svg('download')) + (UI.app.canInstall && UI.app.canInstall() ? act('install', t('install'), svg('plus'), 'pri') : '') + act('resetCfg', L('Default settings', 'Asal settings wapas'), svg('refresh')) + act('resetAll', t('reset'), svg('close'), 'bad') + act('credits', L('Credits', 'Shukriya / credits'), svg('info')))
+    + `<p class="mut small" style="text-align:center">Bomber Arena 3D v${VERSION}</p>`;
+  return topbar(t('settings'), { coins: false }) + '<div class="stabs">' + TABS.map(([k, ic, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-a="stab" data-t="${k}">${svg(ic)}<span>${l}</span></button>`).join('') + `</div><div class="scroll">${body}</div>`;
 };
 R.pause = () => `<div class="res glass" style="margin:auto"><h1>${t('paused')}</h1><div class="btns"><button class="btn pri big" data-a="resume">${svg('play')} ${t('resume')}</button><button class="btn" data-a="restart">${svg('refresh')} ${t('restart')}</button><button class="btn" data-a="settings">${svg('settings')} ${t('settings')}</button><button class="btn bad" data-a="toHome">${svg('home')} ${t('home')}</button></div></div>`;
 R.pause.cls = 'dim center';
@@ -339,7 +345,13 @@ const A = {
   rtab(a, p) { UI.screen('ranks', { tab: a.dataset.t }, { replace: true, noPush: true }); },
   tgl(a) { const k = a.dataset.k; S().cfg[k] = !S().cfg[k]; persist(); UI.app.cfgChanged(k); UI.refresh(); },
   segv(a) { const k = a.dataset.k; let v = a.dataset.v; if (k === 'diff') v = +v; S().cfg[k] = v; persist(); UI.app.cfgChanged(k); UI.refresh(); },
-  rng(a) { const k = a.dataset.k, v = +a.value / 100; S().cfg[k] = v; persist(); UI.app.cfgChanged(k); },
+  rng(a) { const k = a.dataset.k, v = +a.value / 100; S().cfg[k] = v; persist(); UI.app.cfgChanged(k); const o = a.parentNode.querySelector('output'); if (o) o.textContent = a.value + (k === 'tilt' ? '' : '%'); },
+  stab(a, p) { UI.screen('settings', { ...p, tab: a.dataset.t }, { replace: true, noPush: true }); },
+  muteT() { S().cfg.muted = !S().cfg.muted; persist(); UI.app.cfgChanged('muted'); UI.refresh(); },
+  camReset() { Object.assign(S().cfg, { cam: 'auto', zoom: 1, tilt: 0 }); persist(); UI.app.cfgChanged('cam'); UI.refresh(); },
+  tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
+  resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },

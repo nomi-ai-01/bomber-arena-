@@ -126,6 +126,7 @@ export function groundCanvas(id, base) {
     else if (id === 'ice') { blobs(20, 'rgba(255,255,255,.45)', 2, 7); strokes(12, 'rgba(90,150,200,.3)', 1, 18, 9, 3); blobs(30, '#ffffff', 0.6, 0.8); }
     else if (id === 'lava') { strokes(13, 'rgba(255,90,20,.55)', 4, 24, 12, 9); strokes(13, 'rgba(255,200,80,.6)', 1.2, 24, 12, 9); blobs(12, 'rgba(0,0,0,.3)', 3, 7); }
     else if (id === 'ocean') { strokes(26, 'rgba(255,255,255,.35)', 2, 18, 0, 6); strokes(18, 'rgba(0,40,90,.25)', 2, 22, 0, -5); }
+    else if (id === 'city') { x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2; for (let i = 0; i <= S; i += 42.6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.moveTo(0, i); x.lineTo(S, i); x.stroke(); } blobs(30, 'rgba(0,0,0,.25)', 0.6, 1.2); }
     else if (id === 'space') { x.strokeStyle = 'rgba(140,120,255,.35)'; x.lineWidth = 1.5; for (let i = 0; i <= S; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.moveTo(0, i); x.lineTo(S, i); x.stroke(); } blobs(20, '#cfd6ff', 0.5, 0.8); }
     else { blobs(16, 'rgba(30,20,10,.3)', 3, 8); strokes(55, 'rgba(130,190,70,.3)', 1.5, 1, -6); blobs(5, 'rgba(155,255,79,.3)', 2, 3); }
   });

@@ -10,7 +10,7 @@ import { GATE, BRICK, CLOSED, WALL } from './stages.js';
 import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
 
-const LIGHT = { grass: 1.8, desert: 1.9, ice: 1.9, lava: 3.2, ocean: 1.8, space: 2.6, haunt: 2.4 };
+const LIGHT = { grass: 1.8, desert: 1.9, ice: 1.9, lava: 3.2, ocean: 1.8, space: 2.6, haunt: 2.4, city: 1.9 };
 const ANIMS = { idle: ['idle', 'flying_idle'], walk: ['walk', 'run', 'fast_flying', 'flying', 'running_a', 'walking_a'], death: ['death', 'death_a'], dance: ['dance', 'wave', 'yes', 'cheer'] };
 const TELE_COL = ['#d27aff', '#5ae0ff', '#ffd23d'];
 const MAX_P = 600;
@@ -44,7 +44,7 @@ function vertexColoredBox() {
 }
 
 /* downloaded models used for the game pieces */
-const FLOOR_TILE = { grass: 'd__floor_tile_small', desert: 'h__floor_dirt', ice: 'd__floor_tile_small', lava: 'd__floor_tile_small_broken_A', ocean: 'd__floor_wood_small', space: 'd__floor_tile_large', haunt: 'h__floor_dirt' };
+const FLOOR_TILE = { grass: 'd__floor_tile_small', desert: 'h__floor_dirt', ice: 'd__floor_tile_small', city: 'd__floor_tile_large', lava: 'd__floor_tile_small_broken_A', ocean: 'd__floor_wood_small', space: 'd__floor_tile_large', haunt: 'h__floor_dirt' };
 const ITEM_MODEL = { B: 'a__smokebomb', F: 'd__torch_lit', S: 'd__bottle_A_green', H: 'a__shield_badge_color', K: 'n__meteor', R: 'd__key', P: 'a__arrow_bundle', N: 'n__grenade', Z: 'n__crystal', G: 'h__skull', M: 'd__keyring', L: 'n__apple', X: 'a__mug_full', V: 'a__spellbook_closed', T: 'a__crossbow_1handed', Q: 'n__grenade', D: 'p__Dummy_Base', U: 'h__candle' };
 const BOOST = { lava: 1.9, space: 1.6, haunt: 1.6 };
 const ITEM_PAINT = { Z: '#9fe8ff', K: '#ffa31a' };
@@ -75,7 +75,7 @@ export class Renderer3D {
     this.inst = null; this.flamePool = []; this.bombPool = []; this.gameRes = []; this.models = new Map(); this.wres = new Map(); this.textures = new Map();
     this.world = -1; this.W = 13; this.H = 11; this.an = 0; this.insets = { top: 0, bottom: 0 }; this.camMode = 'auto'; this.shiftX = 0; this.cb = false; this.rm = false;
     this.pixRatio = 1; this.q = 2; this.qSetting = 'auto'; this.slowAcc = 0; this.slowN = 0; this.lastAdapt = 0;
-    this.zoom = 1; this.pan = { x: 0, z: 0 }; this.dark = false; this.ups = 0;
+    this.opt = { shadows: true, scenery: true, weather: true, tilt: 0, bright: 1, danger: true, badges: true, popups: true, tags: true }; this.zoom = 1; this.pan = { x: 0, z: 0 }; this.dark = false; this.ups = 0;
     this.showChar = null; this.showRot = 0; this.showSpin = true; this.cw = 0; this.ch = 0; this.lost = false; this.aoHash = ''; this.noteDom = [];
     this.initShared();
     this.makeOverlay();
@@ -112,14 +112,11 @@ export class Renderer3D {
     this.rippleTex = toTex(rippleCanvas('#8a6a30'), true);
     this.arrowTex = toTex(arrowCanvas(), true);
     this.gateTex = toTex(gateCanvas(), true);
-    // particles
-    this.pPos = new Float32Array(MAX_P * 3); this.pCol = new Float32Array(MAX_P * 3);
-    this.pGeo = new THREE.BufferGeometry();
-    this.pGeo.setAttribute('position', new THREE.BufferAttribute(this.pPos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.pGeo.setAttribute('color', new THREE.BufferAttribute(this.pCol, 3).setUsage(THREE.DynamicDrawUsage));
-    this.pGeo.setDrawRange(0, 0);
-    this.pts = new THREE.Points(this.pGeo, new THREE.PointsMaterial({ map: this.glowTex, alphaTest: 0.01, size: 0.34, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
-    this.pts.frustumCulled = false; this.sc.add(this.pts);
+    // particles: little 3D shards; rising smoke uses a second batch of round puffs
+    const batch = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MAX_P); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; this.sc.add(m); return m; };
+    this.pts = batch(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    this.smoke = batch(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.6, depthWrite: false }));
+    this.pDummy = new THREE.Object3D(); this.pColor = new THREE.Color();
     this.colCache = new Map();
     // shockwave rings
     this.ringPool = []; this.ringMat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -144,7 +141,7 @@ export class Renderer3D {
     this.q = s === 'low' ? 0 : s === 'medium' ? 1 : s === 'high' ? 2 : (mobile ? (weak ? 0 : 1) : 2);
     this.pixMax = this.pixRatio = Math.min(window.devicePixelRatio || 1, this.q === 0 ? 1.25 : 2); this.ups = 0;
     this.ren.setPixelRatio(this.pixRatio);
-    const sh = this.q === 2;
+    const sh = this.q === 2 && this.opt.shadows;
     if (this.ren.shadowMap.enabled !== sh) { this.ren.shadowMap.enabled = sh; this.sc.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); }
     this.sun.castShadow = sh;
     if (sh) { this.sun.shadow.mapSize.set(1024, 1024); const s = this.sun.shadow.camera; s.left = -11; s.right = 11; s.top = 10; s.bottom = -10; s.near = 1; s.far = 40; s.updateProjectionMatrix(); this.sun.shadow.bias = -0.0008; }
@@ -159,6 +156,15 @@ export class Renderer3D {
     this.dirtyWorld = true; this.buildWorld(this.world, this.W, this.H);
     if (this.mode === 'showcase') { this.makePedestal(); this.pedRing.material.color.set(WORLDS[this.world].accent); this.dressShow(this.world); }
     if (this.g) { this.cellHash = ''; for (const m of this.im.values()) this.gameG.remove(m); this.im.clear(); }
+  }
+  /* player settings that change how the scene looks */
+  setOptions(o) {
+    const old = this.opt, next = this.opt = { ...old, ...o };
+    if (this.fx) this.fx.density = (this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1) * (next.fx || 1);
+    this.ren.toneMappingExposure = 1.08 * next.bright; this.cw = 0;
+    if (old.shadows !== next.shadows) this.setQuality(this.qSetting);
+    else if ((old.scenery !== next.scenery || old.weather !== next.weather) && this.world >= 0) { this.dirtyWorld = true; this.buildWorld(this.world, this.W, this.H); if (this.g) this.cellHash = ''; }
+    if (old.badges !== next.badges) { for (const m of this.im.values()) this.gameG.remove(m); this.im.clear(); }
   }
   setInsets(top, bottom) { this.insets = { top, bottom }; this.cw = 0; }
   setCamMode(m) { this.camMode = m; this.cw = 0; }
@@ -348,7 +354,7 @@ export class Renderer3D {
     this.disposeCells(); this.aoHash = '';
   }
   addProps(w, W, H, r) {
-    const count = this.q === 0 ? 0 : this.q === 1 ? 20 : 40; if (!count) return;
+    const count = !this.opt.scenery || this.q === 0 ? 0 : this.q === 1 ? 20 : 40; if (!count) return;
     const R = mulberry(w.id.length * 31 + 7), cx = (W - 1) / 2, cz = (H - 1) / 2;
     const builtIn = this.propMakers(w, r), batch = new THREE.Group();
     const glow = c => new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -393,7 +399,7 @@ export class Renderer3D {
   setupAmbient(w, W, H) {
     const type = w.amb, cx = (W - 1) / 2, cz = (H - 1) / 2, R = mulberry(11);
     this.ambType = type; this.ambBox = { cx, cz, hx: W / 2 + 4, hz: H / 2 + 4 };
-    const n = this.q === 0 ? 0 : this.q === 1 ? 70 : this.ambN; this.ambActive = n; this.ambGeo.setDrawRange(0, n);
+    const n = !this.opt.weather || this.q === 0 ? 0 : this.q === 1 ? 70 : this.ambN; this.ambActive = n; this.ambGeo.setDrawRange(0, n);
     const col = { pollen: '#fff6b0', dust: '#f0d8a0', snow: '#ffffff', embers: '#ff9a3a', bubbles: '#9fefff', stars: '#ffffff', fireflies: '#c6ff5a' }[type];
     this.ambMat.color.set(col); this.ambMat.size = type === 'snow' ? 0.2 : 0.11;
     for (let i = 0; i < this.ambN; i++) {
@@ -417,7 +423,7 @@ export class Renderer3D {
 
   /* ---------- game scene ---------- */
   startGame(g, fx) {
-    this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1; fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
+    this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = (this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1) * (this.opt.fx || 1); fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
     this.buildWorld(g.worldIdx, g.W, g.H);
     this.clearGame();
     this.showG.visible = false; this.gameG.visible = true; this.focusHero = false; this.look = null; this.cw = 0;
@@ -427,12 +433,17 @@ export class Renderer3D {
     for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
       const gi = g.gim[y][x]; if (!gi) continue;
       const o = { t: gi.t, x, y, g: gi };
-      if (gi.t === 'sand') { o.m = new THREE.Mesh(this.plane, R.sandM); o.m.position.set(x, 0.014, y); o.m.scale.set(0.98, 1, 0.98); }
+      const slab = (name, mat, y3) => { const t = tile(name, true), m = new THREE.Mesh(t ? t.geo : this.plane, mat); m.scale.set(0.97, t ? 0.06 : 1, 0.97); m.position.set(x, y3, y); m.receiveShadow = this.q === 2; return m; };
+      const skin = (name, color, key, extra) => { const t = tile(name, true); if (!t) return null; this.skins = this.skins || {}; if (!this.skins[key]) { const m = new THREE.MeshStandardMaterial({ map: t.map, roughness: 0.8, ...extra }); m.color.copy(paintFactor(name, color)); this.skins[key] = m; } return this.skins[key]; };
+      if (gi.t === 'sand') { o.m = slab('h__floor_dirt', skin('h__floor_dirt', '#c9973f', 'sand') || R.sandM, 0.028); }
       else if (gi.t === 'poison') { const m = (this.poisonM || (this.poisonM = new THREE.MeshBasicMaterial({ color: '#5cff3a', transparent: true, opacity: 0.5, depthWrite: false }))); o.m = new THREE.Mesh(this.circle, m); o.m.position.set(x, 0.02, y); o.m.scale.setScalar(1.9);
-        o.b = new THREE.Mesh(this.sparkG, this.poisonDot || (this.poisonDot = new THREE.MeshBasicMaterial({ color: '#c6ff7a' }))); o.b.position.set(x, 0.1, y); this.gameG.add(o.b); this.gimExtra = (this.gimExtra || []).concat(o.b); }
-      else if (gi.t === 'ice') { const m = (this.iceM || (this.iceM = new THREE.MeshStandardMaterial({ color: '#c8ecff', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.8 }))); o.m = new THREE.Mesh(this.plane, m); o.m.position.set(x, 0.016, y); o.m.scale.set(0.98, 1, 0.98); }
-      else if (gi.t === 'lava') { o.m = new THREE.Mesh(this.plane, this.lavaMat(0)); o.m.position.set(x, 0.018, y); o.m.scale.set(0.98, 1, 0.98); }
-      else if (gi.t === 'current') { const m = (this.curM || (this.curM = new THREE.MeshBasicMaterial({ map: this.arrowTex, transparent: true, depthWrite: false, color: '#bff3ff', opacity: 0.85 }))); o.m = new THREE.Mesh(this.plane, m); o.m.position.set(x, 0.02, y); o.m.scale.set(0.9, 1, 0.9); o.m.rotation.y = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][gi.d]; }
+        o.b = new THREE.Mesh(this.bubbleG || (this.bubbleG = new THREE.IcosahedronGeometry(0.09, 1)), this.poisonDot || (this.poisonDot = new THREE.MeshBasicMaterial({ color: '#c6ff7a' }))); o.b.position.set(x, 0.1, y); this.gameG.add(o.b); this.gimExtra = (this.gimExtra || []).concat(o.b); }
+      else if (gi.t === 'ice') { o.m = slab('d__floor_tile_large', skin('d__floor_tile_large', '#d4f2ff', 'ice', { roughness: 0.08, metalness: 0.35, emissive: '#3a6a88' }) || this.iceM || (this.iceM = new THREE.MeshStandardMaterial({ color: '#c8ecff', roughness: 0.1, metalness: 0.3 })), 0.026); }
+      else if (gi.t === 'lava') { o.m = slab('d__floor_tile_small_broken_A', this.lavaMat(0), 0.03); }
+      else if (gi.t === 'current') { const p = piece('k__Skeleton_Arrow', 0.8);
+        if (p) { o.m = new THREE.Group(); o.arrows = new THREE.Group(); const mat = this.arrowM || (this.arrowM = new THREE.MeshBasicMaterial({ color: '#e6fbff' })); for (const dx of [-0.2, 0.2]) { const ar = new THREE.Mesh(p.geo, mat); ar.scale.set(2.4, 1, 1); ar.rotation.x = Math.PI / 2; ar.position.x = dx; o.arrows.add(ar); } o.m.add(o.arrows); o.m.position.set(x, 0.05, y); }
+        else { o.m = slab('', this.curM || (this.curM = new THREE.MeshBasicMaterial({ map: this.arrowTex, transparent: true, depthWrite: false })), 0.02); }
+        o.m.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][gi.d]; }
       else if (gi.t === 'tele') { const c = TELE_COL[gi.id % 3]; o.m = new THREE.Group(); const ring = new THREE.Mesh(this.ringG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); ring.scale.setScalar(1.7); ring.position.y = 0.03; const disc = new THREE.Mesh(this.circle, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); disc.scale.setScalar(1.7); disc.position.y = 0.025; o.m.add(ring, disc); const gr = tile('d__floor_tile_grate', true); if (gr) { const pad = new THREE.Mesh(gr.geo, this.paint('d__floor_tile_grate', c, gr.map)); pad.scale.set(0.96, 0.1, 0.96); pad.position.y = 0.014; o.m.add(pad); } o.ring = ring; o.disc = disc; this.gameRes.push(ring.material, disc.material); o.m.position.set(x, 0, y); }
       else if (gi.t === 'gate') { const sk = tile('d__floor_tile_big_spikes'); o.m = new THREE.Mesh(sk ? sk.geo : this.boxV, sk ? this.paint('d__floor_tile_big_spikes', '#c4c8de', sk.map) : R.gate); o.m.scale.set(0.96, 0.95, 0.96); o.m.position.set(x, -0.5, y); o.m.castShadow = this.q === 2; }
       if (o.m) { this.gameG.add(o.m); this.gimObjs.push(o); }
@@ -449,12 +460,13 @@ export class Renderer3D {
   }
   warmup() {
     const t = new THREE.Group(), s = new THREE.Sprite(this.glowMat);
-    t.add(new THREE.Mesh(this.bombG, this.bombM), new THREE.Mesh(this.fuseG, this.fuseM), new THREE.Mesh(this.sparkG, this.sparkM), new THREE.Mesh(this.flameG, this.flameM), new THREE.Mesh(this.coreG, this.coreM), new THREE.Mesh(this.shG, this.shM), new THREE.Mesh(this.plane, this.dangerM), s, this.mkItem('B'));
+    t.add(new THREE.Mesh(this.bombG, this.bombM), new THREE.Mesh(this.fuseG, this.fuseM), new THREE.Mesh(this.sparkG, this.sparkM), this.mkFlame(), new THREE.Mesh(this.shG, this.shM), new THREE.Mesh(this.plane, this.dangerM), s, this.mkItem('B'));
     this.gameG.add(t); this.ren.compile(this.sc, this.cam); this.gameG.remove(t);
   }
   preloadGame(g) { this.preload(g.ps.map(p => p.model)); }
   lavaMat(s) {
-    this.lavaMats = this.lavaMats || [0, 1, 2].map(i => new THREE.MeshStandardMaterial({ color: ['#3a2220', '#6a3016', '#ffae3a'][i], emissive: ['#401408', '#ff5a1e', '#ff9a2e'][i], emissiveIntensity: [0.25, 0.8, 1.4][i], roughness: 0.7 }));
+    const lt = tile('d__floor_tile_small_broken_A', true);
+    this.lavaMats = this.lavaMats || [0, 1, 2].map(i => new THREE.MeshStandardMaterial({ map: lt ? lt.map : null, color: ['#3b2a2a', '#c0562a', '#ffd06a'][i], emissive: ['#2a0a02', '#ff5a1e', '#ff9a2e'][i], emissiveIntensity: [0.15, 0.8, 1.4][i], roughness: 0.7 }));
     return this.lavaMats[s];
   }
   clearGame() {
@@ -538,12 +550,12 @@ export class Renderer3D {
     const d = this.itemDef(k), grp = new THREE.Group();
     const shape = new THREE.Mesh(d.geo, d.mat), glow = new THREE.Mesh(this.ringG, d.glow); glow.position.y = 0.04; glow.scale.setScalar(1.1);
     // a small badge above the model names the power-up at a glance
-    const spr = new THREE.Sprite(d.spr); spr.scale.setScalar(d.model ? 0.5 : 0.9); spr.renderOrder = 10; spr.visible = k !== 'C' || !d.model;
+    const spr = new THREE.Sprite(d.spr); spr.scale.setScalar(d.model ? 0.5 : 0.9); spr.renderOrder = 10; spr.visible = (k !== 'C' || !d.model) && this.opt.badges;
     grp.add(shape, glow, spr); grp.userData = { k, shape, glow, spr }; return grp;
   }
   dangerMesh(i) {
     let m = this.dangerPool[i];
-    if (!m) { m = new THREE.Mesh(this.plane, this.dangerM); m.scale.set(0.96, 1, 0.96); m.position.y = 0.03; this.gameG.add(m); this.dangerPool[i] = m; }
+    if (!m) { const t = tile('d__floor_tile_small', true); if (t && !this.dangerM.map) { this.dangerM.map = t.map; this.dangerM.needsUpdate = true; } m = new THREE.Mesh(t ? t.geo : this.plane, this.dangerM); m.scale.set(0.94, t ? 0.06 : 1, 0.94); m.position.y = 0.035; this.gameG.add(m); this.dangerPool[i] = m; }
     return m;
   }
   ringMesh(i) {
@@ -574,7 +586,7 @@ export class Renderer3D {
     const W = this.mode === 'game' && this.g ? this.g.W : 9, H = this.mode === 'game' && this.g ? this.g.H : 7; // (showcase uses a fixed camera)
     const tall = h > w * 1.15;
     this.follow = this.mode === 'game' && this.camMode === 'auto' && tall;
-    const el = this.camMode === 'top' ? 1.46 : this.follow ? 1.13 : 1.0;
+    const el = Math.max(0.75, Math.min(1.5, (this.camMode === 'top' ? 1.46 : this.follow ? 1.13 : 1.0) + this.opt.tilt));
     this.fitD = this.fitDist(el, W, H, w / h); this.fitEl = el;
     if (this.follow) { // phone held upright: zoom in to about 9 tiles across and scroll with the player
       const d = 9.2 / (2 * Math.tan(this.cam.fov * Math.PI / 360) * (w / h));
@@ -664,7 +676,8 @@ export class Renderer3D {
     // gimmicks
     this.arrowTex.offset.x -= dt * 0.9;
     for (const o of this.gimObjs) {
-      if (o.t === 'lava') { const s = g.lavaState(o.g); o.m.material = this.lavaMat(s); if (s === 1) this.lavaMats[1].emissiveIntensity = 0.6 + 0.5 * Math.sin(an * 14); if (s === 2) this.lavaMats[2].emissiveIntensity = 1.3 + 0.3 * Math.sin(an * 20); }
+      if (o.t === 'lava') { const s = g.lavaState(o.g); o.m.material = this.lavaMat(s); const ls = s ? 0.95 : 0.68; o.m.scale.x = o.m.scale.z = ls; if (s === 1) this.lavaMats[1].emissiveIntensity = 0.6 + 0.5 * Math.sin(an * 14); if (s === 2) this.lavaMats[2].emissiveIntensity = 1.3 + 0.3 * Math.sin(an * 20); }
+      else if (o.t === 'current' && o.arrows) { o.arrows.position.z = 0.25 - ((an * 0.9 + (o.x + o.y) * 0.25) % 0.5); }
       else if (o.t === 'tele') { o.ring.rotation.y = an * 2; o.ring.scale.setScalar(1.6 + 0.12 * Math.sin(an * 4)); o.disc.material.opacity = 0.3 + 0.15 * Math.sin(an * 5); }
       else if (o.t === 'poison') { o.b.position.y = 0.1 + 0.08 * Math.abs(Math.sin(an * 2 + o.x)); o.b.position.x = o.x + 0.18 * Math.sin(an + o.y); o.b.position.z = o.y + 0.18 * Math.cos(an * 1.3 + o.x); }
       else if (o.t === 'gate') { const s = g.gateState(o.g), closed = g.grid[o.y][o.x] === GATE; const target = closed ? 0.5 : s === 1 ? 0.12 + 0.12 * Math.sin(an * 16) : -0.5; o.m.position.y += (target - o.m.position.y) * Math.min(1, dt * 14); }
@@ -675,6 +688,7 @@ export class Renderer3D {
     this.dangerM.color.set(this.cb ? '#2f8bff' : '#ff3b3b');
     for (const [k, t] of g.hz) {
       if (t < 0 || t > 1.25) continue; const x = k % g.W, y = (k / g.W) | 0, gi = g.gim[y][x]; if (gi && gi.t === 'lava') continue;
+      if (!this.opt.danger) break;
       const m = this.dangerMesh(di++); m.visible = true; m.position.x = x; m.position.z = y;
     }
     this.dangerM.opacity = pulse(0.5);
@@ -698,8 +712,8 @@ export class Renderer3D {
     for (const f of g.flames) {
       keep.add(f); let m = this.fm.get(f);
       if (!m) { m = this.flamePool.pop(); if (m) { this.gameG.add(m); this.fm.set(f, m); } }
-      if (!m) { m = new THREE.Group(); const a = new THREE.Mesh(this.flameG, this.flameM), c = new THREE.Mesh(this.coreG, this.coreM), gl = new THREE.Sprite(this.glowMat); gl.scale.setScalar(2); gl.position.y = 0.4; m.add(a, c, gl); this.gameG.add(m); this.fm.set(f, m); }
-      m.position.set(f.x, 0.32, f.y); const k = Math.min(1, f.t * 3.5); m.scale.set(0.92, 0.3 + 0.7 * k, 0.92); m.rotation.y = an * 3;
+      if (!m) { m = this.mkFlame(); this.gameG.add(m); this.fm.set(f, m); }
+      m.position.set(f.x, 0.34, f.y); const k = Math.min(1, f.t * 3.5), fl = 1 + 0.14 * Math.sin(an * 26 + f.x * 3 + f.y * 5); m.scale.set(0.95 * k + 0.1, (0.35 + 0.65 * k) * fl, 0.95 * k + 0.1); m.rotation.y = an * 4 + f.x;
     }
     this.sweep(this.fm, keep, this.flamePool);
     keep = new Set();
@@ -765,14 +779,27 @@ export class Renderer3D {
   sweep(map, keep, pool) { for (const [k, m] of map) if (!keep.has(k)) { this.gameG.remove(m); map.delete(k); if (pool) pool.push(m); } }
   rgb(c) { let v = this.colCache.get(c); if (!v) { const k = new THREE.Color(c); v = [k.r, k.g, k.b]; this.colCache.set(c, v); } return v; }
   updateParticles() {
-    const a = this.fx ? this.fx.parts : [], n = Math.min(a.length, MAX_P);
-    for (let i = 0; i < n; i++) { const p = a[i], f = Math.max(0, Math.min(1, p.t / (p.m || 1))) * 1.3, c = this.rgb(p.c || '#fff'); this.pPos[i * 3] = p.wx; this.pPos[i * 3 + 1] = p.wy; this.pPos[i * 3 + 2] = p.wz; this.pCol[i * 3] = c[0] * f; this.pCol[i * 3 + 1] = c[1] * f; this.pCol[i * 3 + 2] = c[2] * f; }
-    this.pGeo.setDrawRange(0, n); this.pGeo.attributes.position.needsUpdate = true; this.pGeo.attributes.color.needsUpdate = true;
+    const a = this.fx ? this.fx.parts : [], o = this.pDummy, col = this.pColor; let n = 0, ns = 0;
+    for (let i = 0; i < a.length && i < MAX_P; i++) {
+      const p = a[i], f = Math.max(0, Math.min(1, p.t / (p.m || 1))), puff = p.g < 0, mesh = puff ? this.smoke : this.pts, k = puff ? ns++ : n++;
+      o.position.set(p.wx, p.wy, p.wz); o.rotation.set(i + this.an * 4, i * 2 + this.an * 3, 0);
+      o.scale.setScalar(puff ? 0.09 * p.s * (1.7 - f) * Math.min(1, f * 4) : 0.065 * p.s * (0.35 + f)); o.updateMatrix();
+      mesh.setMatrixAt(k, o.matrix); mesh.setColorAt(k, col.set(p.c || '#fff'));
+    }
+    for (const [m, c] of [[this.pts, n], [this.smoke, ns]]) { m.count = c; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  /* explosion flame: a burst of crystal shards, orange outside and yellow inside */
+  mkFlame() {
+    const m = new THREE.Group(), p = piece('n__crystal', 1), geo = p ? p.geo : this.flameG;
+    const add = (mat, sx, sy, ry, y) => { const c = new THREE.Mesh(geo, mat); c.scale.set(sx, sy, sx); c.rotation.y = ry; c.position.y = y; m.add(c); };
+    add(this.flameM, 1, 0.85, 0, 0); add(this.flameM, 0.8, 0.65, 2.1, -0.04); add(this.coreM, 0.58, 1.1, 1.2, 0.04);
+    const gl = new THREE.Sprite(this.glowMat); gl.scale.setScalar(2); gl.position.y = 0.2; m.add(gl);
+    return m;
   }
   updateOverlay() {
     const tx = this.fx && this.mode === 'game' ? this.fx.texts : [], v = new THREE.Vector3(), w = this.cw, h = this.ch;
     if (this.fontW !== w) { this.fontW = w; this.overlay.style.fontSize = Math.max(12, Math.min(26, w / 26)) + 'px'; }
-    for (let i = 0; i < tx.length; i++) {
+    for (let i = 0; i < (this.opt.popups ? tx.length : 0); i++) {
       const t = tx[i]; let d = this.noteDom[i];
       if (!d) { d = document.createElement('div'); d.className = 'ft'; this.overlay.appendChild(d); this.noteDom[i] = d; }
       v.set(t.wx, t.wy, t.wz).project(this.cam);
@@ -781,13 +808,13 @@ export class Renderer3D {
       d.style.display = ''; d.style.opacity = Math.min(1, t.t * 2.2);
       d.style.transform = 'translate(' + ((v.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * h).toFixed(1) + 'px) translate(-50%,-50%)';
     }
-    for (let i = tx.length; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';
+    for (let i = this.opt.popups ? tx.length : 0; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';
     this.markOffscreen(v, w, h);
   }
   /* zoomed camera: show a dot on the screen edge for every enemy that is out of view */
   markOffscreen(v, w, h) {
     const dots = this.dots || (this.dots = []); let n = 0;
-    if (this.mode === 'game' && this.g && (this.follow || this.camMode === 'chase')) {
+    if (this.opt.tags && this.mode === 'game' && this.g && (this.follow || this.camMode === 'chase')) {
       for (const p of this.g.ps) {
         if (!p.alive || !p.ai) continue;
         const [x, y] = this.g.pos(p); v.set(x, 0.5, y).project(this.cam);

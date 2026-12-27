@@ -30,14 +30,22 @@ async function makeRenderer() {
 function applyCfg() {
   const c = S().cfg, b = document.body;
   setLang(c.lang);
-  audio.setVolumes(c.music, c.sfx);
+  audio.setVolumes(c.music * c.master, c.sfx * c.master);
   audio.setMuted(!!c.muted);
   b.classList.toggle('cb', !!c.cb); b.classList.toggle('rm', !!c.rm); b.classList.toggle('left', !!c.left);
   b.style.setProperty('--cs', c.ctrlSize);
+  b.style.setProperty('--bs', c.bombSize); b.style.setProperty('--ba', c.btnAlpha);
+  b.classList.toggle('nocam', !c.camBtns); b.classList.toggle('nohints', !c.hints);
+  $('fps').hidden = !c.fps; keepAwake();
   input.mode = c.ctrl; input.vib = c.vib;
   $('dpad').hidden = c.ctrl !== 'dpad'; $('joy').style.display = c.ctrl === 'joy' ? '' : 'none';
-  if (main.R) { main.R.setQuality(c.quality); main.R.setCamMode(c.cam); main.R.cb = !!c.cb; main.R.rm = !!c.rm; }
-  main.fx.calm = !!c.rm;
+  if (main.R) {
+    if (main.R.qSetting !== c.quality || !main.qDone) { main.qDone = true; main.R.setQuality(c.quality); }
+    main.R.setCamMode(c.cam); main.R.cb = !!c.cb; main.R.rm = !!c.rm;
+    if (main.R.setOptions) main.R.setOptions({ shadows: c.shadows, scenery: c.scenery, weather: c.weather, tilt: c.tilt, bright: c.bright, danger: c.danger, badges: c.badges, popups: c.popups, tags: c.tags, fx: { low: 0.45, normal: 1, high: 1.5 }[c.fxq] || 1 });
+    if (main.R.resetView && main.state !== 'play') { main.R.resetView(); main.R.zoomBy(c.zoom || 1); }
+  }
+  main.fx.calm = !!c.rm || !c.shake;
   UI.hud.setSound(audio.isMuted());
 }
 const heroSpec = (h, tintId, auraId) => {
@@ -81,7 +89,7 @@ async function startRun(run) {
   let done = 0; const tasks = [...new Set(names)].map(n => main.R.loadModel(n).then(() => { done++; $('lfill').style.width = Math.round(35 + 55 * done / names.length) + '%'; }));
   await Promise.race([Promise.all(tasks), new Promise(r => setTimeout(r, 9000))]);
   main.fx.clear(); input.coop = g.mode === 'coop'; input.clear(); input.enabled = true;
-  main.R.startGame(g, main.fx); main.R.resetView(); main.R.zoomBy(S().cfg.zoom || 1); main.R.setCamMode(S().cfg.cam);
+  main.R.startGame(g, main.fx); keepAwake(true); main.R.resetView(); main.R.zoomBy(S().cfg.zoom || 1); main.R.setCamMode(S().cfg.cam);
   UI.hud.show(true); UI.hud.setup(g, run); UI.hud.update(g, run, true); layout(); // fill the HUD first, then measure it
   document.body.classList.toggle('coop', g.mode === 'coop');
   $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop';
@@ -156,6 +164,19 @@ function handleEvents(g) {
   g.events.length = 0;
 }
 
+/* keep the phone screen on while playing (only where the browser supports it) */
+let wake = null, waking = false;
+async function keepAwake(playing) {
+  const want = !!(S().cfg.awake && (playing || main.state === 'play' || main.state === 'pause'));
+  if (!want) { if (wake) { wake.release().catch(() => {}); wake = null; } return; }
+  if (wake || waking || !navigator.wakeLock) return;
+  waking = true;
+  try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) { /* refused */ }
+  waking = false;
+}
+let fpsN = 0, fpsT = 0;
+function countFps(now) { fpsN++; if (now - fpsT >= 1000) { if (S().cfg.fps) $('fps').textContent = Math.round(fpsN * 1000 / (now - fpsT)) + ' FPS'; fpsN = 0; fpsT = now; } }
+
 /* ---------- main loop ---------- */
 function frame(now) {
   requestAnimationFrame(frame);
@@ -177,8 +198,11 @@ function frame(now) {
   // save battery: menus draw at half rate, a paused game is not redrawn at all
   if (main.state === 'pause' && main.R.cw) return;
   if (main.state === 'menu' && (main.odd = !main.odd)) { main.skipped = dt; return; }
-  const extra = main.state === 'menu' ? main.skipped || 0 : 0; main.skipped = 0;
-  try { main.R.frame(dt + extra, raw); } catch (e) { if (main.warned !== e.message) { main.warned = e.message; console.error(e); } }
+  // battery saver: the game still runs at full rate, only the picture is drawn half as often
+  if (S().cfg.limit30 && main.state === 'play' && now - (main.drawn || 0) < 31) { main.held = (main.held || 0) + dt; return; }
+  main.drawn = now; countFps(now);
+  const extra = (main.state === 'menu' ? main.skipped || 0 : 0) + (main.held || 0); main.skipped = 0; main.held = 0;
+  try { main.R.frame(dt + extra, S().cfg.limit30 ? 0 : raw); } catch (e) { if (main.warned !== e.message) { main.warned = e.message; console.error(e); } }
 }
 
 /* ---------- progression ---------- */
@@ -351,6 +375,7 @@ const app = {
   claimMission(id) { const m = DAILY_MISSIONS.find(x => x.id === id), D = S().daily; if (!m || D.claimed[id] || (D.progress[id] || 0) < m.n) return; D.claimed[id] = 1; S().coins += m.reward; S().stats.coinsEarned += m.reward; UI.toast('+' + m.reward, 'gold', 'coin'); audio.play('buy'); award(0); },
   exportCode: () => store.exportCode(),
   importCode(c) { const ok = store.importCode(c); if (ok) { applyCfg(); } return ok; },
+  resetCfg() { store.resetCfg(); applyCfg(); layout(); },
   resetAll() { store.reset(); store.rollDaily(); applyCfg(); showcase(); },
   skipTutorial,
   canInstall: () => !!main.installEvt,
@@ -391,7 +416,7 @@ function leave(where) {
 /* ---------- global wiring ---------- */
 input.onAction = a => {
   if (a === 'pause') { if (main.state === 'play') pause(); else if (main.state === 'pause') resume(); }
-  else if (a === 'hidden') { if (main.state === 'play') pause(); audio.suspend(); }
+  else if (a === 'hidden') { if (main.state === 'play' && S().cfg.autoPause) pause(); audio.suspend(); }
   else if (a === 'mute') toggleMute();
   else if (a === 'camera') cycleCam();
   else if (a === 'zoomIn') zoom(1.2);

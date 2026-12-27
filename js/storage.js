@@ -13,7 +13,7 @@ const defaults = () => ({
   ach: {}, bosses: {},
   daily: { day: -1, missions: [], progress: {}, claimed: {}, done: false, bestScore: 0 },
   streak: { last: -1, count: 0, claimedDay: -1 },
-  cfg: { muted: false, fs: true, music: 0.7, sfx: 0.9, vib: true, quality: 'auto', cam: 'auto', ctrl: 'dpad', ctrlSize: 1, zoom: 1, left: false, lang: 'en', cb: false, rm: false, diff: 1 },
+  cfg: { muted: false, fs: true, music: 0.7, sfx: 0.9, vib: true, quality: 'auto', cam: 'auto', ctrl: 'dpad', ctrlSize: 1, zoom: 1, master: 1, shadows: true, scenery: true, weather: true, fxq: 'normal', bright: 1, tilt: 0, fps: false, limit30: false, awake: true, shake: true, btnAlpha: 1, bombSize: 1, camBtns: true, danger: true, popups: true, badges: true, hints: true, tags: true, autoPause: true, left: false, lang: 'en', cb: false, rm: false, diff: 1 },
   levels: [], draft: null, season: null, event: null, name: '', lastWorld: 0, newUnlock: -1, lb: []
 });
 
@@ -42,6 +42,8 @@ export function load() {
   if (!save.cam31) { if (save.cfg.cam === 'angled') save.cfg.cam = 'auto'; save.cam31 = true; }
   // 3.5: a full-body hero and on-screen arrow buttons for everyone (both can be changed back)
   if (!save.v35) { if (!save.ownHeroes.includes('rogue')) save.ownHeroes.push('rogue'); if (save.hero === 'panda') save.hero = 'rogue'; if (save.cfg.ctrl === 'joy') save.cfg.ctrl = 'dpad'; save.v35 = true; }
+  // 3.6: players who had finished the old last stage get the new city world
+  if (save.unlocked === 28 && save.stages[27] && save.stages[27].stars) save.unlocked = 29;
   if (!save.ownHeroes.includes(save.hero)) save.hero = save.ownHeroes[0];
   if (!HEROES.find(h => h.id === save.hero)) save.hero = 'panda';
   return save;
@@ -52,6 +54,7 @@ export function persist(now) {
   if (now) { clearTimeout(timer); run(); } else { clearTimeout(timer); timer = setTimeout(run, 250); }
 }
 export const S = () => save;
+export function resetCfg() { const lang = save.cfg.lang; save.cfg = defaults().cfg; save.cfg.lang = lang; persist(true); }
 export function reset() { save = defaults(); persist(true); return save; }
 
 export function exportCode() { try { return btoa(unescape(encodeURIComponent(JSON.stringify(save)))); } catch (e) { return ''; } }

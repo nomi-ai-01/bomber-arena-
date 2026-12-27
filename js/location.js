@@ -2,7 +2,7 @@
  * Everything is static and gets merged by the renderer, so a whole location costs only a few draw calls. */
 import { prop } from './scenery.js';
 
-const M = 'm__', H = 'h__', D = 'd__', S = 's__';
+const M = 'm__', H = 'h__', D = 'd__', S = 's__', C = 'c__';
 /* back: the row right behind the arena, left to right. far: the horizon. corner: towers on the two back corners.
  * front: low things below the arena. Each entry is [model, height, max width]. */
 const PLACES = {
@@ -30,6 +30,10 @@ const PLACES = {
     back: [[S + 'windturbine_tall', 3.4, 2], [S + 'basemodule_A', 1.8, 2.4], [S + 'basemodule_garage', 2.6, 3.4], [S + 'cargodepot_A', 1.8, 2.4], [S + 'lander_A', 2.4, 2]],
     far: [[S + 'basemodule_C', 2.6, 5], [S + 'structure_tall', 4, 3], [S + 'basemodule_B', 2.6, 5]],
     front: [[S + 'spacetruck', 0.8, 1.8], [S + 'rocks_A', 0.4, 1.2], [S + 'landingpad_large', 0.2, 2.2], [S + 'containers_A', 0.6, 1.4]] },
+  city: { tint: '#ffffff', corner: [C + 'watertower', 1.7], flag: C + 'streetlight', glow: '#ffe9a0',
+    back: [[C + 'building_B', 3.2, 2.4], [C + 'building_C', 2.6, 2.4], [C + 'building_H', 4.4, 2.8], [C + 'building_E', 3, 2.4], [C + 'building_F', 3.4, 2.4]],
+    far: [[C + 'building_G', 6, 5], [C + 'building_H', 7.5, 5], [C + 'building_D', 5.5, 5]],
+    front: [[C + 'car_taxi', 0.7, 1.8], [C + 'bench', 0.5, 1.2], [C + 'car_police', 0.7, 1.8], [C + 'dumpster', 0.7, 1.4], [C + 'car_hatchback', 0.7, 1.8]] },
   haunt: { tint: '#b8b8d8', corner: [H + 'shrine_candles', 1.5], flag: H + 'lantern_standing', glow: '#9bff4f',
     back: [[H + 'tree_dead_large', 3, 2.4], [H + 'crypt', 2.4, 2.8], [M + 'building_church_yellow', 3.8, 3.4], [H + 'arch', 2.4, 2.6], [H + 'tree_pine_orange_large', 3, 2]],
     far: [[M + 'mountain_C', 4.5, 8], [M + 'building_destroyed', 2.4, 4], [M + 'mountain_B', 5, 8]],

@@ -7,7 +7,7 @@ function ctx() {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
     ac = new C();
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 6;
-    master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(comp); comp.connect(ac.destination);
     musBus = ac.createGain(); musBus.gain.value = vol.mus; musBus.connect(master);
     sfxBus = ac.createGain(); sfxBus.gain.value = vol.sfx; sfxBus.connect(master);
     const n = Math.floor(ac.sampleRate * 1.5); nbuf = ac.createBuffer(1, n, ac.sampleRate);

@@ -104,14 +104,14 @@ export function openShared(code) {
 /* ---------- weekly event ---------- */
 R.event = () => {
   const E = eventInfo(), s = eventState(), W = WORLDS[E.world];
-  const steps = E.stages.map((i, k) => `<div class="glass ach ${k < s.step || s.done ? 'done' : ''}"><span class="ai">${svg(k < s.step || s.done ? 'check' : k === s.step ? 'play' : 'lock')}</span><span class="grow"><b>${k + 1}. ${esc(STAGES[i].name)}</b></span></div>`).join('');
-  return bar(t('event')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2 style="color:${W.accent}">${E.mod.name}</h2><p class="mut small">${t('evDesc')}</p><p class="small gold" style="margin-top:6px">${svg('coin')} ${EVENT_REWARD} + ${EVENT_XP} XP · ${t('daysLeft', { n: E.daysLeft })}</p></div>${steps}<button class="btn pri big" style="width:100%" data-a="playEvent">${svg('play')} ${s.done ? t('evAgain') : t('play')}</button></div>`;
+  const steps = E.stages.map((i, k) => `<div class="glass ach ${k < s.step || s.done ? 'done' : ''}"><img class="sth sm" src="ui/stage_${i}.webp" alt=""><span class="ai">${svg(k < s.step || s.done ? 'check' : k === s.step ? 'play' : 'lock')}</span><span class="grow"><b>${k + 1}. ${esc(STAGES[i].name)}</b></span></div>`).join('');
+  return bar(t('event')) + `<div class="scroll"><div class="wpic" style="background-image:url(ui/world_${W.id}.webp)"><div><b>${E.mod.name}</b></div></div><div class="glass pad" style="margin-bottom:10px"><p class="mut small">${t('evDesc')}</p><p class="small gold" style="margin-top:6px">${svg('coin')} ${EVENT_REWARD} + ${EVENT_XP} XP · ${t('daysLeft', { n: E.daysLeft })}</p></div>${steps}<button class="btn pri big" style="width:100%" data-a="playEvent">${svg('play')} ${s.done ? t('evAgain') : t('play')}</button></div>`;
 };
 /* ---------- season pass ---------- */
 const rewardName = r => r.coins ? r.coins + ' ' + t('coins') : r.aura ? AURAS.find(x => x.id === r.aura).name + ' (' + t('aura') + ')' : TINTS.find(x => x.id === r.tint).name + ' (' + t('tint') + ')';
 R.season = () => {
   const s = season(), got = tierReached(), into = got >= TIERS.length ? TIER_XP : s.xp % TIER_XP;
-  const rows = TIERS.map((r, i) => `<div class="glass ach ${i < got ? 'done' : ''}"><span class="ai">${svg(i < got ? (s.claimed[i] ? 'check' : 'gift') : 'lock')}</span><span class="grow"><b>${t('tier')} ${i + 1}</b><br><span class="mut small">${rewardName(r)}</span></span>${s.claimed[i] ? '<span class="mut small">' + t('claimed') + '</span>' : i < got ? `<button class="btn gold sm" data-a="claimTier" data-i="${i}">${t('claim')}</button>` : ''}</div>`).join('');
+  const rows = TIERS.map((r, i) => `<div class="glass ach ${i < got ? 'done' : ''}"><span class="ai pic ${i < got ? '' : 'dimpic'}"><img src="ui/${s.claimed[i] ? 'awards' : r.coins ? 'daily' : 'shop'}.webp" alt=""></span><span class="grow"><b>${t('tier')} ${i + 1}</b><br><span class="mut small">${rewardName(r)}</span></span>${s.claimed[i] ? '<span class="mut small">' + t('claimed') + '</span>' : i < got ? `<button class="btn gold sm" data-a="claimTier" data-i="${i}">${t('claim')}</button>` : ''}</div>`).join('');
   return bar(t('season')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2>${t('tier')} ${got}/${TIERS.length}</h2><div class="bar2"><i style="width:${into / TIER_XP * 100}%"></i></div><p class="mut small" style="margin-top:8px">${into}/${TIER_XP} XP · ${t('daysLeft', { n: seasonDaysLeft() })}<br>${t('seasonHow')}</p></div>${rows}</div>`;
 };
 Object.assign(A, {

@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '3.5.0';
+export const VERSION = '3.6.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -11,12 +11,13 @@ export const WORLDS = [
   { id: 'lava', name: 'Magma Forge', sky: ['#2b0b0b', '#7a2512'], floorA: '#946058', floorB: '#83524b', wall: '#8a7f92', top: '#7a7a8c', brick: '#c0592c', edge: '#6a4450', accent: '#ff6a2e', gim: 'lava', props: 'torches', amb: 'embers', music: 3, blurb: 'Lava tiles heat up on a timer. Watch the glow!' },
   { id: 'ocean', name: 'Pirate Bay', sky: ['#5fc8ff', '#2a86c0'], floorA: '#c9a56a', floorB: '#b8934f', wall: '#6a4a2a', top: '#93703f', brick: '#d09a3e', edge: '#2f5a78', accent: '#38d1d9', gim: 'current', props: 'barrels', amb: 'bubbles', music: 4, blurb: 'Water currents push you along.' },
   { id: 'space', name: 'Neon Orbit', sky: ['#04051a', '#221a6a'], floorA: '#38408c', floorB: '#2e3678', wall: '#8088dc', top: '#8a92f0', brick: '#a45cf2', edge: '#474c9c', accent: '#ff4fd8', gim: 'tele', props: 'pylons', amb: 'stars', music: 5, blurb: 'Teleporter pairs link far-away tiles.' },
-  { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#9a9ab0', top: '#9a9aae', brick: '#8f6248', edge: '#56685a', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' }
+  { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#9a9ab0', top: '#9a9aae', brick: '#8f6248', edge: '#56685a', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' },
+  { id: 'city', name: 'Neon City', sky: ['#8fc4f4', '#f3e3c8'], floorA: '#7c8290', floorB: '#6c7280', wall: '#9aa6bc', top: '#c3cbdb', brick: '#d08a3e', edge: '#46506a', accent: '#ffd23d', gim: 'current', props: 'barrels', amb: 'dust', music: 5, blurb: 'Big city streets: moving walkways, traps and portals.' }
 ];
 
 /* ---------------- enemy types ---------------- */
 export const ENEMY_TYPES = {
-  chaser: { name: 'Chaser', icon: 'target', color: '#ff5a5a', spd: 1.0, touch: true, bombs: 0, weak: 'Slow to turn - lure it down a corridor and bomb the line.', models: ['Orc_Enemy', 'Spiky_Blob', 'Cyclops', 'KK_Skeleton_Minion'] },
+  chaser: { name: 'Chaser', icon: 'target', color: '#ff5a5a', spd: 1.0, touch: true, bombs: 0, weak: 'Slow to turn - lure it down a corridor and bomb the line.', models: ['Orc_Enemy', 'Spiky_Blob', 'Cyclops', 'KK_Skeleton_Minion', 'Robot_Walker'] },
   trapper: { name: 'Trapper', icon: 'hex', color: '#b46cff', spd: 0.95, touch: true, bombs: 2, weak: 'Drops many bombs - stay out of straight lines and wait for the blasts.', models: ['Skull', 'Cthulhu', 'Goleling'] },
   coward: { name: 'Coward', icon: 'ghost', color: '#ffd23d', spd: 1.1, touch: false, bombs: 1, weak: 'Runs away but is harmless to touch - corner it.', models: ['Green_Blob', 'Alien', 'KK_Skeleton_Rogue'] },
   bomber: { name: 'Bomber', icon: 'bomb', color: '#ff9a3d', spd: 1.0, touch: true, bombs: 2, weak: 'Smart bomber - bait its bomb, then punish it.', models: ['Blue_Demon', 'Demon', 'KK_Skeleton_Mage'] },
@@ -32,10 +33,11 @@ export const BOSSES = {
   lava: { name: 'Magma Dragon', model: 'Dragon_Evolved', hp: 5, pattern: 'beam', color: '#ff7a3a', scale: 1.6 },
   ocean: { name: 'Kraken Fish', model: 'Fish_Boss', hp: 5, pattern: 'summon', color: '#4fd8e0', scale: 1.5 },
   space: { name: 'Alien Overlord', model: 'Alien_Boss', hp: 6, pattern: 'teleport', color: '#ff6ae0', scale: 1.5 },
-  haunt: { name: 'Demon Lord', model: 'Demon_Boss', hp: 7, pattern: 'rain', color: '#b0ff5a', scale: 1.6 }
+  haunt: { name: 'Demon Lord', model: 'Demon_Boss', hp: 7, pattern: 'rain', color: '#b0ff5a', scale: 1.6 },
+  city: { name: 'Mecha Titan', model: 'Mech_Boss', hp: 8, pattern: 'beam', color: '#ffb02e', scale: 1.95 }
 };
 
-/* ---------------- stages (28 = 7 worlds x 4, every 4th is a boss) ----------------
+/* ---------------- stages (32 = 8 worlds x 4, every 4th is a boss) ----------------
    w,h grid size (odd). shape: rect|cross|donut. pil: pillar style. pat: brick pattern.
    gim: gimmicks [{t,n}]. mission: clear|timed|coins|survive|defend. par: seconds for 3rd star. */
 const st = (world, name, o) => ({ world, name, w: 13, h: 11, shape: 'rect', pil: 'grid', pat: 'classic', dens: 0.7, n: 1, types: ['chaser'], spd: 3, shr: 60, mission: 'clear', par: 90, gim: [], ...o });
@@ -75,7 +77,12 @@ export const STAGES = [
   st(6, 'Foggy Gate', { pat: 'classic', dens: 0.74, n: 3, types: ['trapper', 'flyer', 'chaser'], spd: 4.9, shr: 42, par: 110, gim: [{ t: 'poison', n: 14 }, { t: 'gate', n: 4 }] }),
   st(6, 'Crypt Maze', { w: 15, h: 13, pat: 'zig', dens: 0.76, n: 4, types: ['bomber', 'trapper', 'charger', 'flyer'], spd: 5.0, shr: 42, par: 130, gim: [{ t: 'poison', n: 16 }] }),
   st(6, 'Ghost Wave', { pat: 'diamond', dens: 0.58, n: 3, types: ['flyer', 'chaser', 'bomber'], spd: 4.8, mission: 'survive', limit: 75, shr: 0, par: 75, goalKills: 8, gim: [{ t: 'poison', n: 10 }] }),
-  st(6, 'Demon Lord', { pat: 'rings', dens: 0.64, n: 3, types: ['bomber', 'flyer', 'trapper'], spd: 5.0, shr: 0, boss: true, par: 170, gim: [{ t: 'poison', n: 8 }, { t: 'gate', n: 4 }] })
+  st(6, 'Demon Lord', { pat: 'rings', dens: 0.64, n: 3, types: ['bomber', 'flyer', 'trapper'], spd: 5.0, shr: 0, boss: true, par: 170, gim: [{ t: 'poison', n: 8 }, { t: 'gate', n: 4 }] }),
+  // 8 Neon City
+  st(7, 'Main Street', { w: 15, h: 11, pat: 'lanes', dens: 0.72, n: 4, types: ['chaser', 'bomber', 'charger'], spd: 5.0, shr: 45, par: 115, gim: [{ t: 'current', n: 3 }] }),
+  st(7, 'Rush Hour', { w: 15, h: 13, pat: 'zig', dens: 0.74, n: 4, types: ['charger', 'flyer', 'trapper', 'bomber'], spd: 5.1, mission: 'coins', goal: 16, limit: 120, shr: 0, par: 95, gim: [{ t: 'tele', n: 2 }] }),
+  st(7, 'City Siege', { w: 15, h: 13, pat: 'diamond', dens: 0.56, n: 4, types: ['chaser', 'flyer', 'bomber'], spd: 4.6, mission: 'defend', limit: 80, shr: 0, par: 80, goalKills: 8, gim: [{ t: 'gate', n: 4 }] }),
+  st(7, 'Mecha Titan', { w: 15, h: 13, pat: 'rings', dens: 0.62, n: 3, types: ['bomber', 'charger', 'flyer'], spd: 5.1, shr: 0, boss: true, par: 180, gim: [{ t: 'tele', n: 2 }] })
 ];
 export const NS = STAGES.length;
 export const stageWorld = i => WORLDS[STAGES[i].world];
@@ -191,12 +198,12 @@ export const ACHIEVEMENTS = [
   { id: 'kills100', name: 'Exterminator', desc: 'Defeat 100 enemies', key: 'kills', n: 100, reward: 200 },
   { id: 'combo3', name: 'Combo Master', desc: 'Get a x3 combo', key: 'maxCombo', n: 3, reward: 60 },
   { id: 'boss1', name: 'Boss Slayer', desc: 'Defeat a boss', key: 'bossWins', n: 1, reward: 80 },
-  { id: 'allbosses', name: 'Legend', desc: 'Defeat all 7 bosses', key: 'bossWins', n: 7, reward: 500 },
+  { id: 'allbosses', name: 'Legend', desc: 'Win 8 boss fights', key: 'bossWins', n: 8, reward: 500 },
   { id: 'items50', name: 'Collector', desc: 'Collect 50 power-ups', key: 'items', n: 50, reward: 60 },
   { id: 'coins500', name: 'Rich', desc: 'Earn 500 coins', key: 'coinsEarned', n: 500, reward: 50 },
   { id: 'stars15', name: 'Star Seeker', desc: 'Collect 15 stars', key: 'stars', n: 15, reward: 80 },
   { id: 'stars50', name: 'Star Hunter', desc: 'Collect 50 stars', key: 'stars', n: 50, reward: 200 },
-  { id: 'stars84', name: 'Perfectionist', desc: 'Collect all 84 stars', key: 'stars', n: 84, reward: 600 },
+  { id: 'stars84', name: 'Perfectionist', desc: 'Collect all 96 stars', key: 'stars', n: 96, reward: 600 },
   { id: 'nohit', name: 'Untouchable', desc: 'Win 5 stages without taking damage', key: 'noHit', n: 5, reward: 100 },
   { id: 'speed', name: 'Speed Demon', desc: 'Earn 5 speed stars', key: 'speedStars', n: 5, reward: 100 },
   { id: 'daily3', name: 'Daily Player', desc: 'Clear 3 daily challenges', key: 'dailyWins', n: 3, reward: 80 },

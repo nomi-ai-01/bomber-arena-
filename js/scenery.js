@@ -59,6 +59,7 @@ const SETS = {
   lava: { tint: '#a8847c', list: [['d__torch_lit', 1.3, 5, '#ff7a2e'], ['d__pillar', 2, 2], ['d__column', 1.5, 2], ['d__rubble_large', 0.7, 3], ['m__rock_single_E', 0.9, 3], ['h__tree_dead_large', 1.9, 2], ['d__banner_red', 1.6, 1]] },
   ocean: { tint: '#ffffff', list: [['d__barrel_large', 1, 3], ['d__barrel_small_stack', 1, 2], ['d__keg', 0.9, 2], ['d__box_stacked', 1.2, 2], ['d__chest_gold', 0.8, 1], ['d__trunk_large_A', 0.7, 1], ['m__flag_red', 1.8, 2], ['m__rock_single_C', 0.6, 2]] },
   space: { tint: '#c8ccff', list: [['s__containers_A', 0.9, 2], ['s__containers_B', 0.9, 2], ['s__cargo_A_stacked', 1.1, 2], ['s__solarpanel', 1, 3], ['s__lights', 1.5, 3, '#ff4fd8'], ['s__rocks_A', 0.5, 3], ['s__drill_structure', 1.7, 1], ['s__windturbine_low', 2, 2], ['s__lander_A', 1.7, 1]] },
+  city: { tint: '#ffffff', list: [['c__streetlight', 1.9, 4, '#ffe9a0'], ['c__bush', 0.6, 4], ['c__bench', 0.5, 2], ['c__dumpster', 0.7, 2], ['c__firehydrant', 0.5, 2], ['c__car_taxi', 0.7, 2], ['c__car_sedan', 0.7, 2], ['c__trafficlight_A', 1.7, 1]] },
   haunt: { tint: '#d0d0e8', list: [['h__grave_A', 0.9, 3], ['h__grave_B', 0.9, 3], ['h__gravestone', 0.8, 2], ['h__tree_dead_large', 2.2, 3], ['h__tree_dead_medium', 1.7, 2], ['h__pumpkin_orange_jackolantern', 0.6, 3, '#ffa23a'], ['h__lantern_standing', 0.8, 2, '#9bff4f'], ['h__post_skull', 1.3, 2], ['h__coffin', 0.5, 1]] }
 };
 
@@ -83,7 +84,7 @@ export function sceneryMaker(worldId, builtIn, sprite) {
 /* destructible blocks: one instanced model per world, fitted into a unit cube */
 /* wooden crates and barrels stand out clearly against the stone walls of every world */
 const CRATES = {
-  grass: ['m__crate_A_big', '#ffffff'], desert: ['d__barrel_large', '#ffffff'], ice: ['m__crate_A_big', '#ffffff'],
+  city: ['c__box_A', '#ffffff'], grass: ['m__crate_A_big', '#ffffff'], desert: ['d__barrel_large', '#ffffff'], ice: ['m__crate_A_big', '#ffffff'],
   lava: ['m__crate_A_big', '#ff9a70'], ocean: ['d__barrel_large', '#ffffff'], space: ['s__cargo_A', '#e0a8ff'], haunt: ['m__crate_A_big', '#d8b890']
 };
 const unit = new Map();
