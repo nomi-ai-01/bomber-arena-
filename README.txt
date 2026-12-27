@@ -1,3 +1,8 @@
+4.1.0
+- 3D world map for the campaign: eight floating islands, tap a stage pad to play, swipe to travel.
+- Story: a short talk (English / Roman Urdu) before each world and boss, with 3D portraits. Can be switched off in Settings > Game.
+- Raised 3D lettering across the menus; heroes hop when they pick something up.
+
 3.8.0
 - Loading screen with art of the heroes and bosses, and tips.
 - Every boss fight opens with a short camera visit to the boss (tap to skip).

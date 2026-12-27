@@ -4,13 +4,14 @@ import { FX } from './fx.js';
 import { input, initInput, initTouch, pollGamepad } from './input.js';
 import { UI, dailyInfo } from './ui.js';
 import * as audio from './audio.js';
+import { storyFor, playStory } from './story.js';
 import { setLang, t, getLang } from './i18n.js';
 import * as store from './storage.js';
 import { icons_ok } from './selftest.js';
 import { svg } from './icons.js';
 import { openShared } from './extras.js';
 import { addXp, eventInfo, eventState, EVENT_REWARD, EVENT_XP } from './season.js';
-import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames } from './config.js';
+import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES } from './config.js';
 
 const S = store.S;
 const $ = id => document.getElementById(id);
@@ -127,6 +128,13 @@ function stopGame() {
   main.R.stopGame(); main.fx.clear(); layout();
 }
 
+/* ---------- story talk before a world or a boss (campaign only, once each) ---------- */
+function withStory(i, mode, go) {
+  const st = (mode || 'campaign') === 'campaign' && S().cfg.story ? storyFor(i) : null;
+  if (!st || S().seen[st.key]) return go();
+  main.storyEnd = playStory($('story'), st, S().hero, () => { main.storyEnd = null; S().seen[st.key] = 1; store.persist(); go(); }, n => audio.play(n));
+}
+
 /* ---------- boss intro: the camera visits the boss before the fight; tap to skip ---------- */
 function startIntro(boss) {
   main.state = 'intro'; main.introEnd = performance.now() + 3400; main.introFrom = performance.now();
@@ -170,7 +178,7 @@ function handleEvents(g) {
       case 'shield': audio.play('shield'); if (e.human) vib(90); main.R.flashAt(e.x, e.y); break;
       case 'bosshit': audio.play('hit'); main.R.flashAt(e.x, e.y); break;
       case 'core': audio.play('hit'); break;
-      case 'item': if (e.it === 'C') audio.play('coin'); else audio.play('pick', e.it); if (e.human) vib(15); break;
+      case 'item': if (e.human && main.R.hop) main.R.hop(e.x, e.y); if (e.it === 'C') audio.play('coin'); else audio.play('pick', e.it); if (e.human) vib(15); break;
       case 'door': audio.play('door'); break;
       case 'alarm': audio.play('alarm'); break;
       case 'tele_in': audio.play('tele'); break;
@@ -381,7 +389,8 @@ const app = {
   restart() { restartRun(); },
   toHome() { leave('home'); },
   toMap() { leave('map'); },
-  next() { const run = main.run, i = run.cfg.stage + 1; if (i >= NS || i >= S().unlocked) { leave('map'); return; } run.cfg = { ...run.cfg, stage: i, world: STAGES[i].world }; run.stage = i; run.submitted = false; startRun(run); },
+  next() { const run = main.run, i = run.cfg.stage + 1; if (i >= NS || i >= S().unlocked) { leave('map'); return; } withStory(i, run.mode, () => { run.cfg = { ...run.cfg, stage: i, world: STAGES[i].world }; run.stage = i; run.submitted = false; startRun(run); }); },
+  playStage(i, mode) { withStory(i, mode || 'campaign', () => app.startStage(i, mode)); },
   cfgChanged(k) { applyCfg(); if (k === 'lang' || k === 'all') { UI.refresh(); } if (k === 'quality') layout(); },
   showHero(h, tintId) {
     const land = innerWidth > innerHeight * 1.15; let sy = 0;
@@ -394,9 +403,15 @@ const app = {
   onScreen(name) {
     if (main.state !== 'menu') return;
     if (name === 'home') showcase(null, null, { shift: shiftFor(), shiftY: innerHeight > innerWidth ? 0.07 : innerHeight <= 560 ? -0.14 : 0 });
-    else if (name !== 'heroes' && name !== 'shop') showcase(null, null, { shift: 0, hide: true });
+    else if (name !== 'heroes' && name !== 'shop' && name !== 'map') showcase(null, null, { shift: 0, hide: true });
     layout();
   },
+  showMap(w) {
+    if (!main.R || !main.R.showMap || main.state !== 'menu') return;
+    main.R.showMap(w, { unlocked: S().unlocked, stars: i => (S().stages[i] && S().stages[i].stars) || 0, boss: i => BOSSES[WORLDS[i].id].model });
+    audio.music(WORLDS[w].music);
+  },
+  mapPick: (x, y) => main.R && main.R.mapPick ? main.R.mapPick(x, y) : -1,
   afterBuy() { award(0); },
   claimStreak() { const n = store.claimStreak(); if (n >= 0 && S().streak.claimedDay === store.dayKey()) { const r = DAILY_REWARDS[n]; S().coins += r; S().stats.coinsEarned += r; UI.toast('+' + r, 'gold', 'coin'); audio.play('buy'); award(0); store.persist(true); } },
   claimMission(id) { const m = DAILY_MISSIONS.find(x => x.id === id), D = S().daily; if (!m || D.claimed[id] || (D.progress[id] || 0) < m.n) return; D.claimed[id] = 1; S().coins += m.reward; S().stats.coinsEarned += m.reward; UI.toast('+' + m.reward, 'gold', 'coin'); audio.play('buy'); award(0); },
@@ -467,7 +482,8 @@ function goFullscreen() {
 function guardBack() { if (!history.state || !history.state.bomber) history.pushState({ bomber: 1 }, ''); }
 function onBack() {
   let handled = true;
-  if (!$('modal').hidden) UI.closeModal();
+  if (main.storyEnd) main.storyEnd();
+  else if (!$('modal').hidden) UI.closeModal();
   else if (main.state === 'play') pause();
   else if (main.state === 'pause') { if (UI.curName === 'pause') resume(); else UI.back(); }
   else if (main.state === 'result') leave(main.run && main.run.mode === 'custom' ? 'editor' : 'home');
@@ -477,7 +493,7 @@ function onBack() {
   else if (main.state !== 'loading') handled = false;
   if (handled) guardBack(); else history.back();
 }
-function refreshShowcase() { if (main.R && main.state === 'menu') { if (UI.curName === 'home') showcase(null, null, { shift: shiftFor(), shiftY: innerHeight > innerWidth ? 0.07 : innerHeight <= 560 ? -0.14 : 0 }); else if (UI.curName === 'heroes' || UI.curName === 'shop') UI.refresh(); else showcase(null, null, { shift: 0, hide: true }); } }
+function refreshShowcase() { if (main.R && main.state === 'menu') { if (UI.curName === 'home') showcase(null, null, { shift: shiftFor(), shiftY: innerHeight > innerWidth ? 0.07 : innerHeight <= 560 ? -0.14 : 0 }); else if (UI.curName === 'heroes' || UI.curName === 'shop') UI.refresh(); else if (UI.curName === 'map') app.showMap(S().lastWorld); else showcase(null, null, { shift: 0, hide: true }); } }
 
 async function boot() {
   store.load(); store.rollDaily(); syncAfterLoad();

@@ -1,6 +1,7 @@
 /* Three.js renderer: game scene + hero showcase scene (menus). Reads game state, never mutates it. */
 import { loadScenery, sceneryMaker, sceneryReady, crate, coinShape, tile, piece, paintFactor } from './scenery.js';
 import { buildLandmarks, buildDiorama } from './location.js';
+import { islandScenery, stagePads, islandPos } from './map3d.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
@@ -69,7 +70,8 @@ export class Renderer3D {
     this.rim = new THREE.DirectionalLight(0x7ab8ff, 0.6); this.rim.position.set(-8, 8, -6); this.sc.add(this.rim);
     this.torch = new THREE.PointLight(0xffe0a0, 0, 7, 1.6); this.sc.add(this.torch);
     this.worldG = new THREE.Group(); this.gameG = new THREE.Group(); this.showG = new THREE.Group();
-    this.sc.add(this.worldG, this.gameG, this.showG);
+    this.mapG = new THREE.Group(); this.mapG.visible = false; this.pads = [];
+    this.sc.add(this.worldG, this.gameG, this.showG, this.mapG);
     this.mode = 'showcase'; this.g = null; this.fx = null;
     this.cells = new Map(); this.bm = new Map(); this.fm = new Map(); this.im = new Map(); this.pm = new Map(); this.gimObjs = []; this.dangerPool = [];
     this.inst = null; this.flamePool = []; this.bombPool = []; this.gameRes = []; this.models = new Map(); this.wres = new Map(); this.textures = new Map();
@@ -154,6 +156,7 @@ export class Renderer3D {
     if (this.world < 0 || !this.wres.has(this.world)) return;
     this.itemDefs = {};
     this.dirtyWorld = true; this.buildWorld(this.world, this.W, this.H);
+    if (this.mode === 'map') { const at = this.mapAt || 0; this.mapKey = ''; this.showMap(at, this.mapArgs); }
     if (this.mode === 'showcase') { this.makePedestal(); this.pedRing.material.color.set(WORLDS[this.world].accent); this.dressShow(this.world); }
     if (this.g) { this.cellHash = ''; for (const m of this.im.values()) this.gameG.remove(m); this.im.clear(); }
   }
@@ -423,6 +426,7 @@ export class Renderer3D {
 
   /* ---------- game scene ---------- */
   startGame(g, fx) {
+    this.hideMap();
     this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = (this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1) * (this.opt.fx || 1); fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
     this.buildWorld(g.worldIdx, g.W, g.H);
     this.clearGame();
@@ -627,6 +631,7 @@ export class Renderer3D {
   resetView() { this.zoom = 1; this.pan.x = this.pan.z = 0; this.chase = null; }
   placeCamera(dt) {
     const cam = this.cam, g = this.g;
+    if (this.mode === 'map') return; // the world map flies its own camera (frameMap)
     if (this.mode === 'game' && g && this.introP) return this.introCamera(dt);
     if (this.mode === 'game' && g && this.focusHero && g.ps[0]) return this.focusCamera(dt);
     if (this.look) { this.look = null; this.cw = 0; }
@@ -656,6 +661,68 @@ export class Renderer3D {
     }
   }
 
+  /* ---------- campaign world map ---------- */
+  showMap(worldIdx, o) {
+    this.mapArgs = o;
+    if (this.world < 0 || this.W !== SW) this.buildWorld(worldIdx, SW, SH);
+    this.mode = 'map'; this.gameG.visible = false; this.showG.visible = false; this.worldG.visible = false; this.mapG.visible = true;
+    this.hemi.intensity = LIGHT[WORLDS[worldIdx].id]; this.torch.intensity = 0; this.cw = 0;
+    this.sc.background = this.worldRes(worldIdx).sky;
+    const key = o.unlocked + '|' + sceneryReady() + '|' + WORLDS.map((w, i) => [0, 1, 2, 3].map(k => o.stars(i * 4 + k)).join('')).join('');
+    if (this.mapKey !== key) {
+      this.mapKey = key; this.disposeMap(); this.pads = [];
+      WORLDS.forEach((w, i) => {
+        const open = i * 4 < o.unlocked, holder = new THREE.Group(), raw = islandScenery(i, open);
+        for (const m of this.mergeStatic(raw)) holder.add(m);
+        holder.position.copy(islandPos(i)); this.mapG.add(holder);
+        for (const p of stagePads(i, o.unlocked, o.stars)) {
+          this.mapG.add(p.grp); this.pads.push(p);
+          if (p.boss && p.open) { const b = this.buildChar({ model: o.boss(i), color: w.accent, ring: w.accent, scale: 0.85 }, { noBlob: true, onLoad: c => this.playAnim(c, 'idle') }); b.grp.position.set(0, 0.45, 0); p.grp.add(b.grp); p.char = b; }
+        }
+      });
+    }
+    if (this.mapAt == null) this.mapSnap = true;
+    this.mapAt = worldIdx;
+  }
+  disposeMap() {
+    for (const p of this.pads) if (p.char) this.disposeChar(p.char);
+    this.mapG.traverse(c => { if (c.userData.merged) c.geometry.dispose(); if (c.isSprite) { c.material.map.dispose(); c.material.dispose(); } });
+    this.mapG.clear();
+  }
+  hideMap() { if (!this.mapG.visible) return; this.mapG.visible = false; this.worldG.visible = true; this.mapAt = null; }
+  frameMap(dt) {
+    const cam = this.cam, c = islandPos(this.mapAt || 0), asp = cam.aspect, el = 0.66, d = asp < 0.62 ? 28 : asp < 0.8 ? 23 : asp < 1.3 ? 19 : 17;
+    const k = this.mapSnap || this.rm ? 1 : Math.min(1, dt * 3.2); this.mapSnap = false;
+    // held sideways the world card sits on the right: show the island in the space left of it
+    if (asp > 1.3) cam.setViewOffset(this.cw, this.ch, this.cw * 0.16, 0, this.cw, this.ch); else cam.clearViewOffset();
+    this.look = this.look || new THREE.Vector3(c.x, 0, c.z);
+    this.look.lerp(this.tmpV.set(c.x, 0, c.z + (asp < 1.3 ? 2 : 0.8)), k);
+    cam.position.set(this.look.x, Math.sin(el) * d, this.look.z + Math.cos(el) * d); cam.lookAt(this.look);
+    this.sun.position.set(this.look.x + 6, 14, this.look.z + 9); this.sun.target.position.copy(this.look);
+    this.fogFor(d + 6);
+    for (const p of this.pads) {
+      if (p.char && p.char.mixer) p.char.mixer.update(dt);
+      if (p.marker) p.marker.rotation.y = this.an * 1.2 + p.stage;
+      p.grp.position.y = p.current ? Math.abs(Math.sin(this.an * 3)) * 0.25 : 0;
+    }
+    for (let i = 0; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';
+    for (const n of this.dots || []) n.style.display = 'none';
+  }
+  /* which stage pad is under a tap (client coordinates) */
+  mapPick(cx, cy) {
+    if (this.mode !== 'map') return -1;
+    const r = this.canvas.getBoundingClientRect(), v = this.tmpV; let best = -1, bd = 52;
+    for (const p of this.pads) {
+      v.set(p.grp.position.x, 0.7, p.grp.position.z).project(this.cam);
+      if (v.z > 1) continue;
+      const d = Math.hypot((v.x * 0.5 + 0.5) * r.width + r.left - cx, (-v.y * 0.5 + 0.5) * r.height + r.top - cy);
+      if (d < bd) { bd = d; best = p.stage; }
+    }
+    return best;
+  }
+  /* a small hop when a hero picks something up */
+  hop(x, y) { for (const [p, e] of this.pm) { if (p.human >= 0 && Math.abs(p.cx - x) <= 1 && Math.abs(p.cy - y) <= 1) e.hop = 0.32; } }
+
   /* ---------- per-frame ---------- */
   adapt(raw, now) {
     if (raw > 0.25 || this.mode !== 'game') return;
@@ -673,7 +740,7 @@ export class Renderer3D {
     this.an += dt;
     if (!this.cw) if (!this.resize()) return;
     this.adapt(raw || dt, performance.now());
-    if (this.mode === 'game' && this.g) this.frameGame(dt); else this.frameShow(dt);
+    if (this.mode === 'game' && this.g) this.frameGame(dt); else if (this.mode === 'map') this.frameMap(dt); else this.frameShow(dt);
     this.placeCamera(dt);
     this.updateAmbient(dt);
     this.ren.render(this.sc, this.cam);
@@ -752,7 +819,9 @@ export class Renderer3D {
         e = this.buildChar(spec); this.pm.set(p, e); this.gameG.add(e.grp);
       }
       const [x, y] = g.pos(p), lift = (p.hover || p.flying) ? 0.28 + Math.sin(an * 5 + p.id) * 0.05 : 0;
-      e.grp.position.set(x, lift, y);
+      let hopY = 0, sq = 1;
+      if (e.hop > 0) { e.hop = Math.max(0, e.hop - dt); const q = Math.sin((1 - e.hop / 0.32) * Math.PI); hopY = q * 0.35; sq = 1 + q * 0.14; }
+      e.grp.position.set(x, lift + hopY, y); e.grp.scale.set(2 - sq, sq, 2 - sq);
       const dv = (this.focusHero && p === g.ps[0]) || p === this.introP ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
       let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13); e.grp.rotation.y = e.ang;
       const dying = !p.alive;
@@ -841,6 +910,7 @@ export class Renderer3D {
 
   /* ---------- showcase (menus) ---------- */
   setShowcase(spec, worldIdx, o = {}) {
+    this.hideMap();
     this.focusHero = false; this.look = null;
     this.mode = 'showcase'; this.gameG.visible = false; this.showG.visible = true;
     this.shiftX = o.shiftX || 0; this.showSpin = o.spin !== false; this.cw = 0;

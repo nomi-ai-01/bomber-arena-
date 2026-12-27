@@ -207,6 +207,25 @@ R.worlds.post = (el, p) => {
 };
 R.mode_picker = () => '';
 
+/* 3D world map: the islands are drawn by the renderer behind this screen */
+R.map = () => {
+  const w = S().lastWorld, W = WORLDS[w], open = worldUnlocked(w);
+  let got = 0; for (let k = 0; k < 4; k++) got += stageStars(w * 4 + k);
+  const pads = [0, 1, 2, 3].map(k => { const i = w * 4 + k, ok = i < S().unlocked; return `<button class="mpad ${ok ? '' : 'lk'}" data-a="mapStage" data-i="${i}">${ok ? i + 1 : svg('lock')}${STAGES[i].boss ? svg('crown') : ''}</button>`; }).join('');
+  return topbar(t('campaign')) + `<div class="mapzone" id="mapzone"></div><div class="glass pad mapcard" style="--wc:${W.accent}"><div class="row"><button class="ib" data-a="mapGo" data-d="-1" aria-label="previous">‹</button><div class="grow" style="text-align:center"><h2>${open ? '' : svg('lock') + ' '}${esc(W.name)}</h2><div class="small mut">${w + 1} / ${WORLDS.length} · ${svg('star', 'on')} ${got}/12</div></div><button class="ib" data-a="mapGo" data-d="1" aria-label="next">›</button></div><div class="mpads">${pads}</div><button class="btn sm" style="width:100%" data-a="mapList">${L('Stage list', 'Stage ki list')}</button></div>`;
+};
+R.map.cls = 'mapscr';
+R.map.post = el => {
+  const zone = el.querySelector('#mapzone'); let x0 = null, y0 = 0;
+  zone.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
+  zone.addEventListener('pointerup', e => {
+    if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { A.mapGo({ dataset: { d: dx < 0 ? 1 : -1 } }); return; }
+    const i = UI.app.mapPick(e.clientX, e.clientY); if (i >= 0) A.stage({ dataset: { i } }, { mode: 'campaign' });
+  });
+  if (UI.app.showMap) UI.app.showMap(S().lastWorld);
+};
+
 R.heroes = (p) => heroPanel(p, false);
 R.heroes.cls = 'hs';
 R.heroes.post = (el, p) => heroPost(el, p);
@@ -283,7 +302,7 @@ R.settings = (p) => {
     seg('ctrl', t('controls'), [['dpad', t('cDpad')], ['joy', t('cJoy')], ['swipe', t('cSwipe')]]) + rg('ctrlSize', t('ctrlSize'), 70, 140) + rg('bombSize', L('Bomb button size', 'Bomb button ka size'), 70, 140) + rg('btnAlpha', L('Button visibility', 'Buttons kitne nazar aayen'), 35, 100) + tg('left', t('leftHand')))
     + sec('info', L('Keyboard / gamepad', 'Keyboard / gamepad'), `<p class="mut small">${L('Move: arrows or WASD · Bomb: Space · Pause: P · Camera: C · Zoom: + and − · Reset view: 0 · Sound: M · Full screen: F', 'Chalna: arrows ya WASD · Bomb: Space · Rokna: P · Camera: C · Zoom: + aur − · View wapas: 0 · Awaaz: M · Poori screen: F')}</p>`);
   else if (tab === 'game') body = sec('bomb', L('Game', 'Game'),
-    seg('diff', t('difficulty'), [[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Insane']]) + tg('danger', L('Red warning tiles', 'Laal khatre wale tiles')) + tg('badges', L('Power-up name badges', 'Power-up ke nishaan')) + tg('popups', L('Floating score text', 'Score wale lafz')) + tg('hints', L('Mission hints', 'Mission ke ishare')) + tg('tags', L('Off-screen enemy dots', 'Bahar wale dushman ke nishaan')) + tg('autoPause', L('Pause when app is hidden', 'App band ho to ruk jao')) + act('tutorial', L('Play tutorial again', 'Tutorial dobara'), svg('play')));
+    seg('diff', t('difficulty'), [[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Insane']]) + tg('danger', L('Red warning tiles', 'Laal khatre wale tiles')) + tg('badges', L('Power-up name badges', 'Power-up ke nishaan')) + tg('popups', L('Floating score text', 'Score wale lafz')) + tg('hints', L('Mission hints', 'Mission ke ishare')) + tg('tags', L('Off-screen enemy dots', 'Bahar wale dushman ke nishaan')) + tg('story', L('Story talks', 'Kahani')) + act('storyReset', L('Watch the story again', 'Kahani dobara dekho'), svg('refresh')) + tg('autoPause', L('Pause when app is hidden', 'App band ho to ruk jao')) + act('tutorial', L('Play tutorial again', 'Tutorial dobara'), svg('play')));
   else body = sec('info', t('language'), seg('lang', t('language'), [['en', 'English'], ['rm', 'Roman Urdu']]) + tg('cb', t('colorblind')) + tg('rm', t('reduceMotion')))
     + sec('hero', t('name'), act('setName', esc(S().name) || '-', t('save')) + `<div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>`)
     + sec('download', 'App', act('offline', t('offline'), svg('download')) + (UI.app.canInstall && UI.app.canInstall() ? act('install', t('install'), svg('plus'), 'pri') : '') + act('resetCfg', L('Default settings', 'Asal settings wapas'), svg('refresh')) + act('resetAll', t('reset'), svg('close'), 'bad') + act('credits', L('Credits', 'Shukriya / credits'), svg('info')))
@@ -310,9 +329,12 @@ R.result.post = (el, r) => {
 /* ---------- actions ---------- */
 const A = {
   back() { UI.back(); },
-  play() { UI.screen('worlds', { mode: 'campaign' }); },
+  play() { UI.screen('map'); },
+  mapGo(a) { const w = (S().lastWorld + +a.dataset.d + WORLDS.length) % WORLDS.length; S().lastWorld = w; persist(); UI.screen('map', {}, { replace: true, noPush: true }); },
+  mapList() { UI.screen('worlds', { mode: 'campaign' }); },
+  mapStage(a) { A.stage(a, { mode: 'campaign' }); },
   modes() { UI.screen('modes'); }, heroes() { UI.screen('heroes', {}); }, shop() { UI.screen('shop', {}); }, daily() { UI.screen('daily'); }, ranks() { UI.screen('ranks', {}); }, awards() { UI.screen('awards'); }, settings() { UI.screen('settings'); },
-  mode_map() { UI.screen('worlds', { mode: 'campaign' }); },
+  mode_map() { UI.screen('map'); },
   mode_coop() { UI.screen('worlds', { mode: 'coop' }); },
   mode_timeattack() { UI.screen('worlds', { mode: 'timeattack' }); },
   mode_daily() { UI.screen('daily'); },
@@ -326,7 +348,7 @@ const A = {
     const boss = s.boss ? (() => { const B = BOSSES[WORLDS[s.world].id]; return `<div class="etype"><span class="ei" style="background:${B.color}">${svg('crown')}</span><span class="grow"><b>${B.name}</b><br><span class="mut small">${B.hp} HP · ${B.pattern}</span></span></div>`; })() : '';
     UI.modal(`<div class="row"><img class="thumbbig" style="width:46%" src="ui/stage_${i}.webp" alt=""><div class="grow"><h2 style="margin:0">${i + 1}. ${esc(s.name)}</h2>${starsHtml(stageStars(i))}<p class="small mut" style="margin-top:6px">${svg(MISSION_ICON[s.boss ? 'clear' : s.mission])} ${t(stageMission(s), { n: s.goal || '' })}</p><p class="small mut">${t('par')}: ${fmtTime(s.par)}${b.bestTime ? ' · ' + t('bestTime') + ': ' + fmtTime(b.bestTime) : ''}${b.best ? ' · ' + t('best') + ': ' + b.best : ''}</p></div></div><div style="margin:10px 0 6px">${boss}${types}</div><button class="btn pri big" style="width:100%" data-a="startStage" data-i="${i}" data-m="${mode}">${svg('play')} ${t('start')}</button>`);
   },
-  startStage(a) { UI.closeModal(); UI.app.startStage(+a.dataset.i, a.dataset.m); },
+  startStage(a) { UI.closeModal(); UI.app.playStage(+a.dataset.i, a.dataset.m); },
   pickWorld(a) { UI.closeModal(); UI.app.startMode(a.dataset.mode, { world: +a.dataset.w }); },
   tab(a, p) { UI.screen('shop', { ...p, tab: a.dataset.t }, { replace: true, noPush: true }); },
   slot(a, p) { UI.screen('heroes', { slot: +a.dataset.s }, { replace: true, noPush: true }); },
@@ -349,6 +371,7 @@ const A = {
   stab(a, p) { UI.screen('settings', { ...p, tab: a.dataset.t }, { replace: true, noPush: true }); },
   muteT() { S().cfg.muted = !S().cfg.muted; persist(); UI.app.cfgChanged('muted'); UI.refresh(); },
   camReset() { Object.assign(S().cfg, { cam: 'auto', zoom: 1, tilt: 0 }); persist(); UI.app.cfgChanged('cam'); UI.refresh(); },
+  storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
   credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },

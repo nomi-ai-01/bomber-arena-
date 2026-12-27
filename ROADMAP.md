@@ -5,7 +5,7 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
-## Abhi (v3.8.0)
+## Abhi (v4.1.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
 3D menus, 6-tab settings, offline PWA.
 
@@ -13,17 +13,19 @@ High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 mod
 1. (Ho gaya 3.7) Asli awaazein aur music.
 2. (Ho gaya 3.8) Loading art.
 3. (Ho gaya 3.8) Boss intro camera; jeet par dance.
-4. Campaign ek list hai; 3D world map nahi.
-5. Kahani nahi (hero, villain, har duniya ki baat).
-6. Power-ups / hits par character reaction kam.
+4. (Ho gaya 3.9) 3D world map.
+5. (Ho gaya 4.0) Kahani.
+6. (Ho gaya 4.1) Pickup par hop.
 7. Asli phone par performance test nahi hui.
 
 ## Kaam (tarteeb se)
 - [x] 3.7 Asli recorded sound effects aur music (CC0) — sounds/, js/audio.js
 - [x] 3.8 Loading screen art (ui/splash.webp), boss intro camera (jeet par hero dance pehle se hai)
-- [ ] 3.9 3D world map (8 duniyayein, raaste par stages)
-- [ ] 4.0 Kahani: 3D hero portraits ke saath dialogue har duniya / boss se pehle (EN + Roman Urdu)
-- [ ] 4.1 Polish: character reactions, nayi power-up effects, phone performance
+- [x] 3.9 3D world map (8 duniyayein, raaste par stages)
+- [x] 4.0 Kahani: 3D hero portraits ke saath dialogue har duniya / boss se pehle (EN + Roman Urdu)
+- [x] 4.1 Polish: 3D lettering, pickup hop
+- [ ] Asli phone par performance aur touch check (user ke screenshots / feedback se)
+- [ ] Mazeed ideas: online multiplayer (server chahiye), naye game modes, stage 33+
 
 ## Zaroori baatein
 - sw.js ka V aur js/config.js ka VERSION saath barhayein; nayi files CORE mein daalein.
