@@ -56,7 +56,8 @@ export const ICONS = {
   info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v2h-2zm0 4h2v6h-2z',
   gamepad: 'M7 7h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.500 1.700L15 14H9l-1.500 1.700A3 3 0 0 1 2 14v-2a5 5 0 0 1 5-5zM7 9.500v1.500H5.500v1.500H7V14h1.500v-1.500H10V11H8.500V9.500zM15.500 10.500a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2.500 1.500a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   refresh: 'M12 4a8 8 0 1 0 7.500 10.800l-1.900-.7A6 6 0 1 1 12 6c1.700 0 3.200.7 4.300 1.800L13 11h8V3l-2.700 2.700A9.900 9.900 0 0 0 12 4z',
-  plus: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z'
+  plus: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z',
+  minus: 'M4 11h16v2H4z'
 };
 
 const attrs = 'viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false"';

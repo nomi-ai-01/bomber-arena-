@@ -81,7 +81,7 @@ async function startRun(run) {
   let done = 0; const tasks = [...new Set(names)].map(n => main.R.loadModel(n).then(() => { done++; $('lfill').style.width = Math.round(35 + 55 * done / names.length) + '%'; }));
   await Promise.race([Promise.all(tasks), new Promise(r => setTimeout(r, 9000))]);
   main.fx.clear(); input.coop = g.mode === 'coop'; input.clear(); input.enabled = true;
-  main.R.startGame(g, main.fx); main.R.setCamMode(S().cfg.cam);
+  main.R.startGame(g, main.fx); main.R.resetView(); main.R.zoomBy(S().cfg.zoom || 1); main.R.setCamMode(S().cfg.cam);
   UI.hud.show(true); UI.hud.setup(g, run); UI.hud.update(g, run, true); layout(); // fill the HUD first, then measure it
   document.body.classList.toggle('coop', g.mode === 'coop');
   $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop';
@@ -96,7 +96,7 @@ function layout() {
   let top = main.state === 'play' || main.state === 'pause' ? UI.hud.height() + 4 : 0;
   if (top && innerWidth > innerHeight * 1.15) top = Math.min(top, 52); // wide screens: the lower HUD chips sit beside the arena, not over it
   const portrait = innerHeight > innerWidth;
-  const bottom = document.body.classList.contains('has-touch') && portrait && main.state !== 'menu' ? Math.round(170 * S().cfg.ctrlSize) : 0;
+  const bottom = document.body.classList.contains('has-touch') && portrait && main.state !== 'menu' ? Math.round(196 * S().cfg.ctrlSize) : 0;
   main.R.setInsets(top, bottom);
 }
 addEventListener('resize', () => { layout(); if (main.state === 'menu') refreshShowcase(); });
@@ -394,10 +394,17 @@ input.onAction = a => {
   else if (a === 'hidden') { if (main.state === 'play') pause(); audio.suspend(); }
   else if (a === 'mute') toggleMute();
   else if (a === 'camera') cycleCam();
+  else if (a === 'zoomIn') zoom(1.2);
+  else if (a === 'zoomOut') zoom(1 / 1.2);
+  else if (a === 'view') { if (main.R) { main.R.resetView(); S().cfg.zoom = 1; store.persist(); UI.toast(t('viewReset'), '', 'target'); } }
   else if (a === 'fullscreen') toggleFs();
 };
+function zoom(k) { if (!main.R || main.state !== 'play') return; S().cfg.zoom = main.R.zoomBy(k); store.persist(); }
+input.onCam = (k, dx, dy) => { if (!main.R || main.state !== 'play') return; if (k !== 1) zoom(k); if (dx || dy) main.R.panBy(dx, dy); };
+for (const [id, a] of [['bZin', 'zoomIn'], ['bZout', 'zoomOut'], ['bView', 'view']]) $(id).addEventListener('click', () => input.act(a));
+$('bCtrl').addEventListener('click', () => { const o = ['dpad', 'joy', 'swipe'], n = o[(o.indexOf(S().cfg.ctrl) + 1) % 3]; S().cfg.ctrl = n; store.persist(); input.clear(); applyCfg(); UI.toast(t('controls') + ': ' + t({ dpad: 'cDpad', joy: 'cJoy', swipe: 'cSwipe' }[n]), '', 'gamepad'); });
 function toggleMute() { audio.setMuted(!audio.isMuted()); S().cfg.muted = audio.isMuted(); store.persist(); UI.hud.setSound(audio.isMuted()); if (!audio.isMuted() && main.state !== 'menu' && main.g) audio.music(main.g.world.music); }
-function cycleCam() { const o = ['auto', 'angled', 'top', 'chase'], n = o[(o.indexOf(S().cfg.cam) + 1) % 3]; S().cfg.cam = n; store.persist(); main.R.setCamMode(n); UI.toast(t('camera') + ': ' + t({ auto: 'camAuto', angled: 'camAngled', top: 'camTop', chase: 'camChase' }[n]), '', 'camera'); }
+function cycleCam() { const o = ['auto', 'angled', 'top', 'chase'], n = o[(o.indexOf(S().cfg.cam) + 1) % o.length]; S().cfg.cam = n; store.persist(); main.R.setCamMode(n); UI.toast(t('camera') + ': ' + t({ auto: 'camAuto', angled: 'camAngled', top: 'camTop', chase: 'camChase' }[n]), '', 'camera'); }
 function toggleFs() { const d = document, e = d.documentElement; if (!d.fullscreenElement) (e.requestFullscreen || e.webkitRequestFullscreen || (() => {})).call(e); else (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d); }
 function goFullscreen() {
   const d = document, e = d.documentElement;

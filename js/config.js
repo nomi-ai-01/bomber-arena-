@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '3.4.0';
+export const VERSION = '3.5.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -108,7 +108,7 @@ export const HEROES = [
   h('armabee', 'Armabee', 'Armabee', 'epic', { t: 'stars', n: 20 }, { color: '#ffd23d', hover: true, spd: 0.8, shield: 1, passive: 'Armoured: +0.8 speed and a shield' }),
   h('glub', 'Glub', 'Glub', 'epic', { t: 'coins', n: 700 }, { color: '#6fd3ff', hover: true, range: 1, shield: 1, passive: 'Bubble guard: +1 range, shield' }),
   h('squidle', 'Squidle', 'Squidle', 'epic', { t: 'stars', n: 35 }, { color: '#ff7ab0', hover: true, bomb: 1, range: 1, passive: 'Ink burst: +1 bomb, +1 range' }),
-  h('rogue', 'Rogue', 'KK_Rogue', 'rare', { t: 'coins', n: 350 }, { color: '#4cc38a', spd: 0.7, coin: 10, passive: 'Sneaky: +0.7 speed, +10% coins' }),
+  h('rogue', 'Rogue', 'KK_Rogue', 'common', { t: 'free' }, { color: '#4cc38a', spd: 0.7, coin: 10, passive: 'Sneaky: +0.7 speed, +10% coins' }),
   h('barbarian', 'Barbarian', 'KK_Barbarian', 'rare', { t: 'coins', n: 450 }, { color: '#e07a3f', range: 1, shield: 1, passive: 'Brute: +1 range and a shield' }),
   h('knight', 'Knight', 'KK_Knight', 'epic', { t: 'coins', n: 650 }, { color: '#8fb4ff', shield: 2, kick: true, passive: 'Armoured: two shields, can kick bombs' }),
   h('mage', 'Mage', 'KK_Mage', 'epic', { t: 'coins', n: 750 }, { color: '#a78bfa', range: 2, remote: 12, passive: 'Arcane: +2 range, remote bombs for 12s' }),

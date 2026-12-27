@@ -1,3 +1,10 @@
+3.5.0
+- Clear picture from any camera distance (haze now follows the camera); sharper resolution, no camera jumps.
+- Game pieces are downloaded CC0 models: floor tiles, stone walls, bombs, power-ups, spikes, teleport pads, crystal core.
+  props/game.glb: KayKit (kaylousberg.com), Kenney (kenney.nl) and Quaternius (quaternius.com), all CC0.
+- Controls: raised arrow pad (default), joystick or swipe; zoom buttons, pinch zoom, two-finger drag, view reset.
+- Full-body hero (Rogue) is free; fixed KayKit heroes vanishing when defeated.
+
 BOMBER ARENA 3D  v3.4.0
 =======================
 
@@ -29,7 +36,7 @@ DEPLOY (GitHub Pages)
  1. Purani repo ki SAARI files delete karo (khas taur par models/ ki purani .gltf aur _Texture.png files, game.js, view3d.js).
  2. Is zip ki saari files (index.html, style.css, sw.js, manifest.json, js/, lib/, models/, props/, ui/, thumbs/, icons) upload karo.
  3. Pehli baar page 2 baar reload karo. Players ko "Update available" button milega.
- 4. Jab bhi koi file badlo: sw.js mein  const V='3.4.0'  aur js/config.js mein VERSION dono ka number badlo (jaise 3.4.1).
+ 4. Jab bhi koi file badlo: sw.js mein  const V='3.5.0'  aur js/config.js mein VERSION dono ka number badlo (jaise 3.5.1).
 
 FIREBASE (leaderboard)  - Realtime Database > Rules mein yeh paste karke Publish karo:
 {

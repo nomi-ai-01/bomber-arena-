@@ -1,7 +1,7 @@
 /* Unified input: keyboard, gamepad and touch (joystick / d-pad / swipe). Produces held[] direction stacks and bomb requests. */
 export const input = {
   held: [[], []], bomb: [0, 0], coop: false, mode: 'joy', onAction: null, enabled: true, touchOn: false,
-  onPress: null,
+  onPress: null, onCam: null,
   press(pi, d) { if (this.onPress) this.onPress(pi, d); const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); h.push(d); },
   release(pi, d) { const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); },
   clearDirs() { this.held[0].length = 0; this.held[1].length = 0; this.sources = {}; },
@@ -25,6 +25,9 @@ export function initInput() {
     if (k === 'm') { input.act('mute'); return; }
     if (k === 'c') { input.act('camera'); return; }
     if (k === 'f') { input.act('fullscreen'); return; }
+    if (k === '+' || k === '=') { input.act('zoomIn'); return; }
+    if (k === '-') { input.act('zoomOut'); return; }
+    if (k === '0') { input.act('view'); return; }
     if (!input.enabled) return;
     const map = input.coop ? (KEYMAP2[k] || KEYMAP1_COOP[k]) : KEYMAP[k];
     if (map) { down.add(k); input.press(map[0], map[1]); return; }
@@ -85,13 +88,24 @@ export function initTouch() {
   });
   const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; curJ = curK = -1; setDir(0, 'joy', -1); setDir(0, 'joy2', -1); knob.style.opacity = 0.35; $('joyBase').style.opacity = 0.35; knob.style.left = '50%'; knob.style.top = '50%'; $('joyBase').style.left = '50%'; $('joyBase').style.top = '50%'; };
   joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
-  /* d-pad buttons (supports sliding between buttons) */
-  const dp = new Map();
-  const dpHit = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest && el.closest('[data-d]') && dpad.contains(el) ? +el.closest('[data-d]').dataset.d : -1; };
-  dpad.addEventListener('pointerdown', e => { if (input.mode !== 'dpad') return; dpad.setPointerCapture(e.pointerId); const d = dpHit(e); dp.set(e.pointerId, d); setDir(0, 'dp' + e.pointerId, d); e.preventDefault(); });
-  dpad.addEventListener('pointermove', e => { if (!dp.has(e.pointerId)) return; const d = dpHit(e); if (d !== dp.get(e.pointerId)) { dp.set(e.pointerId, d); setDir(0, 'dp' + e.pointerId, d); } });
-  const dpEnd = e => { if (!dp.has(e.pointerId)) return; setDir(0, 'dp' + e.pointerId, -1); dp.delete(e.pointerId); };
-  dpad.addEventListener('pointerup', dpEnd); dpad.addEventListener('pointercancel', dpEnd);
+  /* arrow pad: the whole pad area steers by angle, so a thumb can slide or miss a button without stopping */
+  const pad4 = (el, pi, key, active) => {
+    const ids = new Set(), arrows = [...el.querySelectorAll('[data-d]')];
+    const light = (a, b) => arrows.forEach(n => n.classList.toggle('on', +n.dataset.d === a || +n.dataset.d === b));
+    const steer = e => {
+      const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = dirFromVec(dx, dy, r.width * 0.09); let side = -1;
+      if (d >= 0) { const h = d === 1 || d === 3, minor = Math.abs(h ? dy : dx), major = Math.abs(h ? dx : dy); if (minor > major * 0.5) side = h ? (dy > 0 ? 2 : 0) : (dx > 0 ? 1 : 3); }
+      const k = key + e.pointerId;
+      if (d === input.sources[k] && side === input.sources[k + 's']) return;
+      setDir(pi, k, -1); setDir(pi, k + 's', side); setDir(pi, k, d); light(d, side);
+    };
+    el.addEventListener('pointerdown', e => { if (!active()) return; el.setPointerCapture(e.pointerId); ids.add(e.pointerId); steer(e); e.preventDefault(); });
+    el.addEventListener('pointermove', e => { if (ids.has(e.pointerId)) steer(e); });
+    const end = e => { if (!ids.delete(e.pointerId)) return; setDir(pi, key + e.pointerId, -1); setDir(pi, key + e.pointerId + 's', -1); light(-2, -2); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  };
+  pad4(dpad, 0, 'dp', () => input.mode === 'dpad');
   /* swipe anywhere on the arena */
   stage.addEventListener('pointerdown', e => {
     if (input.mode !== 'swipe' || !input.enabled || e.target.closest('button, .screen, .touch, #hud')) return;
@@ -110,13 +124,28 @@ export function initTouch() {
   const bombUp = e => e.currentTarget.classList.remove('on');
   bombBtn.addEventListener('pointerdown', bombDown(0)); bombBtn.addEventListener('pointerup', bombUp); bombBtn.addEventListener('pointercancel', bombUp); bombBtn.addEventListener('pointerleave', bombUp);
   /* player 2 pad (co-op on one touch screen) */
-  const p2 = $('dpad2'), b2 = $('bombBtn2'); const dp2 = new Map();
-  const hit2 = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest && el.closest('[data-d]') && p2.contains(el) ? +el.closest('[data-d]').dataset.d : -1; };
-  p2.addEventListener('pointerdown', e => { p2.setPointerCapture(e.pointerId); const d = hit2(e); dp2.set(e.pointerId, d); setDir(1, 'q' + e.pointerId, d); e.preventDefault(); });
-  p2.addEventListener('pointermove', e => { if (!dp2.has(e.pointerId)) return; const d = hit2(e); if (d !== dp2.get(e.pointerId)) { dp2.set(e.pointerId, d); setDir(1, 'q' + e.pointerId, d); } });
-  const p2End = e => { if (!dp2.has(e.pointerId)) return; setDir(1, 'q' + e.pointerId, -1); dp2.delete(e.pointerId); };
-  p2.addEventListener('pointerup', p2End); p2.addEventListener('pointercancel', p2End);
+  const p2 = $('dpad2'), b2 = $('bombBtn2');
+  pad4(p2, 1, 'q', () => true);
   b2.addEventListener('pointerdown', bombDown(1)); b2.addEventListener('pointerup', bombUp); b2.addEventListener('pointercancel', bombUp);
+  /* camera: two fingers on the arena pinch to zoom and drag to look around; mouse wheel on desktop */
+  const touches = new Map();
+  const onArena = e => !e.target.closest('button, .screen, .touch .dpad, .joy, #hud, #modal');
+  const two = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  let last = null;
+  stage.addEventListener('pointerdown', e => {
+    if (!input.enabled || !onArena(e)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { last = two(); swId = null; curS = -1; setDir(0, 'sw', -1); }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size !== 2 || !last) return;
+    const n = two(); if (input.onCam) input.onCam(last.d > 0 ? n.d / last.d : 1, n.x - last.x, n.y - last.y); last = n;
+  });
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) last = null; };
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventListener(ev, lift);
+  stage.addEventListener('wheel', e => { if (input.enabled && input.onCam) input.onCam(e.deltaY < 0 ? 1.1 : 1 / 1.1, 0, 0); }, { passive: true });
   for (const el of [joy, dpad, bombBtn, p2, b2]) el.addEventListener('contextmenu', e => e.preventDefault());
 }
 

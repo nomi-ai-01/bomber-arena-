@@ -14,8 +14,14 @@ function plain(a) {
 }
 
 export function loadScenery() {
-  return pending || (pending = new Promise(res => {
-    new GLTFLoader().load('props/props.glb', g => {
+  return pending || (pending = Promise.all(['props/props.glb', 'props/game.glb'].map(loadPack)).then(packs => {
+    if (packs.some(p => !p)) { pending = null; return false; }
+    parts = Object.assign({}, ...packs); return true;
+  }));
+}
+function loadPack(file) {
+  return new Promise(res => {
+    new GLTFLoader().load(file, g => {
       const out = {};
       g.scene.updateMatrixWorld(true);
       for (const holder of g.scene.children) {
@@ -23,24 +29,25 @@ export function loadScenery() {
         holder.traverse(o => {
           if (!o.isMesh) return;
           const geo = new THREE.BufferGeometry();
-          for (const a of ['position', 'normal', 'uv']) geo.setAttribute(a, plain(o.geometry.attributes[a]));
+          for (const a of ['position', 'normal', 'uv']) if (o.geometry.attributes[a]) geo.setAttribute(a, plain(o.geometry.attributes[a]));
+          if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
           geo.setIndex(o.geometry.index.clone()); geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox();
-          box.union(geo.boundingBox); list.push({ geo, map: o.material.map });
+          box.union(geo.boundingBox); list.push({ geo, map: o.material.map, color: o.material.color.clone() });
         });
         if (!list.length) continue;
         const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
         list.forEach(p => p.geo.translate(-c.x, -box.min.y, -c.z)); // stands on the ground, centred
         out[holder.name] = { list, size };
       }
-      parts = out; res(true);
-    }, undefined, () => { pending = null; res(false); });
-  }));
+      res(out);
+    }, undefined, () => res(null));
+  });
 }
 export const sceneryReady = () => !!parts;
 
-function material(map, tint) {
-  const key = (map ? map.uuid : '') + tint;
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ map, color: tint }));
+function material(map, tint, base) {
+  const key = (map ? map.uuid : '') + tint + (base ? base.getHexString() : '');
+  if (!mats.has(key)) { const m = new THREE.MeshLambertMaterial({ map, color: tint }); if (base) m.color.multiply(base); mats.set(key, m); }
   return mats.get(key);
 }
 
@@ -67,7 +74,7 @@ export function sceneryMaker(worldId, builtIn, sprite) {
     const p = parts[e[0]], h = e[1] * (0.85 + R() * 0.3) * limit, o = new THREE.Group();
     // flat things are limited by their width so they do not become huge
     const k = Math.min(h / p.size.y, 1.7 / Math.max(p.size.x, p.size.z));
-    for (const part of p.list) { const m = new THREE.Mesh(part.geo, material(part.map, set.tint)); m.scale.setScalar(k); o.add(m); }
+    for (const part of p.list) { const m = new THREE.Mesh(part.geo, material(part.map, set.tint, part.color)); m.scale.setScalar(k); o.add(m); }
     if (e[3]) { const s = sprite(e[3]); s.position.y = p.size.y * k; s.scale.setScalar(0.9); o.add(s); }
     return o;
   };
@@ -85,7 +92,7 @@ export function crate(worldId) {
   if (!parts || !c || !parts[c[0]]) return null;
   const p = parts[c[0]];
   if (!unit.has(c[0])) unit.set(c[0], p.list[0].geo.clone().translate(0, -p.size.y / 2, 0).scale(1 / p.size.x, 1 / p.size.y, 1 / p.size.z));
-  return { geo: unit.get(c[0]), mat: material(p.list[0].map, c[1]) };
+  return { geo: unit.get(c[0]), mat: material(p.list[0].map, c[1], p.list[0].color) };
 }
 
 let coin = null;
@@ -104,7 +111,54 @@ export function prop(name, height, tint = '#ffffff', maxW = 0) {
   let k = height / p.size.y;
   if (maxW) k = Math.min(k, maxW / Math.max(p.size.x, p.size.z));
   const o = new THREE.Group();
-  for (const part of p.list) { const m = new THREE.Mesh(part.geo, material(part.map, tint)); m.scale.setScalar(k); o.add(m); }
+  for (const part of p.list) { const m = new THREE.Mesh(part.geo, material(part.map, tint, part.color)); m.scale.setScalar(k); o.add(m); }
   o.userData.h = p.size.y * k;
   return o;
+}
+
+/* average colour of a model (linear), so a grey model can be painted to any world's colour */
+function average(part) {
+  if (part.avg) return part.avg;
+  const out = part.color.clone(), img = part.map && part.map.image;
+  if (img) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const data = x.getImageData(0, 0, c.width, c.height).data, uv = part.geo.attributes.uv, one = new THREE.Color(), sum = new THREE.Color(0, 0, 0);
+    for (let i = 0; i < uv.count; i++) {
+      const u = ((uv.getX(i) % 1) + 1) % 1, v = ((uv.getY(i) % 1) + 1) % 1, o = (Math.min(c.height - 1, v * c.height | 0) * c.width + Math.min(c.width - 1, u * c.width | 0)) * 4;
+      sum.add(one.setRGB(data[o] / 255, data[o + 1] / 255, data[o + 2] / 255, THREE.SRGBColorSpace));
+    }
+    out.multiply(sum.multiplyScalar(1 / uv.count));
+  }
+  return (part.avg = out);
+}
+/* colour factor that makes a model look like 'target' */
+export function paintFactor(name, target) {
+  const p = parts && parts[name], t = new THREE.Color(target);
+  if (!p) return t;
+  const a = average(p.list[0]);
+  return t.setRGB(Math.min(8, t.r / Math.max(0.02, a.r)), Math.min(8, t.g / Math.max(0.02, a.g)), Math.min(8, t.b / Math.max(0.02, a.b)));
+}
+
+const units = new Map();
+/* a model stretched into a 1 x 1 x 1 box; top: true puts its upper face at y = 0 (floor tiles), otherwise it is centred */
+export function tile(name, top) {
+  const p = parts && parts[name];
+  if (!p) return null;
+  const key = name + (top ? '^' : '');
+  if (!units.has(key)) units.set(key, p.list[0].geo.clone().translate(0, -p.size.y / (top ? 1 : 2), 0).scale(1 / p.size.x, 1 / p.size.y, 1 / p.size.z));
+  return { geo: units.get(key), map: p.list[0].map };
+}
+
+const pieces = new Map();
+/* a model centred on its own middle, scaled so its longest side is 'size' */
+export function piece(name, size) {
+  const p = parts && parts[name];
+  if (!p) return null;
+  const key = name + '|' + size;
+  if (!pieces.has(key)) {
+    const k = size / Math.max(p.size.x, p.size.y, p.size.z);
+    pieces.set(key, { geo: p.list[0].geo.clone().translate(0, -p.size.y / 2, 0).scale(k, k, k), map: p.list[0].map, color: p.list[0].color });
+  }
+  return pieces.get(key);
 }

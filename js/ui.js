@@ -19,6 +19,7 @@ export const UI = {
   init(app) {
     this.app = app; this.root = $('screens');
     $('bPause').innerHTML = svg('pause'); $('bCam').innerHTML = svg('camera'); $('bSnd').innerHTML = svg('sound'); $('bombBtn').innerHTML = svg('bomb'); $('bombBtn2').innerHTML = svg('bomb');
+    $('bZin').innerHTML = svg('plus'); $('bZout').innerHTML = svg('minus'); $('bView').innerHTML = svg('target'); $('bCtrl').innerHTML = svg('gamepad');
     document.body.addEventListener('click', e => { if (e.target.closest('.btn, .ib, .sq, .card, .hcard, .stg, .wtab, .seg button, .mode')) sfx('click'); }, true);
   },
 

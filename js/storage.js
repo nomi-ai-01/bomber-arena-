@@ -6,14 +6,14 @@ export const dayKey = (d = new Date()) => Math.floor((d.getTime() - d.getTimezon
 export const weekKey = (d = new Date()) => { const day = dayKey(d); return 'w' + Math.floor((day + 3) / 7); };
 
 const defaults = () => ({
-  v: 3, coins: 0, hero: 'panda', hero2: 'penguin', ownHeroes: ['panda', 'penguin', 'pig', 'chicken'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero',
+  v: 3, coins: 0, hero: 'rogue', hero2: 'penguin', ownHeroes: ['rogue', 'panda', 'penguin', 'pig', 'chicken'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero',
   stages: {}, // index -> {stars, best, bestTime}
   unlocked: 1, lives: 3, best: 0, survivalBest: 0, tutorialDone: false,
   stats: { wins: 0, bricks: 0, kills: 0, items: 0, maxCombo: 0, bossWins: 0, coinsEarned: 0, noHit: 0, speedStars: 0, dailyWins: 0, bestStreak: 0, waveBest: 0, battleWins: 0, coopWins: 0, teleUses: 0, purchases: 0, plays: 0, coinPick: 0 },
   ach: {}, bosses: {},
   daily: { day: -1, missions: [], progress: {}, claimed: {}, done: false, bestScore: 0 },
   streak: { last: -1, count: 0, claimedDay: -1 },
-  cfg: { muted: false, fs: true, music: 0.7, sfx: 0.9, vib: true, quality: 'auto', cam: 'auto', ctrl: 'joy', ctrlSize: 1, left: false, lang: 'en', cb: false, rm: false, diff: 1 },
+  cfg: { muted: false, fs: true, music: 0.7, sfx: 0.9, vib: true, quality: 'auto', cam: 'auto', ctrl: 'dpad', ctrlSize: 1, zoom: 1, left: false, lang: 'en', cb: false, rm: false, diff: 1 },
   levels: [], draft: null, season: null, event: null, name: '', lastWorld: 0, newUnlock: -1, lb: []
 });
 
@@ -40,6 +40,8 @@ export function load() {
   } catch (e) { /* private mode: keep defaults */ }
   // players coming from 3.0 get the new zoomed camera once
   if (!save.cam31) { if (save.cfg.cam === 'angled') save.cfg.cam = 'auto'; save.cam31 = true; }
+  // 3.5: a full-body hero and on-screen arrow buttons for everyone (both can be changed back)
+  if (!save.v35) { if (!save.ownHeroes.includes('rogue')) save.ownHeroes.push('rogue'); if (save.hero === 'panda') save.hero = 'rogue'; if (save.cfg.ctrl === 'joy') save.cfg.ctrl = 'dpad'; save.v35 = true; }
   if (!save.ownHeroes.includes(save.hero)) save.hero = save.ownHeroes[0];
   if (!HEROES.find(h => h.id === save.hero)) save.hero = 'panda';
   return save;

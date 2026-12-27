@@ -273,3 +273,19 @@ body.coop.left .dpad:not(.small){left:calc(var(--sal) + 16px);right:auto}
 .wpic{height:150px;border-radius:18px;margin-bottom:10px;background-size:cover;background-position:center 40%;display:flex;align-items:flex-end;overflow:hidden;flex:none;border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 0 rgba(0,0,0,.3)}
 .wpic div{width:100%;padding:22px 14px 10px;background:linear-gradient(transparent,rgba(5,8,22,.85))}
 @media(orientation:landscape) and (max-height:560px){.ic3{width:32px;height:32px}.wpic{height:96px}}
+
+/* ---- 3.5: raised 3D arrow pad, visible joystick, camera buttons ---- */
+.dpad{width:calc(168px*var(--cs));height:calc(168px*var(--cs));border-radius:50%;background:radial-gradient(circle,rgba(10,16,40,.45) 58%,rgba(10,16,40,.15) 72%,transparent 73%)}
+.dpad button{width:35%;height:35%;border-radius:16px;border:2px solid rgba(255,255,255,.75);background:linear-gradient(#6c83d6,#33458c);box-shadow:0 5px 0 #1b2552,0 8px 14px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45);pointer-events:none}
+.dpad button.on{transform:translateY(4px);box-shadow:0 1px 0 #1b2552,inset 0 2px 0 rgba(255,255,255,.45);background:linear-gradient(#ffd25a,#e8891c)}
+.dpad.small{width:112px;height:112px}
+#joyBase,#joyKnob{opacity:.75}
+#joyBase{background:radial-gradient(circle,rgba(20,30,70,.3),rgba(20,30,70,.55));box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 18px rgba(255,255,255,.25)}
+#joyKnob{background:radial-gradient(circle at 35% 30%,#fff,#8ea4ee 45%,#34468f);box-shadow:0 7px 12px rgba(0,0,0,.45)}
+#camPad{position:absolute;right:calc(var(--sar) + 14px);bottom:calc(var(--sab) + 40px + 96px*var(--cs));display:flex;flex-direction:column;gap:9px;pointer-events:auto}
+body.left #camPad{right:auto;left:calc(var(--sal) + 14px)}
+#camPad button{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;border:1px solid rgba(255,255,255,.45);background:linear-gradient(rgba(96,116,196,.85),rgba(36,48,104,.85));box-shadow:0 4px 0 rgba(10,14,36,.6)}
+#camPad button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(10,14,36,.6)}
+body.coop #camPad{display:none}
+#hud:not([hidden]) ~ #toasts{top:calc(var(--sat) + 150px)}
+@media (orientation:landscape) and (max-height:520px){#camPad{flex-direction:row;bottom:calc(var(--sab) + 12px);right:calc(var(--sar) + 130px)}body.left #camPad{right:auto;left:calc(var(--sal) + 130px)}#hud:not([hidden]) ~ #toasts{top:calc(var(--sat) + 100px)}}
