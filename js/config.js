@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '3.6.0';
+export const VERSION = '3.7.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -12,7 +12,7 @@ export const WORLDS = [
   { id: 'ocean', name: 'Pirate Bay', sky: ['#5fc8ff', '#2a86c0'], floorA: '#c9a56a', floorB: '#b8934f', wall: '#6a4a2a', top: '#93703f', brick: '#d09a3e', edge: '#2f5a78', accent: '#38d1d9', gim: 'current', props: 'barrels', amb: 'bubbles', music: 4, blurb: 'Water currents push you along.' },
   { id: 'space', name: 'Neon Orbit', sky: ['#04051a', '#221a6a'], floorA: '#38408c', floorB: '#2e3678', wall: '#8088dc', top: '#8a92f0', brick: '#a45cf2', edge: '#474c9c', accent: '#ff4fd8', gim: 'tele', props: 'pylons', amb: 'stars', music: 5, blurb: 'Teleporter pairs link far-away tiles.' },
   { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#9a9ab0', top: '#9a9aae', brick: '#8f6248', edge: '#56685a', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' },
-  { id: 'city', name: 'Neon City', sky: ['#8fc4f4', '#f3e3c8'], floorA: '#7c8290', floorB: '#6c7280', wall: '#9aa6bc', top: '#c3cbdb', brick: '#d08a3e', edge: '#46506a', accent: '#ffd23d', gim: 'current', props: 'barrels', amb: 'dust', music: 5, blurb: 'Big city streets: moving walkways, traps and portals.' }
+  { id: 'city', name: 'Neon City', sky: ['#8fc4f4', '#f3e3c8'], floorA: '#7c8290', floorB: '#6c7280', wall: '#9aa6bc', top: '#c3cbdb', brick: '#d08a3e', edge: '#46506a', accent: '#ffd23d', gim: 'current', props: 'barrels', amb: 'dust', music: 7, blurb: 'Big city streets: moving walkways, traps and portals.' }
 ];
 
 /* ---------------- enemy types ---------------- */

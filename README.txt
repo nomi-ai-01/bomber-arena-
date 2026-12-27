@@ -1,3 +1,7 @@
+3.7.0
+- Recorded sound effects and jingles; a music track for the menu, each of the 8 worlds and boss fights (all CC0, see sounds/CREDITS.txt).
+  Upload the sounds/ folder too.
+
 3.6.0
 - New 8th world Neon City (4 stages, Mecha Titan boss): 32 stages in all.
 - Settings in 6 tabs: sound, graphics, camera, controls, game, more.

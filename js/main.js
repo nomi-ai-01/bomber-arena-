@@ -93,7 +93,7 @@ async function startRun(run) {
   UI.hud.show(true); UI.hud.setup(g, run); UI.hud.update(g, run, true); layout(); // fill the HUD first, then measure it
   document.body.classList.toggle('coop', g.mode === 'coop');
   $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop';
-  audio.music(g.world.music);
+  audio.resumeMusic(); audio.music(trackFor(g));
   main.state = 'play'; main.last = performance.now(); loaderOff();
   layout(); guardBack();
   if (run.mode !== 'custom') { S().stats.plays++; store.addProgress('plays'); store.persist(); }
@@ -108,7 +108,7 @@ function layout() {
   main.R.setInsets(top, bottom);
 }
 addEventListener('resize', () => { layout(); if (main.state === 'menu') refreshShowcase(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && main.state === 'menu' && audio.isMuted() === false && main.musicStarted) audio.music(WORLDS[S().lastWorld].music); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else if (main.musicStarted) { audio.resumeMusic(); if (main.state === 'pause') audio.pauseMusic(); else if (main.state === 'menu') audio.music('menu'); } });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 
 function stopGame() {
@@ -164,6 +164,7 @@ function handleEvents(g) {
   g.events.length = 0;
 }
 
+const trackFor = g => g.def && g.def.boss ? 'boss' : g.world.music;
 /* keep the phone screen on while playing (only where the browser supports it) */
 let wake = null, waking = false;
 async function keepAwake(playing) {
@@ -392,11 +393,11 @@ const app = {
 
 function pause() {
   if (main.state !== 'play' || main.paused) return;
-  main.paused = true; main.state = 'pause'; input.clear(); input.enabled = false; audio.suspend(); UI.pauseScreen();
+  main.paused = true; main.state = 'pause'; input.clear(); input.enabled = false; audio.pauseMusic(); UI.pauseScreen();
 }
 function resume() {
   if (main.state !== 'pause') return;
-  UI.hideScreens(); UI.stack = []; main.paused = false; main.state = 'play'; input.enabled = true; main.last = performance.now(); audio.resumeMusic(); if (main.g) audio.music(main.g.world.music);
+  UI.hideScreens(); UI.stack = []; main.paused = false; main.state = 'play'; input.enabled = true; main.last = performance.now(); audio.resumeMusic(); if (main.g) audio.music(trackFor(main.g));
 }
 function restartRun() {
   const run = main.run; if (!run) return; UI.hideScreens(); UI.closeModal();
@@ -406,7 +407,7 @@ function restartRun() {
 }
 function leave(where) {
   const run = main.run; if (run) submitRun(run);
-  stopGame(); UI.clear(); audio.music(WORLDS[S().lastWorld].music);
+  stopGame(); UI.clear(); audio.resumeMusic(); audio.music('menu');
   if (where === 'map' && run) { const w = run.cfg.stage != null && run.mode !== 'survival' && run.mode !== 'battle' ? STAGES[run.cfg.stage].world : S().lastWorld; S().lastWorld = w; UI.screen('worlds', { mode: run.mode === 'coop' || run.mode === 'timeattack' ? run.mode : 'campaign', world: w }); }
   else if (where === 'editor') { main.state = 'menu'; UI.screen('home'); UI.screen('editor'); }
   else UI.screen('home');
@@ -428,7 +429,7 @@ function zoom(k) { if (!main.R || main.state !== 'play') return; S().cfg.zoom = 
 input.onCam = (k, dx, dy) => { if (!main.R || main.state !== 'play') return; if (k !== 1) zoom(k); if (dx || dy) main.R.panBy(dx, dy); };
 for (const [id, a] of [['bZin', 'zoomIn'], ['bZout', 'zoomOut'], ['bView', 'view']]) $(id).addEventListener('click', () => input.act(a));
 $('bCtrl').addEventListener('click', () => { const o = ['dpad', 'joy', 'swipe'], n = o[(o.indexOf(S().cfg.ctrl) + 1) % 3]; S().cfg.ctrl = n; store.persist(); input.clear(); applyCfg(); UI.toast(t('controls') + ': ' + t({ dpad: 'cDpad', joy: 'cJoy', swipe: 'cSwipe' }[n]), '', 'gamepad'); });
-function toggleMute() { audio.setMuted(!audio.isMuted()); S().cfg.muted = audio.isMuted(); store.persist(); UI.hud.setSound(audio.isMuted()); if (!audio.isMuted() && main.state !== 'menu' && main.g) audio.music(main.g.world.music); }
+function toggleMute() { audio.setMuted(!audio.isMuted()); S().cfg.muted = audio.isMuted(); store.persist(); UI.hud.setSound(audio.isMuted()); }
 function cycleCam() { const o = ['auto', 'angled', 'top', 'chase'], n = o[(o.indexOf(S().cfg.cam) + 1) % o.length]; S().cfg.cam = n; store.persist(); main.R.setCamMode(n); UI.toast(t('camera') + ': ' + t({ auto: 'camAuto', angled: 'camAngled', top: 'camTop', chase: 'camChase' }[n]), '', 'camera'); }
 function toggleFs() { const d = document, e = d.documentElement; if (!d.fullscreenElement) (e.requestFullscreen || e.webkitRequestFullscreen || (() => {})).call(e); else (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d); }
 function goFullscreen() {
@@ -461,7 +462,7 @@ async function boot() {
   addEventListener('pointerup', guardBack);
   $('bPause').onclick = pause; $('bCam').onclick = cycleCam; $('bSnd').onclick = toggleMute;
   $('stage').addEventListener('pointerdown', e => { audio.unlock(); main.spinX = e.clientX; });
-  addEventListener('pointerdown', () => { audio.unlock(); if (!main.musicStarted) { main.musicStarted = true; audio.music(WORLDS[S().lastWorld].music); } }, { once: false });
+  addEventListener('pointerdown', () => { audio.unlock(); if (!main.musicStarted) { main.musicStarted = true; audio.music(main.g && main.state !== 'menu' ? trackFor(main.g) : 'menu'); } }, { once: false });
   // drag to spin the hero on menu screens
   let drag = null;
   addEventListener('pointerdown', e => { if (e.target.closest('#spinzone')) drag = e.clientX; });

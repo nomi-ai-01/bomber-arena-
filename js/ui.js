@@ -351,7 +351,7 @@ const A = {
   camReset() { Object.assign(S().cfg, { cam: 'auto', zoom: 1, tilt: 0 }); persist(); UI.app.cfgChanged('cam'); UI.refresh(); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },

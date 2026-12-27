@@ -19,7 +19,7 @@ High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 mod
 7. Asli phone par performance test nahi hui.
 
 ## Kaam (tarteeb se)
-- [ ] 3.7 Asli recorded sound effects aur music (CC0)
+- [x] 3.7 Asli recorded sound effects aur music (CC0) — sounds/, js/audio.js
 - [ ] 3.8 Loading screen (3D + progress bar), boss intro camera, jeet par hero dance
 - [ ] 3.9 3D world map (8 duniyayein, raaste par stages)
 - [ ] 4.0 Kahani: 3D hero portraits ke saath dialogue har duniya / boss se pehle (EN + Roman Urdu)
