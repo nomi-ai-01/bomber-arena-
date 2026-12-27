@@ -240,6 +240,7 @@ function onFinished(g) {
   const run = main.run, def = g.def, win = g.result === 'win';
   if (canRevive(g)) { offerRevive(g); return; }
   main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; $('touch2').hidden = true; UI.banner('');
+  main.R.focusHero = true;
   audio.music(null); audio.play(win ? 'win' : 'lose');
   const custom = run.mode === 'custom';
   if (!custom) { run.total += Math.floor(g.score); mergeStats(g, win); }
@@ -304,6 +305,7 @@ function onFinished(g) {
     award(coins);
   }
   if (xp && m !== 'event') rows.push(['XP', '+' + xp]);
+  if (!win && !sub && g.ps[0] && !g.ps[0].alive) { const c = String(g.ps[0].cause || ''); sub = t(c === 'self' ? 'dSelf' : c.startsWith('enemy:') || c === 'player' ? 'dEnemy' : 'dHazard'); }
   const showRes = () => { UI.hud.show(false); UI.result({ result: g.result || 'lose', title, sub, stars, rows, coins, buttons, gameOver }); };
   setTimeout(() => { if (main.state === 'result') showRes(); }, win ? 500 : 250);
   if (!win && g.result === 'draw') { /* draw handled by title */ }

@@ -96,3 +96,15 @@ export function coinShape() {
   const d = Math.max(p.size.x, p.size.y, p.size.z); g.scale(0.6 / d, 0.6 / d, 0.6 / d);
   return (coin = { geo: g, mat: new THREE.MeshLambertMaterial({ map: p.list[0].map, emissive: '#6a4a00' }) });
 }
+
+/* one model scaled to a height (optionally limited in width), standing on y=0; null until loaded */
+export function prop(name, height, tint = '#ffffff', maxW = 0) {
+  const p = parts && parts[name];
+  if (!p) return null;
+  let k = height / p.size.y;
+  if (maxW) k = Math.min(k, maxW / Math.max(p.size.x, p.size.z));
+  const o = new THREE.Group();
+  for (const part of p.list) { const m = new THREE.Mesh(part.geo, material(part.map, tint)); m.scale.setScalar(k); o.add(m); }
+  o.userData.h = p.size.y * k;
+  return o;
+}

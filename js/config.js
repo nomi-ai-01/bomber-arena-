@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '3.3.0';
+export const VERSION = '3.4.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -8,10 +8,10 @@ export const WORLDS = [
   { id: 'grass', name: 'Sunny Meadow', sky: ['#7ec8ff', '#d9f2c4'], floorA: '#6dbb4a', floorB: '#5fae42', wall: '#8f98aa', top: '#c3cad6', brick: '#c4673a', edge: '#4b5d86', accent: '#5be37d', gim: null, props: 'trees', amb: 'pollen', music: 0, blurb: 'Learn the basics in a sunny park.' },
   { id: 'desert', name: 'Dusty Dunes', sky: ['#ffcf8a', '#fff0cc'], floorA: '#e6c47a', floorB: '#d9b567', wall: '#a8794a', top: '#d3a971', brick: '#a8512f', edge: '#7e5230', accent: '#ffb347', gim: 'sand', props: 'cacti', amb: 'dust', music: 1, blurb: 'Quicksand slows you down.' },
   { id: 'ice', name: 'Frost Peaks', sky: ['#a9ddff', '#eaf8ff'], floorA: '#cfeaf5', floorB: '#b9dcec', wall: '#5f8fb0', top: '#a6cfe6', brick: '#6aa5d6', edge: '#3d6a8a', accent: '#6fd6ff', gim: 'ice', props: 'crystals', amb: 'snow', music: 2, blurb: 'Slippery ice: you slide until you hit something.' },
-  { id: 'lava', name: 'Magma Forge', sky: ['#2b0b0b', '#7a2512'], floorA: '#6a3e38', floorB: '#5a322d', wall: '#4a4a58', top: '#7a7a8c', brick: '#c0592c', edge: '#1d1820', accent: '#ff6a2e', gim: 'lava', props: 'torches', amb: 'embers', music: 3, blurb: 'Lava tiles heat up on a timer. Watch the glow!' },
+  { id: 'lava', name: 'Magma Forge', sky: ['#2b0b0b', '#7a2512'], floorA: '#946058', floorB: '#83524b', wall: '#8a7f92', top: '#7a7a8c', brick: '#c0592c', edge: '#6a4450', accent: '#ff6a2e', gim: 'lava', props: 'torches', amb: 'embers', music: 3, blurb: 'Lava tiles heat up on a timer. Watch the glow!' },
   { id: 'ocean', name: 'Pirate Bay', sky: ['#5fc8ff', '#2a86c0'], floorA: '#c9a56a', floorB: '#b8934f', wall: '#6a4a2a', top: '#93703f', brick: '#d09a3e', edge: '#2f5a78', accent: '#38d1d9', gim: 'current', props: 'barrels', amb: 'bubbles', music: 4, blurb: 'Water currents push you along.' },
-  { id: 'space', name: 'Neon Orbit', sky: ['#04051a', '#221a6a'], floorA: '#38408c', floorB: '#2e3678', wall: '#5a62b4', top: '#8a92f0', brick: '#a45cf2', edge: '#171a3e', accent: '#ff4fd8', gim: 'tele', props: 'pylons', amb: 'stars', music: 5, blurb: 'Teleporter pairs link far-away tiles.' },
-  { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#6c6c80', top: '#9a9aae', brick: '#8f6248', edge: '#1b231b', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' }
+  { id: 'space', name: 'Neon Orbit', sky: ['#04051a', '#221a6a'], floorA: '#38408c', floorB: '#2e3678', wall: '#8088dc', top: '#8a92f0', brick: '#a45cf2', edge: '#474c9c', accent: '#ff4fd8', gim: 'tele', props: 'pylons', amb: 'stars', music: 5, blurb: 'Teleporter pairs link far-away tiles.' },
+  { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#9a9ab0', top: '#9a9aae', brick: '#8f6248', edge: '#56685a', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' }
 ];
 
 /* ---------------- enemy types ---------------- */

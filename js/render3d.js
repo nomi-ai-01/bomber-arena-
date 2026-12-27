@@ -1,29 +1,45 @@
 /* Three.js renderer: game scene + hero showcase scene (menus). Reads game state, never mutates it. */
-import { loadScenery, sceneryMaker, crate, coinShape } from './scenery.js';
+import { loadScenery, sceneryMaker, sceneryReady, crate, coinShape } from './scenery.js';
+import { buildLandmarks, buildDiorama } from './location.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF } from './config.js';
 import { GATE, BRICK, CLOSED, WALL } from './stages.js';
-import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
+import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
 
-const LIGHT = { grass: 1.8, desert: 1.9, ice: 1.9, lava: 2.0, ocean: 1.8, space: 1.9, haunt: 1.7 };
+const LIGHT = { grass: 1.8, desert: 1.9, ice: 1.9, lava: 3.2, ocean: 1.8, space: 2.6, haunt: 2.4 };
 const ANIMS = { idle: ['idle', 'flying_idle'], walk: ['walk', 'run', 'fast_flying', 'flying', 'running_a', 'walking_a'], death: ['death', 'death_a'], dance: ['dance', 'wave', 'yes', 'cheer'] };
 const TELE_COL = ['#d27aff', '#5ae0ff', '#ffd23d'];
 const MAX_P = 600;
+const GROUND = -0.45; // height of the land around the arena
 const SW = 17, SH = 13, SCX = 8, SCZ = 6; // showcase diorama size and centre
 
 /* ---------- shared geometry ---------- */
+/* a unit block with bevelled upper edges, shaded per face so walls read as solid 3D stone */
 function vertexColoredBox() {
-  const g = new THREE.BoxGeometry(1, 1, 1), n = g.attributes.normal, c = new Float32Array(n.count * 3);
-  for (let i = 0; i < n.count; i++) {
-    const ny = n.getY(i), nx = n.getX(i);
-    const v = ny > 0.5 ? 1.0 : ny < -0.5 ? 0.5 : Math.abs(nx) > 0.5 ? 0.78 : 0.88;
-    c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const pos = [], uv = [], col = [], idx = [], b = 0.1;
+  const quad = (p, v, shade) => {
+    const n = pos.length / 3;
+    p.forEach((q, i) => { pos.push(...q); uv.push(...v[i]); col.push(shade, shade, shade); });
+    idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  };
+  const h = 0.5, t = 0.5 - b, y = 0.5 - b;
+  const ring = (r, yy) => [[-r, yy, r], [r, yy, r], [r, yy, -r], [-r, yy, -r]]; // front-left, front-right, back-right, back-left
+  const lo = ring(h, -h), mid = ring(h, y), top = ring(t, h);
+  [0.86, 0.72, 0.6, 0.72].forEach((sh, i) => {
+    const j = (i + 1) % 4;
+    quad([lo[i], lo[j], mid[j], mid[i]], [[0, 0], [1, 0], [1, 1], [0, 1]], sh);
+    quad([mid[i], mid[j], top[j], top[i]], [[0, 0.9], [1, 0.9], [0.95, 1], [0.05, 1]], [1.3, 1.12, 0.95, 1.12][i]);
+  });
+  quad(top, [[0, 0], [1, 0], [1, 1], [0, 1]], 1.05);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
 
@@ -65,6 +81,7 @@ export class Renderer3D {
   /* ---------- shared resources ---------- */
   initShared() {
     this.boxV = vertexColoredBox();
+    this.tmpV = new THREE.Vector3();
     this.plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.circle = new THREE.CircleGeometry(0.46, 20).rotateX(-Math.PI / 2);
     this.ringG = new THREE.RingGeometry(0.4, 0.5, 28).rotateX(-Math.PI / 2);
@@ -134,6 +151,7 @@ export class Renderer3D {
     for (const c of [...this.worldG.children]) if (c.userData.prop) { this.worldG.remove(c); if (c.userData.merged) c.geometry.dispose(); }
     this.addProps(WORLDS[this.world], this.W, this.H, this.worldRes(this.world));
     delete this.itemDefs.C;
+    if (this.mode === 'showcase') this.dressShow(this.world);
     if (this.g) { this.disposeCells(); this.cellHash = ''; for (const m of this.im.values()) this.gameG.remove(m); this.im.clear(); }
   }
   setInsets(top, bottom) { this.insets = { top, bottom }; this.cw = 0; }
@@ -248,6 +266,11 @@ export class Renderer3D {
     r.floor.anisotropy = 8;
     this.wres.set(wi, r); return r;
   }
+  groundMat(w) {
+    const base = { grass: '#57a843', desert: '#d8b264', ice: '#c3dfee', lava: '#35201f', ocean: '#2b86bd', space: '#171a46', haunt: '#35462f' }[w.id];
+    const map = toTex(groundCanvas(w.id, base), true); map.repeat.set(30, 30); map.anisotropy = 4;
+    return new THREE.MeshLambertMaterial({ map, emissive: w.id === 'lava' || w.id === 'space' ? '#ffffff' : '#000000', emissiveMap: map, emissiveIntensity: 0.35 });
+  }
   /* bake static scenery into one mesh per material: dozens of draw calls become a few */
   mergeStatic(root) {
     root.updateMatrixWorld(true);
@@ -277,7 +300,9 @@ export class Renderer3D {
     r.floor.repeat.set(W / 2, H / 2); r.floor.needsUpdate = true;
     const floor = new THREE.Mesh(this.plane, new THREE.MeshStandardMaterial({ map: r.floor, roughness: wi === 2 ? 0.25 : 0.9, metalness: wi === 2 ? 0.15 : 0 }));
     floor.scale.set(W, 1, H); floor.position.set(cx, 0, cz); floor.receiveShadow = true; this.worldG.add(floor);
-    const ground = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ color: shade(w.floorB, 0.45) })); ground.scale.set(120, 1, 120); ground.position.set(cx, -0.03, cz); this.worldG.add(ground);
+    const ground = new THREE.Mesh(this.plane, r.ground || (r.ground = this.groundMat(w))); ground.scale.set(120, 1, 120); ground.position.set(cx, GROUND, cz); this.worldG.add(ground);
+    // the arena itself stands on a stone plinth
+    const skirt = new THREE.Mesh(this.boxV, r.edge); skirt.scale.set(W + 0.3, -GROUND, H + 0.3); skirt.position.set(cx, GROUND / 2 - 0.004, cz); this.worldG.add(skirt);
     this.sun.position.set(cx + 6, 14, cz + 9); this.sun.target.position.set(cx, 0, cz); this.sun.target.updateMatrixWorld();
     this.addProps(w, W, H, r); this.setupAmbient(w, W, H);
     if (w.id === 'space') {
@@ -290,17 +315,21 @@ export class Renderer3D {
   }
   addProps(w, W, H, r) {
     const count = this.q === 0 ? 0 : this.q === 1 ? 20 : 40; if (!count) return;
-    const R = mulberry(w.id.length * 31 + 7), cx = (W - 1) / 2, cz = (H - 1) / 2, placed = [];
+    const R = mulberry(w.id.length * 31 + 7), cx = (W - 1) / 2, cz = (H - 1) / 2;
     const builtIn = this.propMakers(w, r), batch = new THREE.Group();
     const glow = c => new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     const mk = sceneryMaker(w.id, builtIn, glow) || builtIn;
+    const land = new THREE.Group();
+    const placed = buildLandmarks(land, w.id, W, H, GROUND, W !== SW, glow); // the menu scene brings its own diorama
+    for (const o of this.mergeStatic(land)) { o.userData.prop = true; this.worldG.add(o); }
     for (let i = 0, guard = 0; i < count && guard++ < 400; i++) {
       const a = R() * 6.283, hx = W / 2 + 1.6 + R() * 3.2, hz = H / 2 + 1.6 + R() * 3.2;
       const x = cx + Math.cos(a) * hx * 1.05, z = cz + Math.sin(a) * hz * 1.05;
       if (Math.abs(x - cx) < W / 2 + 1.2 && Math.abs(z - cz) < H / 2 + 1.2) { i--; continue; }
+      if (z < -1.5 && z > -5 && Math.abs(x - cx) < W / 2 + 2) { i--; continue; } // that strip belongs to the landmarks
       if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.6)) { i--; continue; }
       placed.push([x, z]);
-      const o = mk(R, z > cz + H / 2 ? 0.65 : 1); o.position.set(x, 0, z); // lower in front, so nothing hides the arena
+      const o = mk(R, z > cz + H / 2 ? 0.65 : 1); o.position.set(x, GROUND, z); // lower in front, so nothing hides the arena
       o.rotation.y = R() * 6.283; batch.add(o);
     }
     for (const o of this.mergeStatic(batch)) { o.userData.prop = true; this.worldG.add(o); }
@@ -357,7 +386,7 @@ export class Renderer3D {
     this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1; fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
     this.buildWorld(g.worldIdx, g.W, g.H);
     this.clearGame();
-    this.showG.visible = false; this.gameG.visible = true;
+    this.showG.visible = false; this.gameG.visible = true; this.focusHero = false; this.look = null; this.cw = 0;
     this.sun.visible = true;
     // gimmick visuals
     const R = this.worldRes(g.worldIdx);
@@ -506,8 +535,23 @@ export class Renderer3D {
     if (this.mode === 'game') this.cam.setViewOffset(w, h, 0, -dy, w, h); else this.cam.setViewOffset(w, h, -w * this.shiftX, h * (this.shiftY || 0), w, h);
     this.cam.updateProjectionMatrix(); return true;
   }
+  /* result screen: glide down to the hero, who stays in the upper part of the screen (left part when held sideways) */
+  focusCamera(dt) {
+    const cam = this.cam, g = this.g, [px, py] = g.pos(g.ps[0]), wide = cam.aspect > 1.15;
+    // set every frame: a resize (the HUD going away) must not undo it
+    if (wide) cam.setViewOffset(this.cw, this.ch, this.cw * 0.22, 0, this.cw, this.ch); else cam.setViewOffset(this.cw, this.ch, 0, this.ch * 0.27, this.cw, this.ch);
+    if (!this.look) { // start from whatever the camera shows now
+      this.look = new THREE.Vector3(cam.position.x, 0, cam.position.z - cam.position.y / Math.tan(this.fitEl));
+    }
+    const k = Math.min(1, dt * 3), el = 0.72, d = wide ? 5 : 6.2;
+    this.look.lerp(this.tmpV.set(px, 0.6, py), k);
+    cam.position.lerp(this.tmpV.set(px, 0.6 + Math.sin(el) * d, py + Math.cos(el) * d), k);
+    cam.lookAt(this.look);
+  }
   placeCamera(dt) {
     const cam = this.cam, g = this.g;
+    if (this.mode === 'game' && g && this.focusHero && g.ps[0]) return this.focusCamera(dt);
+    if (this.look) { this.look = null; this.cw = 0; }
     if (this.mode === 'game' && g) {
       const cx = (g.W - 1) / 2, cz = (g.H - 1) / 2 + 0.2, sh = this.fx && this.fx.shake > 0 && !this.rm ? this.fx.shake : 0;
       const jx = sh ? (Math.random() - 0.5) * sh * 0.7 : 0, jz = sh ? (Math.random() - 0.5) * sh * 0.7 : 0;
@@ -528,7 +572,7 @@ export class Renderer3D {
       }
       if (this.g.dark && g.ps[0]) { const [px, py] = g.pos(g.ps[0]); this.torch.position.set(px, 1.6, py); }
     } else {
-      const cx = SCX, cz = SCZ, asp = this.cam.aspect, d = asp < 0.8 ? 7.4 : 6.2;
+      const cx = SCX, cz = SCZ, asp = this.cam.aspect, d = asp < 0.8 ? 8.2 : 6.2;
       cam.position.set(cx, 2.1, cz + d); cam.lookAt(cx, 0.95, cz);
     }
   }
@@ -624,11 +668,12 @@ export class Renderer3D {
       }
       const [x, y] = g.pos(p), lift = (p.hover || p.flying) ? 0.28 + Math.sin(an * 5 + p.id) * 0.05 : 0;
       e.grp.position.set(x, lift, y);
-      const dv = [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1];
+      const dv = this.focusHero && p === g.ps[0] ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
       let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13); e.grp.rotation.y = e.ang;
       const dying = !p.alive;
       if (p.alive && e.root && !e.acts.death) e.root.scale.setScalar(e.base);
-      e.grp.visible = !(p.inv > 0 && p.alive && Math.sin(an * 40) > 0) && (p.alive || p.deathT < 1.3);
+      const star = this.focusHero && p === g.ps[0]; // the result screen looks at the hero
+      e.grp.visible = star || (!(p.inv > 0 && p.alive && Math.sin(an * 40) > 0) && (p.alive || p.deathT < 1.3));
       if (dying) { this.playAnim(e, 'death', true); if (!e.acts.death && e.root) { const s = Math.max(0, 1 - p.deathT * 2); e.root.scale.setScalar(e.base * s); } }
       else if (won && p.human >= 0 && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');
@@ -698,6 +743,7 @@ export class Renderer3D {
 
   /* ---------- showcase (menus) ---------- */
   setShowcase(spec, worldIdx, o = {}) {
+    this.focusHero = false; this.look = null;
     this.mode = 'showcase'; this.gameG.visible = false; this.showG.visible = true;
     this.shiftX = o.shiftX || 0; this.showSpin = o.spin !== false; this.cw = 0;
     if (this.world !== worldIdx || this.W !== SW || this.H !== SH) { this.clearGame(); this.buildWorld(worldIdx, SW, SH); }
@@ -711,6 +757,7 @@ export class Renderer3D {
       this.pedestal.add(base, top, this.pedRing); this.pedestal.position.set(SCX, 0, SCZ); this.showG.add(this.pedestal);
     }
     this.pedRing.material.color.set(WORLDS[worldIdx].accent);
+    this.dressShow(worldIdx);
     if (spec) {
       const key = spec.model + '|' + spec.tint + '|' + spec.color;
       if (this.showKey !== key) {
@@ -719,6 +766,17 @@ export class Renderer3D {
         e.grp.position.set(SCX, 0.34 + (spec.hover ? 0.35 : 0), SCZ); this.showChar = e; this.showG.add(e.grp);
       }
     }
+  }
+  dressShow(wi) {
+    const key = wi + '|' + sceneryReady();
+    if (this.dioKey === key) return;
+    this.dioKey = key;
+    if (this.dio) { this.showG.remove(this.dio); this.dio.traverse(c => { if (c.userData.merged) c.geometry.dispose(); }); }
+    this.dio = new THREE.Group();
+    const raw = new THREE.Group(), glow = c => new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    buildDiorama(raw, WORLDS[wi].id, SCX, SCZ, glow);
+    for (const o of this.mergeStatic(raw)) this.dio.add(o);
+    this.showG.add(this.dio);
   }
   cheer() { if (this.showChar && this.findAnim(this.showChar, 'dance')) { this.playAnim(this.showChar, 'dance'); clearTimeout(this._cheer); this._cheer = setTimeout(() => this.showChar && this.playAnim(this.showChar, 'idle'), 2200); } if (this.fx) this.fx.add(SCX, SCZ, 1, 24, '#ffd23d', { sp: 2.5, up: 4, life: 1.1 }); }
   spin(dx) { this.showRot += dx; }

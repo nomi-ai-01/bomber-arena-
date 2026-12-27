@@ -1,5 +1,10 @@
-BOMBER ARENA 3D  v3.3.0
+BOMBER ARENA 3D  v3.4.0
 =======================
+
+3.4.0 MEIN NAYA
+ - Har duniya ki apni 3D location (qile, minar, pahar, space base), 3D dewarein aur zameen.
+ - Menu mein 3D scene aur 3D icons; duniya aur stage ki asli 3D tasveerein (ui/ folder).
+ - Result screen par camera hero par jata hai, aur haarne ki wajah likhi aati hai.
 
 3.3.0 MEIN NAYA
  - Asli 3D models: darakht, pathar, tent, mashalein, qabrein, space ka saman; eenton ki jagah crates/barrels; 3D coin.
@@ -22,9 +27,9 @@ BOMBER ARENA 3D  v3.3.0
 
 DEPLOY (GitHub Pages)
  1. Purani repo ki SAARI files delete karo (khas taur par models/ ki purani .gltf aur _Texture.png files, game.js, view3d.js).
- 2. Is zip ki saari files (index.html, style.css, sw.js, manifest.json, js/, lib/, models/, props/, thumbs/, icons) upload karo.
+ 2. Is zip ki saari files (index.html, style.css, sw.js, manifest.json, js/, lib/, models/, props/, ui/, thumbs/, icons) upload karo.
  3. Pehli baar page 2 baar reload karo. Players ko "Update available" button milega.
- 4. Jab bhi koi file badlo: sw.js mein  const V='3.3.0'  aur js/config.js mein VERSION dono ka number badlo (jaise 3.3.1).
+ 4. Jab bhi koi file badlo: sw.js mein  const V='3.4.0'  aur js/config.js mein VERSION dono ka number badlo (jaise 3.4.1).
 
 FIREBASE (leaderboard)  - Realtime Database > Rules mein yeh paste karke Publish karo:
 {

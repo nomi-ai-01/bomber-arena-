@@ -115,7 +115,7 @@ body.rm .logo{animation:none}
 @keyframes glow{50%{box-shadow:0 0 0 4px rgba(255,210,61,.6),0 5px 0 rgba(0,0,0,.25)}}
 .stars{display:inline-flex;gap:2px}.stars .ic{width:18px;height:18px;color:rgba(255,255,255,.22)}.stars .ic.on{color:var(--gold);filter:drop-shadow(0 0 4px rgba(255,210,61,.7))}
 .bossb{position:absolute;right:8px;top:8px;color:var(--bad)}
-.thumbbig{width:100%;aspect-ratio:13/11;border-radius:14px;image-rendering:pixelated;border:2px solid rgba(255,255,255,.3)}
+.thumbbig{width:100%;aspect-ratio:13/11;border-radius:14px;object-fit:cover;border:2px solid rgba(255,255,255,.3)}
 
 /* ---- heroes ---- */
 .hrow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;touch-action:pan-x}
@@ -258,3 +258,18 @@ body.coop.left .dpad:not(.small){left:calc(var(--sal) + 16px);right:auto}
 .ed .txtin{font-size:16px;padding:9px}
 .dot2{width:9px;height:9px;border-radius:50%;background:var(--bad);display:inline-block}
 .grid6.g4{grid-template-columns:repeat(4,1fr);gap:8px}.grid6.g4 .sq{font-size:12px;padding-left:2px;padding-right:2px;text-align:center}
+
+/* result card sits low so the 3D hero stays visible above it */
+.screen.dim.bottom{background:linear-gradient(180deg,rgba(5,8,20,0) 22%,rgba(5,8,20,.62) 55%);justify-content:flex-end}
+.bottom .res{margin:auto auto 0;padding:14px 16px;max-height:68%;overflow-y:auto;touch-action:pan-y}
+.bottom .res h1{font-size:28px}.bottom .res .stat{padding-top:5px;padding-bottom:5px}.bottom .res .btns{margin-top:10px;gap:8px}
+@media(orientation:landscape) and (max-height:560px){.screen.dim.bottom{background:linear-gradient(90deg,rgba(5,8,20,0) 30%,rgba(5,8,20,.65) 60%);justify-content:center;align-items:flex-end}.bottom .res{margin:auto 0;width:min(52%,440px);max-height:100%;padding:8px 14px}.bottom .res h1{font-size:22px}.bottom .res .stat{padding-top:1px;padding-bottom:1px;font-size:13px}.bottom .res .bigstars .ic{width:30px;height:30px}.bottom .res .bigstars{margin:2px 0}.bottom .res .btns{display:flex;margin-top:6px}.bottom .res .btns .btn{flex:1;min-height:40px;padding:6px}}
+
+/* 3D pictures in the menus */
+.ic3{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(0,0,0,.45));pointer-events:none}
+.grid6 .sq{gap:1px;padding-top:6px;padding-bottom:6px;background:linear-gradient(180deg,#46539a,#232a55 70%,#1b2044);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 5px 0 #10142c,0 8px 12px rgba(0,0,0,.35)}
+.mode .mi .ic3{width:52px;height:52px}
+.sth{width:96px;height:72px;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 4px 0 rgba(0,0,0,.35);background:#1b2044}
+.wpic{height:150px;border-radius:18px;margin-bottom:10px;background-size:cover;background-position:center 40%;display:flex;align-items:flex-end;overflow:hidden;flex:none;border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.wpic div{width:100%;padding:22px 14px 10px;background:linear-gradient(transparent,rgba(5,8,22,.85))}
+@media(orientation:landscape) and (max-height:560px){.ic3{width:32px;height:32px}.wpic{height:96px}}

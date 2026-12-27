@@ -3,7 +3,7 @@ import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
 import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION } from './config.js';
 import { S, persist, totalStars, rollDaily, streakStatus, cleanName, fetchTop, dayKey } from './storage.js';
-import { buildStage } from './stages.js';
+import { } from './stages.js';
 import { tierReached, claimable, TIERS } from './season.js';
 import { play as sfx } from './audio.js';
 
@@ -133,19 +133,6 @@ const hero = id => HEROES.find(h => h.id === id) || HEROES[0];
 const stageStars = i => (S().stages[i] && S().stages[i].stars) || 0;
 function starsHtml(n, big) { let h = ''; for (let i = 0; i < 3; i++) h += svg('star', i < n ? 'on' : ''); return '<span class="stars">' + h + '</span>'; }
 function worldUnlocked(w) { return w * 4 < S().unlocked; }
-const thumbCache = {};
-function thumb(i, w = 6) {
-  if (thumbCache[i]) return thumbCache[i];
-  const def = STAGES[i], world = WORLDS[def.world], L = buildStage(def, 0), c = document.createElement('canvas'); c.width = L.w * w; c.height = L.h * w;
-  const x = c.getContext('2d');
-  for (let y = 0; y < L.h; y++) for (let xx = 0; xx < L.w; xx++) {
-    const v = L.grid[y][xx]; x.fillStyle = v === 1 ? world.wall : v === 2 ? world.brick : (xx + y) % 2 ? world.floorA : world.floorB; x.fillRect(xx * w, y * w, w, w);
-    const g = L.gim[y][xx]; if (g) { x.fillStyle = { sand: '#b99a5a', ice: '#e8f8ff', lava: '#ff6a2e', current: '#38d1d9', tele: '#c070ff', poison: '#7aff4a', gate: '#ffcb2e' }[g.t]; x.fillRect(xx * w + 1, y * w + 1, w - 2, w - 2); }
-  }
-  if (L.core) { x.fillStyle = '#5ae0ff'; x.fillRect(L.core.x * w, L.core.y * w, w, w); }
-  x.fillStyle = 'rgba(255,255,255,.9)'; L.spawns.forEach(([sx, sy]) => x.fillRect(sx * w + 1, sy * w + 1, w - 2, w - 2));
-  return (thumbCache[i] = c);
-}
 function statBars(h) {
   const bar = (label, v, max) => '<span>' + label + '</span><div class="bar2"><i style="width:' + Math.max(6, Math.min(100, v / max * 100)) + '%"></i></div>';
   return '<div class="bars">' + bar(t('speed'), 4.2 + h.spd - 3, 4) + bar(t('bombs'), 1 + h.bomb, 3) + bar(t('range'), 2 + h.range, 4) + bar(t('shield'), 0.4 + h.shield, 2) + bar(t('fuse'), 0.4 + h.fuse * 2, 1.4) + bar(t('coinBonus'), 0.3 + h.coin / 100 * 2, 1) + '</div>';
@@ -167,6 +154,8 @@ export { dailyInfo };
 /* ---------- screen renderers ---------- */
 const R = {};
 
+/* 3D rendered button pictures (made from the game's own models) */
+const pic = n => `<img class="ic3" src="ui/${n}.webp" alt="">`;
 R.home = () => {
   const h = hero(S().hero), st = streakStatus(), canDaily = st.canClaim || S().daily.missions.some(id => { const m = DAILY_MISSIONS.find(x => x.id === id); return (S().daily.progress[id] || 0) >= m.n && !S().daily.claimed[id]; });
   return `<div class="row" style="justify-content:space-between"><span class="chip coinchip">${svg('coin')}${S().coins}</span><span class="chip">${svg('star')}${totalStars()}</span><button class="ib" data-a="settings" aria-label="${t('settings')}">${svg('settings')}</button></div>
@@ -176,22 +165,22 @@ R.home = () => {
     <div class="herotag">${esc(h.name)} <span class="rar-${h.rar} small">${RARITY[h.rar].name}</span></div>
     <button class="btn pri big" data-a="play">${svg('play')} ${t('play')}</button>
     <div class="grid6 g4">
-      <button class="sq" data-a="modes">${svg('modes')}${t('modes')}</button>
-      <button class="sq" data-a="heroes">${svg('heroes')}${t('heroes')}</button>
-      <button class="sq" data-a="shop">${svg('shop')}${t('shop')}</button>
-      <button class="sq" data-a="daily">${svg('daily')}${t('daily')}${canDaily ? '<i class="dot"></i>' : ''}</button>
-      <button class="sq" data-a="ranks">${svg('globe')}${t('leaderboard')}</button>
-      <button class="sq" data-a="awards">${svg('trophy')}${t('achievements')}</button>
-      <button class="sq" data-a="event">${svg('gift')}${t('event')}</button>
-      <button class="sq" data-a="season">${svg('crown')}${t('season')} ${tierReached()}/${TIERS.length}${claimable() ? '<i class="dot"></i>' : ''}</button>
+      <button class="sq" data-a="modes">${pic('modes')}${t('modes')}</button>
+      <button class="sq" data-a="heroes"><img class="ic3" src="thumbs/knight.webp" alt="">${t('heroes')}</button>
+      <button class="sq" data-a="shop">${pic('shop')}${t('shop')}</button>
+      <button class="sq" data-a="daily">${pic('daily')}${t('daily')}${canDaily ? '<i class="dot"></i>' : ''}</button>
+      <button class="sq" data-a="ranks">${pic('ranks')}${t('leaderboard')}</button>
+      <button class="sq" data-a="awards">${pic('awards')}${t('achievements')}</button>
+      <button class="sq" data-a="event">${pic('event')}${t('event')}</button>
+      <button class="sq" data-a="season">${pic('season')}${t('season')} ${tierReached()}/${TIERS.length}${claimable() ? '<i class="dot"></i>' : ''}</button>
     </div>
   </div>`;
 };
 R.home.cls = 'home';
 
 R.modes = () => {
-  const M = [['campaign', 'map', 'modes'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'flame'], ['battle', 'battle', 'skull'], ['coop', 'coop', 'heroes'], ['timeattack', 'timeattack', 'clock'], ['event', 'event', 'gift'], ['editor', 'editor', 'modes']];
-  return topbar(t('modes')) + '<div class="scroll">' + M.map(([k, a, ic]) => `<button class="card glass mode" data-a="mode_${a}"><span class="mi">${svg(ic)}</span><span class="grow"><h3>${t(k)}</h3><span class="mut small">${t(k === 'dailyChallenge' ? 'dailyD' : k + 'D')}</span></span>${svg('play')}</button>`).join('') + '</div>';
+  const M = [['campaign', 'map', 'season'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'event'], ['battle', 'battle', 'awards'], ['coop', 'coop', 'modes'], ['timeattack', 'timeattack', 'ranks'], ['event', 'event', 'shop'], ['editor', 'editor', 'world_grass']];
+  return topbar(t('modes')) + '<div class="scroll">' + M.map(([k, a, ic]) => `<button class="card glass mode" data-a="mode_${a}"><span class="mi">${pic(ic)}</span><span class="grow"><h3>${t(k)}</h3><span class="mut small">${t(k === 'dailyChallenge' ? 'dailyD' : k + 'D')}</span></span>${svg('play')}</button>`).join('') + '</div>';
 };
 R.worlds = (p) => {
   const mode = p.mode || 'campaign', w = p.world != null ? p.world : S().lastWorld, W = WORLDS[w];
@@ -200,12 +189,11 @@ R.worlds = (p) => {
   let list = '';
   for (let k = 0; k < 4; k++) {
     const i = w * 4 + k, s = STAGES[i], unlocked = i < S().unlocked, best = S().stages[i];
-    list += `<button class="stg ${unlocked ? '' : 'lk'} ${S().newUnlock === i ? 'new' : ''}" data-a="stage" data-i="${i}"><canvas data-th="${i}" width="78" height="66"></canvas><span class="num">${i + 1}</span><span class="grow"><h3>${esc(s.name)}</h3><span class="mut small">${svg(MISSION_ICON[s.boss ? 'clear' : s.mission])} ${t(stageMission(s), { n: s.goal || '' })}</span><br>${unlocked ? starsHtml(stageStars(i)) : svg('lock')}</span>${s.boss ? '<span class="bossb">' + svg('crown') + '</span>' : ''}</button>`;
+    list += `<button class="stg ${unlocked ? '' : 'lk'} ${S().newUnlock === i ? 'new' : ''}" data-a="stage" data-i="${i}"><img class="sth" src="ui/stage_${i}.webp" alt="" loading="lazy"><span class="num">${i + 1}</span><span class="grow"><h3>${esc(s.name)}</h3><span class="mut small">${svg(MISSION_ICON[s.boss ? 'clear' : s.mission])} ${t(stageMission(s), { n: s.goal || '' })}</span><br>${unlocked ? starsHtml(stageStars(i)) : svg('lock')}</span>${s.boss ? '<span class="bossb">' + svg('crown') + '</span>' : ''}</button>`;
   }
-  return topbar(title) + `<div class="wtabs">${tabs}</div><div class="scroll"><div class="glass pad" style="margin-bottom:10px"><b>${W.name}</b><br><span class="mut small">${W.blurb}</span></div>${list}</div>`;
+  return topbar(title) + `<div class="wtabs">${tabs}</div><div class="scroll"><div class="wpic" style="background-image:url(ui/world_${W.id}.webp)"><div><b>${W.name}</b><br><span class="small">${W.blurb}</span></div></div>${list}</div>`;
 };
 R.worlds.post = (el, p) => {
-  el.querySelectorAll('canvas[data-th]').forEach(c => { const src = thumb(+c.dataset.th); c.getContext('2d').imageSmoothingEnabled = false; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); });
   const w = p.world != null ? p.world : S().lastWorld; S().newUnlock = -1; persist();
   const on = el.querySelector('.wtab.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   if (UI.app.preview) UI.app.preview(w);
@@ -304,7 +292,7 @@ R.result = (r) => {
   const stars = r.stars != null ? `<div class="bigstars">${[0, 1, 2].map(i => svg('star', i < r.stars ? 'on' : '').replace('class="ic', `style="animation-delay:${0.4 + i * 0.35}s" class="ic`)).join('')}</div>` : '';
   return `<div class="res glass"><h1 style="color:${win ? 'var(--gold)' : 'var(--bad)'}">${esc(title)}</h1>${r.sub ? '<p class="mut">' + esc(r.sub) + '</p>' : ''}${stars}${rows}<div class="stat"><span class="mut">${t('coins')}</span><span class="gold">${svg('coin')} <b id="coinCount">0</b></span></div><div class="btns">${(r.buttons || []).map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}">${b.icon ? svg(b.icon) : ''} ${b.label}</button>`).join('')}</div></div>`;
 };
-R.result.cls = 'dim center';
+R.result.cls = 'dim bottom';
 R.result.post = (el, r) => {
   const c = el.querySelector('#coinCount'), target = r.coins || 0; let n = 0; const t0 = performance.now();
   if (r.stars) for (let i = 0; i < r.stars; i++) setTimeout(() => sfx('star'), 400 + i * 350);
@@ -329,8 +317,7 @@ const A = {
     const s = STAGES[i], mode = p.mode || 'campaign', b = S().stages[i] || {};
     const types = [...new Set(s.types)].map(k => { const e = ENEMY_TYPES[k]; return `<div class="etype"><span class="ei" style="background:${e.color}">${svg(e.icon)}</span><span class="grow"><b>${e.name}</b><br><span class="mut small">${t('weak')}: ${e.weak}</span></span></div>`; }).join('');
     const boss = s.boss ? (() => { const B = BOSSES[WORLDS[s.world].id]; return `<div class="etype"><span class="ei" style="background:${B.color}">${svg('crown')}</span><span class="grow"><b>${B.name}</b><br><span class="mut small">${B.hp} HP · ${B.pattern}</span></span></div>`; })() : '';
-    UI.modal(`<div class="row"><canvas id="mthumb" class="thumbbig" style="width:46%"></canvas><div class="grow"><h2 style="margin:0">${i + 1}. ${esc(s.name)}</h2>${starsHtml(stageStars(i))}<p class="small mut" style="margin-top:6px">${svg(MISSION_ICON[s.boss ? 'clear' : s.mission])} ${t(stageMission(s), { n: s.goal || '' })}</p><p class="small mut">${t('par')}: ${fmtTime(s.par)}${b.bestTime ? ' · ' + t('bestTime') + ': ' + fmtTime(b.bestTime) : ''}${b.best ? ' · ' + t('best') + ': ' + b.best : ''}</p></div></div><div style="margin:10px 0 6px">${boss}${types}</div><button class="btn pri big" style="width:100%" data-a="startStage" data-i="${i}" data-m="${mode}">${svg('play')} ${t('start')}</button>`);
-    const c = $('mthumb'); if (c) { c.width = 78; c.height = 66; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(thumb(i), 0, 0, 78, 66); }
+    UI.modal(`<div class="row"><img class="thumbbig" style="width:46%" src="ui/stage_${i}.webp" alt=""><div class="grow"><h2 style="margin:0">${i + 1}. ${esc(s.name)}</h2>${starsHtml(stageStars(i))}<p class="small mut" style="margin-top:6px">${svg(MISSION_ICON[s.boss ? 'clear' : s.mission])} ${t(stageMission(s), { n: s.goal || '' })}</p><p class="small mut">${t('par')}: ${fmtTime(s.par)}${b.bestTime ? ' · ' + t('bestTime') + ': ' + fmtTime(b.bestTime) : ''}${b.best ? ' · ' + t('best') + ': ' + b.best : ''}</p></div></div><div style="margin:10px 0 6px">${boss}${types}</div><button class="btn pri big" style="width:100%" data-a="startStage" data-i="${i}" data-m="${mode}">${svg('play')} ${t('start')}</button>`);
   },
   startStage(a) { UI.closeModal(); UI.app.startStage(+a.dataset.i, a.dataset.m); },
   pickWorld(a) { UI.closeModal(); UI.app.startMode(a.dataset.mode, { world: +a.dataset.w }); },
