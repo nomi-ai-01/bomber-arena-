@@ -1,3 +1,10 @@
+4.2.0
+- All icons are 3D pictures (Microsoft Fluent Emoji, MIT, see ui/ic/LICENSE.txt), including arrows, stars and the bomb button.
+- Titles and the logo are real extruded 3D lettering.
+- Fixed: pressing Back on the "Keep going?" box could freeze the game.
+- Fixed: the name box could pop up over another popup.
+  Upload the ui/ and lib/ folders too.
+
 4.1.0
 - 3D world map for the campaign: eight floating islands, tap a stage pad to play, swipe to travel.
 - Story: a short talk (English / Roman Urdu) before each world and boss, with 3D portraits. Can be switched off in Settings > Game.

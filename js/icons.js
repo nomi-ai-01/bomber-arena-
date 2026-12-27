@@ -60,7 +60,18 @@ export const ICONS = {
   minus: 'M4 11h16v2H4z'
 };
 
-const attrs = 'viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false"';
-export const svg = (name, cls = '') => '<svg class="ic ' + cls + '" ' + attrs + '><path d="' + (ICONS[name] || ICONS.info) + '"/></svg>';
+/* Every icon is a 3D-modelled picture (Microsoft Fluent Emoji, MIT licence) in ui/ic/.
+ * The path data above is only a fallback for canvas badges drawn before the picture has arrived. */
+const DIR = new URL('../ui/ic/', import.meta.url).href;
+export const iconUrl = name => DIR + (ICONS[name] || EXTRA.includes(name) ? name : 'info') + '.webp';
+const EXTRA = ['up', 'down', 'aup', 'adown', 'left', 'right', 'medal', 'boom', 'map', 'scroll'];
+export const svg = (name, cls = '') => '<img class="ic ' + cls + '" src="' + iconUrl(name) + '" alt="" draggable="false">';
+const imgs = {};
+export function iconImg(name) {
+  if (typeof Image === 'undefined') return null;
+  let i = imgs[name]; if (!i) { i = imgs[name] = new Image(); i.src = iconUrl(name); }
+  return i.complete && i.naturalWidth ? i : null;
+}
+if (typeof Image !== 'undefined') for (const n of Object.keys(ICONS)) iconImg(n);
 const p2d = {};
 export function path2d(name) { return p2d[name] || (p2d[name] = new Path2D(ICONS[name] || ICONS.info)); }

@@ -1,6 +1,6 @@
 /* Procedural canvas textures (no image files needed). */
 import * as THREE from 'three';
-import { path2d } from './icons.js';
+import { path2d, iconImg } from './icons.js';
 import { mulberry } from './stages.js';
 
 const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
@@ -100,7 +100,9 @@ export const iconCanvas = (name, color, label) => mk(128, 128, (x) => {
   const g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,.45)');
   x.fillStyle = g; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
   x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke();
-  x.save(); x.translate(26, 26); x.scale(3.0, 3.0); x.fillStyle = '#fff'; x.fill(path2d(name), 'evenodd'); x.restore();
+  const pic = iconImg(name);
+  if (pic) x.drawImage(pic, 20, 20, 88, 88);
+  else { x.save(); x.translate(26, 26); x.scale(3.0, 3.0); x.fillStyle = '#fff'; x.fill(path2d(name), 'evenodd'); x.restore(); }
   if (label) { x.fillStyle = '#10141f'; x.beginPath(); x.arc(102, 102, 20, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 102, 103); }
 });
 export const labelCanvas = (text, color) => mk(256, 64, (x) => {

@@ -212,7 +212,7 @@ R.map = () => {
   const w = S().lastWorld, W = WORLDS[w], open = worldUnlocked(w);
   let got = 0; for (let k = 0; k < 4; k++) got += stageStars(w * 4 + k);
   const pads = [0, 1, 2, 3].map(k => { const i = w * 4 + k, ok = i < S().unlocked; return `<button class="mpad ${ok ? '' : 'lk'}" data-a="mapStage" data-i="${i}">${ok ? i + 1 : svg('lock')}${STAGES[i].boss ? svg('crown') : ''}</button>`; }).join('');
-  return topbar(t('campaign')) + `<div class="mapzone" id="mapzone"></div><div class="glass pad mapcard" style="--wc:${W.accent}"><div class="row"><button class="ib" data-a="mapGo" data-d="-1" aria-label="previous">‹</button><div class="grow" style="text-align:center"><h2>${open ? '' : svg('lock') + ' '}${esc(W.name)}</h2><div class="small mut">${w + 1} / ${WORLDS.length} · ${svg('star', 'on')} ${got}/12</div></div><button class="ib" data-a="mapGo" data-d="1" aria-label="next">›</button></div><div class="mpads">${pads}</div><button class="btn sm" style="width:100%" data-a="mapList">${L('Stage list', 'Stage ki list')}</button></div>`;
+  return topbar(t('campaign')) + `<div class="mapzone" id="mapzone"></div><div class="glass pad mapcard" style="--wc:${W.accent}"><div class="row"><button class="ib" data-a="mapGo" data-d="-1" aria-label="previous">${svg('left')}</button><div class="grow" style="text-align:center"><h2>${open ? '' : svg('lock') + ' '}${esc(W.name)}</h2><div class="small mut">${w + 1} / ${WORLDS.length} · ${svg('star', 'on')} ${got}/12</div></div><button class="ib" data-a="mapGo" data-d="1" aria-label="next">${svg('right')}</button></div><div class="mpads">${pads}</div><button class="btn sm" style="width:100%" data-a="mapList">${L('Stage list', 'Stage ki list')}</button></div>`;
 };
 R.map.cls = 'mapscr';
 R.map.post = el => {
@@ -374,7 +374,7 @@ const A = {
   storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: <b>Fluent Emoji</b> (Microsoft, MIT). 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },

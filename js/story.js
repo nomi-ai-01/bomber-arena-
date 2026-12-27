@@ -37,7 +37,7 @@ export function playStory(el, story, heroId, done, sfx) {
   const rm = getLang() === 'rm', W = story.world; let n = 0, timer = 0, full = '', over = false;
   const face = s => s === BOSS ? 'ui/boss_' + W + '.webp' : 'thumbs/' + (s === HERO ? heroId : 'wizard') + '.webp';
   const name = s => s === BOSS ? BOSSES[W].name : s === HERO ? 'Hero' : rm ? 'Jadugar' : 'Wizard';
-  el.innerHTML = '<div class="scard"><div class="sface"><img alt=""></div><div class="sbody"><b class="sname"></b><p class="stext"></p><div class="srow"><button class="btn sm" data-s="skip">' + (rm ? 'Chhoro' : 'Skip') + '</button><button class="btn sm pri" data-s="next">' + (rm ? 'Aagay' : 'Next') + ' ▸</button></div></div></div>';
+  el.innerHTML = '<div class="scard"><div class="sface"><img alt=""></div><div class="sbody"><b class="sname"></b><p class="stext"></p><div class="srow"><button class="btn sm" data-s="skip">' + (rm ? 'Chhoro' : 'Skip') + '</button><button class="btn sm pri" data-s="next">' + (rm ? 'Aagay' : 'Next') + '</button></div></div></div>';
   const img = el.querySelector('img'), nm = el.querySelector('.sname'), tx = el.querySelector('.stext'), card = el.querySelector('.scard');
   const show = () => {
     const [who, en, ur] = story.lines[n]; full = rm ? ur : en;

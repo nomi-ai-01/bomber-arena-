@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { prop, tile, paintFactor } from './scenery.js';
 import { labelCanvas, toTex } from './textures.js';
 import { WORLDS } from './config.js';
+import { iconImg } from './icons.js';
 
 export const ISLAND_GAP = 16;
 export const islandPos = i => new THREE.Vector3(i * ISLAND_GAP, 0, (i % 2) * -2.5);
@@ -41,6 +42,12 @@ export function islandScenery(i, open) {
   return g;
 }
 
+/* one to three star pictures; the ones not earned are dimmed */
+function starCanvas(n) {
+  const c = document.createElement('canvas'); c.width = 192; c.height = 64; const x = c.getContext('2d'), pic = iconImg('star');
+  for (let i = 0; i < 3; i++) { x.globalAlpha = i < n ? 1 : 0.28; if (pic) x.drawImage(pic, i * 64 + 4, 4, 56, 56); }
+  return c;
+}
 const sprite = (canvas, sx, sy) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: toTex(canvas), transparent: true, depthTest: false })); s.scale.set(sx, sy, 1); s.renderOrder = 20; return s; };
 
 /* pads and labels of one island; returns [{stage, pos, group}] */
@@ -54,7 +61,7 @@ export function stagePads(i, unlocked, stars) {
     m.material.color.copy(t ? paintFactor('d__floor_foundation_allsides', col) : new THREE.Color(col)); m.material.emissive = new THREE.Color(col).multiplyScalar(open ? 0.18 : 0);
     m.scale.set(1.1, 0.45, 1.1); grp.add(m);
     const num = sprite(labelCanvas(String(n + 1), open ? col : '#8890a8'), 2.2, 0.55); num.position.y = 1.55; grp.add(num);
-    if (open && st) { const s = sprite(labelCanvas('★'.repeat(st) + '☆'.repeat(3 - st), '#ffd23d'), 2.2, 0.55); s.position.y = 1.18; grp.add(s); }
+    if (open && st) { const s = sprite(starCanvas(st), 1.5, 0.5); s.position.y = 1.18; grp.add(s); }
     const marker = prop(open ? (k === 3 ? 'd__sword_shield_gold' : 'a__smokebomb') : 'd__barrel_large', k === 3 ? 0.75 : 0.55, open ? '#ffffff' : '#666c88', 0.8);
     if (marker && !(open && k === 3)) { marker.position.y = 0.45; grp.add(marker); }
     out.push({ stage: n, boss: k === 3, open, current: n === unlocked - 1 && !st, grp, marker });

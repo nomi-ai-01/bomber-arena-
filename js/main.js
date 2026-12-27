@@ -5,6 +5,7 @@ import { input, initInput, initTouch, pollGamepad } from './input.js';
 import { UI, dailyInfo } from './ui.js';
 import * as audio from './audio.js';
 import { storyFor, playStory } from './story.js';
+import { watch as watchText3d } from './text3d.js';
 import { setLang, t, getLang } from './i18n.js';
 import * as store from './storage.js';
 import { icons_ok } from './selftest.js';
@@ -274,7 +275,10 @@ async function submitRun(run) {
   if (!run || run.total <= 0 || run.submitted) return; run.submitted = true;
   pushLocal(run.total, run.mode);
   let r = await store.submitScore(run.total);
-  if (r === 'needName') setTimeout(() => { if (main.state === 'play') return; UI.askName(async n => { if (n) { S().name = n; store.persist(true); await store.submitScore(run.total); } }); }, 1600);
+  if (r !== 'needName') return;
+  const total = run.total; // the run object is reused by retry
+  // ask only on a calm screen, so the box never replaces another popup (revive, stage card)
+  setTimeout(() => { if (!['menu', 'result'].includes(main.state) || !$('modal').hidden) return; UI.askName(async n => { if (n) { S().name = n; store.persist(true); await store.submitScore(total); } }); }, 1600);
 }
 
 const REVIVE_COST = 60;
@@ -483,11 +487,11 @@ function guardBack() { if (!history.state || !history.state.bomber) history.push
 function onBack() {
   let handled = true;
   if (main.storyEnd) main.storyEnd();
+  else if (main.state === 'revive') declineRevive(); // must run before the popup check, or the game stays stuck without it
   else if (!$('modal').hidden) UI.closeModal();
   else if (main.state === 'play') pause();
   else if (main.state === 'pause') { if (UI.curName === 'pause') resume(); else UI.back(); }
   else if (main.state === 'result') leave(main.run && main.run.mode === 'custom' ? 'editor' : 'home');
-  else if (main.state === 'revive') declineRevive();
   else if (main.state === 'menu' && UI.curName && UI.curName !== 'home') UI.back();
   else if (main.state === 'intro') endIntro();
   else if (main.state !== 'loading') handled = false;
@@ -500,7 +504,7 @@ async function boot() {
   document.body.classList.toggle('has-touch', matchMedia('(pointer: coarse)').matches || location.search.includes('touch'));
   main.R = await makeRenderer();
   input.enabled = false; initInput(); initTouch();
-  UI.init(app); applyCfg();
+  UI.init(app); applyCfg(); watchText3d(document.body);
   addEventListener('popstate', onBack);
   addEventListener('pointerup', guardBack);
   $('intro').addEventListener('pointerdown', () => { if (performance.now() - main.introFrom > 500) endIntro(); });

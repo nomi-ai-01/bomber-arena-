@@ -191,8 +191,6 @@ body.left .bombBtn{right:auto;left:calc(var(--sal) + 18px)}
 body.left .dpad{left:auto;right:calc(var(--sar) + 16px)}
 .dpad button{position:absolute;width:34%;height:34%;border-radius:14px;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7)}
 .dpad .u{left:33%;top:0}.dpad .d{left:33%;bottom:0}.dpad .l{left:0;top:33%}.dpad .r{right:0;top:33%}
-.dpad button::after{content:"";position:absolute;inset:30%;background:#fff;clip-path:polygon(50% 10%,90% 80%,10% 80%)}
-.dpad .d::after{transform:rotate(180deg)}.dpad .l::after{transform:rotate(-90deg)}.dpad .r::after{transform:rotate(90deg)}
 .touch2{opacity:.8}
 .dpad.small{left:calc(var(--sal) + 10px);top:calc(var(--sat) + 130px);bottom:auto;width:104px;height:104px}
 .bombBtn.small{top:calc(var(--sat) + 134px);bottom:auto;width:70px;height:70px;font-size:30px;right:calc(var(--sar) + 12px);left:auto}
@@ -410,3 +408,36 @@ b,label,p,.small,.mut,.chip,.stab,.wtab,.stg,.mode,.hcard,.lbrow,.toast,.day,#hi
 .btn.gold,.stab.on,.seg button.on{text-shadow:0 1px 0 rgba(255,255,255,.65),0 2px 1px rgba(120,80,0,.3)}
 .ic{filter:drop-shadow(0 1px 0 rgba(0,0,0,.6)) drop-shadow(0 2px 1px rgba(0,0,0,.35))}
 .stab.on .ic,.seg button.on .ic{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+
+/* ---- 4.2: 3D picture icons everywhere ---- */
+img.ic{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.3em;flex:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.chip img.ic{width:19px;height:19px}
+.ib img.ic{width:28px;height:28px;vertical-align:middle}
+.sq img.ic{width:36px;height:36px}
+.mode .mi img.ic{width:40px;height:40px}
+.stars img.ic{width:20px;height:20px}
+.stars img.ic:not(.on),.bigstars img.ic:not(.on),img.ic.off{filter:grayscale(1) brightness(.55);opacity:.65}
+.stars img.ic.on{filter:drop-shadow(0 0 4px rgba(255,210,61,.8))}
+.bigstars img.ic{width:60px;height:60px}
+.bigstars img.ic.on{filter:drop-shadow(0 0 10px rgba(255,210,61,.85))}
+.stab img.ic{width:28px;height:28px}
+.mpad img.ic{width:22px;height:22px}
+.badge3d{background:radial-gradient(circle at 35% 25%,#5566b4,#232b62);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 0 #131842}
+.badge3d img.ic{width:26px;height:26px}
+.bombBtn img.ic{width:72%;height:72%;vertical-align:middle;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45))}
+#camPad button img.ic{width:30px;height:30px;vertical-align:middle}
+.dpad button{background:url(ui/ic/aup.webp) center/contain no-repeat;border:0;box-shadow:none;filter:drop-shadow(0 5px 0 rgba(20,28,70,.8)) drop-shadow(0 8px 8px rgba(0,0,0,.35))}
+.dpad button.d{background-image:url(ui/ic/adown.webp)}
+.dpad button.l{background-image:url(ui/ic/left.webp)}
+.dpad button.r{background-image:url(ui/ic/right.webp)}
+.dpad button.on{background-color:transparent;transform:translateY(4px) scale(1.08);box-shadow:none;filter:brightness(1.35) sepia(.5) hue-rotate(-20deg) saturate(2.2)}
+@media (orientation:landscape) and (max-height:560px){.bigstars img.ic{width:34px;height:34px}.stab img.ic{width:22px;height:22px}}
+
+/* ---- 4.2: extruded 3D lettering pictures ---- */
+img.t3d{display:inline-block;vertical-align:middle;max-width:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+h1 img.t3d,h2 img.t3d,h3 img.t3d{margin:-.12em 0}
+.bar h1{display:flex;align-items:center;min-width:0}
+.logo .l1,.logo .l2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#ffd23d}
+.logo img.t3d{display:block;margin:0 auto -.1em}
+.llogo img{width:min(78vw,360px);height:auto}
+.llogo{background:none}

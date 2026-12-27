@@ -5,9 +5,9 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
-## Abhi (v4.1.0)
+## Abhi (v4.2.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
-3D menus, 6-tab settings, offline PWA.
+3D menus, 3D icons (ui/ic), 3D headings (js/text3d.js), 3D logo, 6-tab settings, offline PWA.
 
 ## Review: kami kahan hai
 1. (Ho gaya 3.7) Asli awaazein aur music.
@@ -24,8 +24,12 @@ High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 mod
 - [x] 3.9 3D world map (8 duniyayein, raaste par stages)
 - [x] 4.0 Kahani: 3D hero portraits ke saath dialogue har duniya / boss se pehle (EN + Roman Urdu)
 - [x] 4.1 Polish: 3D lettering, pickup hop
+- [x] 4.2 Saare icons 3D tasveer, headings aur logo asli extruded 3D, D-pad arrows; Revive box aur naam-popup bug fix
 - [ ] Asli phone par performance aur touch check (user ke screenshots / feedback se)
 - [ ] Mazeed ideas: online multiplayer (server chahiye), naye game modes, stage 33+
+
+## Ab bhi code se bane hue
+Team-colour ring, chhote particles, saaye, shield effect, button ke frame (CSS).
 
 ## Zaroori baatein
 - sw.js ka V aur js/config.js ka VERSION saath barhayein; nayi files CORE mein daalein.
