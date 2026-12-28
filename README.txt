@@ -1,3 +1,6 @@
+4.4.1
+- Enemies no longer dodge every bomb: each one sometimes misses a bomb and needs a moment to react (early stages most).
+
 4.4.0
 - Closer camera on phones (both ways up) so heroes and enemies are easy to see. Two local players keep the full arena.
 - Two players on one phone: player 1 buttons on the left, player 2 on the right (they used to cross).

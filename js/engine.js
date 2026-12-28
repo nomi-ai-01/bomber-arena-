@@ -182,7 +182,7 @@ export class Game {
   refreshHazards() {
     const m = new Map(), W = this.W;
     const put = (x, y, t) => { const k = y * W + x, o = m.get(k); if (o === undefined || t < o) m.set(k, t); };
-    for (const b of this.bombs) this.cellsOf(b).forEach(([x, y]) => put(x, y, Math.max(0, b.t)));
+    for (const b of this.bombs) { if (b.born === undefined) b.born = this.time; this.cellsOf(b).forEach(([x, y]) => put(x, y, Math.max(0, b.t))); }
     this.flames.forEach(f => put(f.x, f.y, -1));
     for (const t of this.telegraphs) t.cells.forEach(([x, y]) => put(x, y, Math.max(0, t.t)));
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {

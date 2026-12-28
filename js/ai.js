@@ -125,10 +125,37 @@ function charger(g, p) {
   return chase(g, p, false);
 }
 
+/* Ordinary enemies are not perfect dodgers: each one notices a bomb only some of the time, and only after a
+   short reaction time. Early worlds are slow and often miss it; later worlds and harder settings are sharper.
+   Bosses and battle rivals keep full awareness. Returns the danger map as this enemy sees it. */
+function eyes(g, p) {
+  if (p.human >= 0 || p.boss || p.type === 'rival' || !g.bombs.length) return g.hz;
+  const iq = p.iq == null ? 1 : p.iq, chance = Math.min(0.9, iq * 0.75), delay = Math.max(0.15, 1.35 - iq), W = g.W;
+  const seen = p.seen || (p.seen = new Map()), known = new Set(), missed = new Set();
+  for (const b of g.bombs) {
+    let yes = b.o === p;
+    if (!yes) {
+      if (!seen.has(b.id)) seen.set(b.id, Math.random() < chance);
+      yes = seen.get(b.id) && g.time - (b.born || 0) >= delay;
+    }
+    for (const [x, y] of g.cellsOf(b)) (yes ? known : missed).add(y * W + x);
+  }
+  if (!missed.size) return g.hz;
+  const view = new Map(g.hz);
+  for (const k of missed) if (!known.has(k) && view.get(k) >= 0) view.delete(k);
+  return view;
+}
+
 export function think(g, p) {
+  const real = g.hz;
+  g.hz = eyes(g, p);
+  try { return decide(g, p); } finally { g.hz = real; }
+}
+
+function decide(g, p) {
   if (p.rush) return chase(g, p, true);
   const W = g.W, hz = g.hz, here = p.cy * W + p.cx;
-  const careless = p.human < 0 && p.iq != null && Math.random() > p.iq; // low-iq bots sometimes walk into blast lanes
+  const careless = p.type === 'rival' && p.iq != null && Math.random() > p.iq; // weaker rivals sometimes walk into blast lanes
   if (hz.has(here) && !(careless && hz.get(here) > 0.5)) {
     const d = bfs(g, p, { flee: true, goal: (x, y) => !hz.has(y * W + x), spd: Math.max(1, p.spd) });
     if (d >= 0) { p.dash = false; return d; }
