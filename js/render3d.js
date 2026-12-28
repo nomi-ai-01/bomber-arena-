@@ -141,13 +141,15 @@ export class Renderer3D {
     this.qSetting = s;
     const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent), weak = (navigator.hardwareConcurrency || 4) <= 4;
     this.q = s === 'low' ? 0 : s === 'medium' ? 1 : s === 'high' ? 2 : (mobile ? (weak ? 0 : 1) : 2);
-    this.pixMax = this.pixRatio = Math.min(window.devicePixelRatio || 1, this.q === 0 ? 1.25 : 2); this.ups = 0;
+    this.pixMax = this.pixRatio = Math.min(window.devicePixelRatio || 1, [1.5, 2, 3][this.q] || 2); // sharp on 3x phone screens
+    if (this.qSetting === 'auto' && this.pixRatio > 2.5) this.pixMax = this.pixRatio = 2.5;
+    this.ups = 0;
     this.ren.setPixelRatio(this.pixRatio);
     const sh = this.q === 2 && this.opt.shadows;
     if (this.ren.shadowMap.enabled !== sh) { this.ren.shadowMap.enabled = sh; this.sc.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); }
     this.sun.castShadow = sh;
     if (sh) { this.sun.shadow.mapSize.set(1024, 1024); const s = this.sun.shadow.camera; s.left = -11; s.right = 11; s.top = 10; s.bottom = -10; s.near = 1; s.far = 40; s.updateProjectionMatrix(); this.sun.shadow.bias = -0.0008; }
-    this.adaptMin = Math.min(window.devicePixelRatio || 1, this.q === 0 ? 1 : 1.4); if (this.fx) this.fx.density = this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1;
+    this.adaptMin = Math.min(window.devicePixelRatio || 1, this.q === 0 ? 1.25 : 1.75); if (this.fx) this.fx.density = this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1;
     this.cw = 0; this.slowAcc = 0; this.slowN = 0;
     if (this.world >= 0) { const w = this.world; this.world = -1; this.buildWorld(w, this.W, this.H); }
   }

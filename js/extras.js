@@ -18,16 +18,18 @@ const FILL = { i: '#e8f8ff', s: '#b99a5a', p: '#7aff4a', l: '#ff6a2e' };
 let tool = 'b';
 const draft = () => S().draft || (S().draft = blankLevel());
 const toolLabel = ([c, key]) => key ? t(key) : ENEMY_TYPES[FOES[+c - 1]].name;
+/* editor tiles are pictures rendered from the game's own 3D models (ui/ed) */
+const PIC = {};
+for (const n of ['floor', 'wall', 'box', 'coin', 'start', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6']) { const i = new Image(); i.src = 'ui/ed/' + n + '.webp'; PIC[n] = i; }
+const loaded = () => Promise.all(Object.values(PIC).map(i => i.decode().catch(() => {})));
 function drawCell(x, c, px, py, w, world, odd) {
-  x.fillStyle = odd ? world.floorA : world.floorB; x.fillRect(px, py, w, w);
-  const mid = [px + w / 2, py + w / 2];
-  const dot = (col, r, label, ink) => { x.fillStyle = col; x.beginPath(); x.arc(mid[0], mid[1], w * r, 0, 7); x.fill(); if (label) { x.fillStyle = ink || '#10141f'; x.font = 'bold ' + w * 0.45 + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, mid[0], mid[1] + 1); } };
-  if (c === '#') { x.fillStyle = world.wall; x.fillRect(px, py, w, w); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(px, py, w, w * 0.2); x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeRect(px + 0.5, py + 0.5, w - 1, w - 1); }
-  else if (c === 'b') { x.fillStyle = world.brick; x.fillRect(px + 1, py + 1, w - 2, w - 2); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(px + 1, py + w * 0.48, w - 2, 2); x.fillRect(px + w * 0.5, py + 1, 2, w * 0.47); x.fillRect(px + w * 0.25, py + w * 0.5, 2, w * 0.45); }
-  else if (c === 'c') dot('#ffd23d', 0.3, '$');
-  else if (c === 'P') dot('#ffffff', 0.4, 'P');
-  else if (c >= '1' && c <= '6') { const e = ENEMY_TYPES[FOES[+c - 1]]; dot(e.color, 0.4, e.name.slice(0, 2)); }
-  else if (FILL[c]) { x.fillStyle = FILL[c]; x.fillRect(px + 2, py + 2, w - 4, w - 4); }
+  const put = (n, s = 1) => { const i = PIC[n]; if (i.complete && i.naturalWidth) x.drawImage(i, px + w * (1 - s) / 2, py + w * (1 - s) / 2, w * s, w * s); };
+  const slab = (col, n) => { x.fillStyle = col; x.fillRect(px, py, w, w); x.globalCompositeOperation = 'multiply'; put(n); x.globalCompositeOperation = 'source-over'; };
+  slab(FILL[c] || (c === '#' ? world.wall : odd ? world.floorA : world.floorB), c === '#' ? 'wall' : 'floor');
+  if (c === 'b') put('box', 0.96);
+  else if (c === 'c') put('coin', 0.7);
+  else if (c === 'P') put('start', 1);
+  else if (c >= '1' && c <= '6') put('e' + c, 1);
 }
 function paintBoard(cv) {
   const L = draft(), x = cv.getContext('2d'), w = cv.width / LW;
@@ -35,9 +37,9 @@ function paintBoard(cv) {
 }
 R.editor = () => {
   const L = draft();
-  const pal = TOOLS.map(tl => `<button class="tool ${tool === tl[0] ? 'on' : ''}" data-a="edTool" data-c="${tl[0]}"><canvas data-tc="${tl[0]}" width="56" height="56"></canvas><span>${esc(toolLabel(tl))}</span></button>`).join('');
+  const pal = TOOLS.map(tl => `<button class="tool ${tool === tl[0] ? 'on' : ''}" data-a="edTool" data-c="${tl[0]}"><canvas data-tc="${tl[0]}" width="112" height="112"></canvas><span>${esc(toolLabel(tl))}</span></button>`).join('');
   const worlds = WORLDS.map((w, i) => `<button class="wtab ${i === L.world ? 'on' : ''}" style="--wc:${w.accent}" data-a="edWorld" data-w="${i}">${w.name}</button>`).join('');
-  return bar(t('editor')) + `<div class="scroll ed"><canvas id="board" width="${LW * 56}" height="${LH * 56}"></canvas>
+  return bar(t('editor')) + `<div class="scroll ed"><canvas id="board" width="${LW * 80}" height="${LH * 80}"></canvas>
   <div class="palette">${pal}</div>
   <div class="row" style="margin:8px 0"><input id="edName" class="txtin" maxlength="20" value="${esc(L.n)}" data-i="edName" aria-label="${t('name')}"></div>
   <div class="seg" style="margin-bottom:8px"><button class="${L.m === 'clear' ? 'on' : ''}" data-a="edMission" data-m="clear">${t('edKill')}</button><button class="${L.m === 'coins' ? 'on' : ''}" data-a="edMission" data-m="coins">${t('edCollect')}</button></div>
@@ -46,8 +48,9 @@ R.editor = () => {
   <button class="btn" data-a="edMine">${svg('list')} ${t('edMine')}</button><button class="btn" data-a="edImport">${svg('download')} ${t('import')}</button><button class="btn bad" data-a="edClear">${svg('close')} ${t('reset')}</button></div></div>`;
 };
 R.editor.post = el => {
-  const cv = el.querySelector('#board'); paintBoard(cv);
-  el.querySelectorAll('canvas[data-tc]').forEach(c => drawCell(c.getContext('2d'), c.dataset.tc, 0, 0, 56, WORLDS[draft().world], 0));
+  const cv = el.querySelector('#board');
+  const paintAll = () => { paintBoard(cv); el.querySelectorAll('canvas[data-tc]').forEach(c => drawCell(c.getContext('2d'), c.dataset.tc, 0, 0, c.width, WORLDS[draft().world], 0)); };
+  paintAll(); loaded().then(paintAll);
   let down = false;
   const paint = e => {
     const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * LW), y = Math.floor((e.clientY - r.top) / r.height * LH);

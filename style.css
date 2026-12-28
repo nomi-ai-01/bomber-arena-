@@ -441,3 +441,52 @@ h1 img.t3d,h2 img.t3d,h3 img.t3d{margin:-.12em 0}
 .logo img.t3d{display:block;margin:0 auto -.1em}
 .llogo img{width:min(78vw,360px);height:auto}
 .llogo{background:none}
+
+/* ---- 4.3: every button and panel is a picture rendered from a real bevelled 3D block ---- */
+.btn,.ib,.sq,.grid6 .sq,.mpad,.stab,.wtab,.seg button.on,.chip,.toast,#hint,#banner,.glass,.card,.stg,.mode,.lbrow,.hcard,.tool,.scard,#modal .sheet,.sheet{
+  --skin:url(ui/skin/blue.webp);--bw:16px;border:1px solid transparent;border-radius:0;background:none!important;box-shadow:none!important;
+  border-image:var(--skin) 64 64 80 64 fill / var(--bw) var(--bw) calc(var(--bw) * 1.25) stretch}
+.glass,.card,.stg,.mode,.lbrow,.hcard,.tool,.scard,.sheet,#modal .sheet,.toast,#banner{--skin:url(ui/skin/panel.webp);--bw:20px}
+.chip,#hint{--skin:url(ui/skin/panel.webp);--bw:12px}
+#hint:empty{border-image:none}
+.lbrow,.hcard,.tool{--bw:15px}
+.btn{--bw:18px}.btn.big{--bw:24px}.btn.sm,.seg button.on{--bw:12px}
+.ib,.mpad,.stab,.wtab{--bw:13px}
+.btn.pri,.seg button.on,#hint.warn.good{--skin:url(ui/skin/green.webp)}
+.btn.gold,.stab.on,.btn.pulse{--skin:url(ui/skin/gold.webp)}
+.btn.bad,#hint.warn,.chip.bad{--skin:url(ui/skin/red.webp)}
+.mpad.lk,.btn[disabled],.btn.dis{--skin:url(ui/skin/grey.webp)}
+.card.sel,.hcard.sel,.wtab.on,.stg.new{--skin:url(ui/skin/blue.webp)}
+.card.sel,.hcard.sel,.wtab.on{filter:drop-shadow(0 0 2px var(--acc)) drop-shadow(0 0 2px var(--acc))}
+.wtab.on{color:#fff}
+.stg.new{animation:none;filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 3px var(--gold))}
+.btn:active,.ib:active,.sq:active,.mpad:active{box-shadow:none;filter:brightness(1.12)}
+.card:active,.stg:active,.mode:active{box-shadow:none}
+#camPad button{background:url(ui/skin/round.webp) center/contain no-repeat;border:0;box-shadow:none}
+.dpad button,.dpad button.d,.dpad button.l,.dpad button.r{width:36%;height:36%;background:url(ui/skin/key_up.webp) center/contain no-repeat;filter:none}
+.dpad button.r{background-image:url(ui/skin/key_right.webp)}
+.dpad button.d{background-image:url(ui/skin/key_down.webp)}
+.dpad button.l{background-image:url(ui/skin/key_left.webp)}
+.dpad button.on{transform:none;filter:none;background-image:url(ui/skin/key_up_on.webp)}
+.dpad button.r.on{background-image:url(ui/skin/key_right_on.webp)}
+.dpad button.d.on{background-image:url(ui/skin/key_down_on.webp)}
+.dpad button.l.on{background-image:url(ui/skin/key_left_on.webp)}
+.bombBtn,.bombBtn.on,.bombBtn:active{background:url(ui/skin/bomb.webp) center/contain no-repeat;border:0;box-shadow:none}
+.bombBtn img.ic{opacity:0}
+.bombBtn.on,.bombBtn:active{transform:translateY(4px) scale(.95)}
+.bombBtn.pulse{animation:bp3 .8s infinite}
+@keyframes bp3{50%{filter:drop-shadow(0 0 12px #fff) brightness(1.15)}}
+
+/* crisp small text: one tight shadow, no soft halo */
+b,label,p,.small,.mut,.chip,.stab,.wtab,.stg,.mode,.hcard,.lbrow,.toast,.day,#hint,.ltxt,.ltip,.btn,.ib,.mpad,.sq,.seg button{text-shadow:0 1px 1px rgba(0,0,0,.6)}
+.btn.gold,.btn.pri,.stab.on,.seg button.on{text-shadow:0 1px 0 rgba(255,255,255,.55)}
+h1,h2,h3,.iname,.sname,.res h1,.bar h1{text-shadow:0 1px 0 #6f80c8,0 2px 0 #34428c,0 3px 0 #18204a}
+#fxl .ft{text-shadow:0 2px 0 rgba(0,0,0,.8)}
+
+/* tidy HUD on narrow phones */
+#hud .chip{--bw:11px;padding:3px 8px;gap:4px;font-size:14px}
+#hud .chip img.ic{width:20px;height:20px}
+@media (max-width:430px){#hud .chip{padding:2px 5px;font-size:13px}#hud .chip img.ic{width:17px;height:17px}#hud .chips{gap:3px}.hbtns{gap:4px}.hbtns .ib{width:36px;height:36px;--bw:11px}}
+@media (max-width:340px){#hud .chip{font-size:12px;padding:1px 3px}#hud .chip img.ic{width:14px;height:14px}.hbtns .ib{width:32px;height:32px;--bw:9px}}
+/* stage card: Start stays visible on short landscape screens */
+@media (orientation:landscape) and (max-height:560px){#modal .thumbbig{width:28%!important}#modal .sheet [data-a="startStage"]{min-height:44px;font-size:20px}}

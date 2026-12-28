@@ -1,3 +1,10 @@
+4.3.0
+- Sharper everything: all pictures (heroes, bosses, stages, worlds, menu icons) rendered again in high resolution;
+  the game draws up to 3x screen resolution; soft text shadows removed.
+- Buttons, panels, D-pad arrows and the bomb button are pictures rendered from real bevelled 3D blocks (ui/skin).
+- Level editor tiles are rendered from the game's 3D models (ui/ed).
+  Upload the ui/ folder too.
+
 4.2.0
 - All icons are 3D pictures (Microsoft Fluent Emoji, MIT, see ui/ic/LICENSE.txt), including arrows, stars and the bomb button.
 - Titles and the logo are real extruded 3D lettering.
