@@ -102,10 +102,13 @@ export const UI = {
         for (const [k, key, bad] of [['R', 'remote'], ['P', 'pierce'], ['G', 'ghost'], ['M', 'magnet'], ['T', 'throwT'], ['Q', 'lineT'], ['X', 'slow', 1], ['V', 'rev', 1], ['U', 'shortf', 1]]) if (h[key] > 0) s += '<span class="chip s ' + (bad ? 'bad' : 't') + '">' + svg(ITEMS[k].icon) + Math.ceil(h[key]) + '</span>';
         if (hum.length === 1 && h.alive === false) s += '';
       }
-      const key = c + '|' + s; if (key !== UI.hudKey) { UI.hudKey = key; $('chips').innerHTML = c; $('status').innerHTML = s; }
+      const key = c + '|' + s; let moved = false;
+      if (key !== UI.hudKey) { UI.hudKey = key; $('chips').innerHTML = c; $('status').innerHTML = s; moved = true; }
       // boss bar
       const b = g.ps.find(q => q.boss && q.alive);
-      $('bossBar').hidden = !b; if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = Math.max(0, b.hp / b.hpMax * 100) + '%'; }
+      if ($('bossBar').hidden === !!b) { $('bossBar').hidden = !b; moved = true; } if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = Math.max(0, b.hp / b.hpMax * 100) + '%'; }
+      // the camera keeps the arena below the counters, so tell it when they change size
+      if (moved) { const hh = UI.hud.height(); if (hh !== UI.hudH) { UI.hudH = hh; UI.app.relayout(); } }
       // hint
       const hint = $('hint'); let txt = '', warn = false;
       if (g.result) txt = '';
@@ -116,7 +119,7 @@ export const UI = {
         clearTimeout(UI.hintT); if (!warn) UI.hintT = setTimeout(() => hint.classList.add('gone'), 4500); }
     },
     setSound(muted) { $('bSnd').innerHTML = svg(muted ? 'mute' : 'sound'); },
-    height() { const h = $('status'); return $('hud').hidden ? 0 : Math.ceil(h.getBoundingClientRect().bottom); } // the hint fades out, so it does not reserve room
+    height() { if ($('hud').hidden) return 0; const boss = innerHeight > innerWidth && !$('bossBar').hidden; return Math.ceil($(boss ? 'bossBar' : 'status').getBoundingClientRect().bottom); } // the hint fades out, so it does not reserve room
   },
 
   banner(text, opts = {}) {

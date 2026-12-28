@@ -490,3 +490,28 @@ h1,h2,h3,.iname,.sname,.res h1,.bar h1{text-shadow:0 1px 0 #6f80c8,0 2px 0 #3442
 @media (max-width:340px){#hud .chip{font-size:12px;padding:1px 3px}#hud .chip img.ic{width:14px;height:14px}.hbtns .ib{width:32px;height:32px;--bw:9px}}
 /* stage card: Start stays visible on short landscape screens */
 @media (orientation:landscape) and (max-height:560px){#modal .thumbbig{width:28%!important}#modal .sheet [data-a="startStage"]{min-height:44px;font-size:20px}}
+
+/* ---- 4.4: boss health sits in the free middle of the top row and never covers the arena ---- */
+/* sideways: all counters share one top row, boss health waits at the bottom middle */
+@media (orientation:landscape){
+  #hud:not([hidden]){display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:6px}
+  #hud .hrow{display:contents}
+  #hud .chips{flex-wrap:nowrap}
+  #hud .hrow2{margin:0;flex-wrap:nowrap}
+  #hud .hbtns{margin-left:auto;order:2}
+  #hud #hint{order:3;flex-basis:100%}
+  #hud #bossBar{position:fixed;left:40%;transform:translateX(-50%);bottom:calc(var(--sab) + 6px);margin:0;width:min(28vw,260px)}
+}
+@media (orientation:portrait){#hud #bossBar{margin-top:4px;width:min(62%,300px)}}
+#bossBar .bn{font-size:12px;line-height:1.2}#bossBar .bb{height:10px}
+
+/* 4.4 co-op on one phone: player 1 owns the left side, player 2 the right side, so their buttons never cross */
+body.coop{--cp:min(calc(132px*var(--cs)),42vw);--cb:min(calc(72px*var(--cs)*var(--bs,1)),24vw)}
+body.coop #touch .dpad,body.coop #touch2 .dpad{width:var(--cp);height:var(--cp);top:auto;bottom:calc(var(--sab) + 12px)}
+body.coop #touch .dpad{left:calc(var(--sal) + 10px);right:auto}
+body.coop #touch2 .dpad{right:calc(var(--sar) + 10px);left:auto}
+body.coop #touch .bombBtn,body.coop #touch2 .bombBtn{width:var(--cb);height:var(--cb);top:auto;bottom:calc(var(--sab) + 20px + var(--cp))}
+body.coop #touch .bombBtn{left:calc(var(--sal) + 10px + (var(--cp) - var(--cb))/2);right:auto}
+body.coop #touch2 .bombBtn{right:calc(var(--sar) + 10px + (var(--cp) - var(--cb))/2);left:auto}
+body.coop .joy{left:0;right:auto;width:50%}
+.touch2{opacity:1}#touch2 .dpad,#touch2 .bombBtn{opacity:var(--ba,1)}

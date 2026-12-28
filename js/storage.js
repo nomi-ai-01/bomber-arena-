@@ -124,13 +124,21 @@ export const LB_MAX = 60000, LB_GAP = 20000, LB_DAY = 12;
 export const cleanName = n => String(n || '').replace(/[^\w .\-]/g, '').trim().slice(0, 12);
 const qGet = () => { try { return JSON.parse(localStorage.getItem('bomber-queue3') || '[]'); } catch (e) { return []; } };
 const qSet = a => { try { localStorage.setItem('bomber-queue3', JSON.stringify(a.slice(-10))); } catch (e) { /* ignore */ } };
-export async function flushQueue() {
-  if (!navigator.onLine) return;
-  const q = qGet(); if (!q.length) return;
-  const rest = [];
-  for (const e of q) { try { const r = await fetch(LB_URL + '/scores.json', { method: 'POST', body: JSON.stringify(e) }); if (!r.ok) rest.push(e); } catch (x) { rest.push(e); } }
-  qSet(rest);
+let flushing = null; // one sender at a time, so a score is never posted twice
+export function flushQueue() {
+  if (flushing) return flushing;
+  return (flushing = (async () => {
+    if (!navigator.onLine) return;
+    const q = qGet(); if (!q.length) return;
+    const rest = [];
+    for (const e of q) { try { const r = await fetch(LB_URL + '/scores.json', { method: 'POST', body: JSON.stringify(e) }); if (!r.ok) rest.push(e); } catch (x) { rest.push(e); } }
+    const sent = new Set(q.map(e => e.t));
+    qSet(rest.concat(qGet().filter(e => !sent.has(e.t)))); // keep scores added while sending
+  })().finally(() => { flushing = null; }));
 }
+/* scores saved while offline are sent when the game starts again or the internet returns */
+addEventListener('online', () => flushQueue());
+setTimeout(flushQueue, 4000);
 /* returns 'ok' | 'skipped' | 'needName' */
 export async function submitScore(score) {
   if (score <= 0 || score > LB_MAX) return 'skipped';

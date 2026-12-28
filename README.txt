@@ -1,3 +1,12 @@
+4.4.0
+- Closer camera on phones (both ways up) so heroes and enemies are easy to see. Two local players keep the full arena.
+- Two players on one phone: player 1 buttons on the left, player 2 on the right (they used to cross).
+- Sideways: all counters in one row, boss health at the bottom; the arena no longer slides under the counters.
+- Roman Urdu now covers heroes, worlds, enemy tips, missions and awards.
+- Raised 3D team rings, real shield models, solid 3D weather pieces.
+- Slow phones lower their own quality; three music tracks levelled.
+- Leaderboard: scores saved offline are sent when the game starts or the internet returns.
+
 4.3.0
 - Sharper everything: all pictures (heroes, bosses, stages, worlds, menu icons) rendered again in high resolution;
   the game draws up to 3x screen resolution; soft text shadows removed.

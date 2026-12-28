@@ -6,7 +6,7 @@ import { UI, dailyInfo } from './ui.js';
 import * as audio from './audio.js';
 import { storyFor, playStory } from './story.js';
 import { watch as watchText3d } from './text3d.js';
-import { setLang, t, getLang } from './i18n.js';
+import { setLang, t, getLang, watchText } from './i18n.js';
 import * as store from './storage.js';
 import { icons_ok } from './selftest.js';
 import { svg } from './icons.js';
@@ -112,10 +112,10 @@ async function startRun(run) {
 }
 function layout() {
   if (!main.R) return;
-  let top = main.state === 'play' || main.state === 'pause' ? UI.hud.height() + 4 : 0;
+  let top = ['play', 'pause', 'intro', 'revive'].includes(main.state) ? UI.hud.height() + 4 : 0;
   if (top && innerWidth > innerHeight * 1.15) top = Math.min(top, 52); // wide screens: the lower HUD chips sit beside the arena, not over it
   const portrait = innerHeight > innerWidth;
-  const bottom = document.body.classList.contains('has-touch') && portrait && main.state !== 'menu' ? Math.round(196 * S().cfg.ctrlSize) : 0;
+  const bottom = document.body.classList.contains('has-touch') && portrait && main.state !== 'menu' ? Math.round((document.body.classList.contains('coop') ? 216 : 196) * S().cfg.ctrlSize) : 0;
   main.R.setInsets(top, bottom);
 }
 addEventListener('resize', () => { layout(); if (main.state === 'menu') refreshShowcase(); });
@@ -147,7 +147,7 @@ function startIntro(boss) {
 function endIntro() {
   if (main.state !== 'intro') return;
   main.state = 'play'; main.last = performance.now(); input.clear();
-  clearIntro();
+  clearIntro(); layout();
 }
 function clearIntro() { document.body.classList.remove('intro'); $('intro').hidden = true; $('touch').style.visibility = $('touch2').style.visibility = ''; if (main.R) main.R.introP = null; }
 
@@ -395,6 +395,7 @@ const app = {
   toMap() { leave('map'); },
   next() { const run = main.run, i = run.cfg.stage + 1; if (i >= NS || i >= S().unlocked) { leave('map'); return; } withStory(i, run.mode, () => { run.cfg = { ...run.cfg, stage: i, world: STAGES[i].world }; run.stage = i; run.submitted = false; startRun(run); }); },
   playStage(i, mode) { withStory(i, mode || 'campaign', () => app.startStage(i, mode)); },
+  relayout() { layout(); },
   cfgChanged(k) { applyCfg(); if (k === 'lang' || k === 'all') { UI.refresh(); } if (k === 'quality') layout(); },
   showHero(h, tintId) {
     const land = innerWidth > innerHeight * 1.15; let sy = 0;
@@ -504,7 +505,7 @@ async function boot() {
   document.body.classList.toggle('has-touch', matchMedia('(pointer: coarse)').matches || location.search.includes('touch'));
   main.R = await makeRenderer();
   input.enabled = false; initInput(); initTouch();
-  UI.init(app); applyCfg(); watchText3d(document.body);
+  UI.init(app); applyCfg(); watchText(document.body); watchText3d(document.body);
   addEventListener('popstate', onBack);
   addEventListener('pointerup', guardBack);
   $('intro').addEventListener('pointerdown', () => { if (performance.now() - main.introFrom > 500) endIntro(); });

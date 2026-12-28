@@ -46,6 +46,19 @@ function vertexColoredBox() {
 
 /* downloaded models used for the game pieces */
 const FLOOR_TILE = { grass: 'd__floor_tile_small', desert: 'h__floor_dirt', ice: 'd__floor_tile_small', city: 'd__floor_tile_large', lava: 'd__floor_tile_small_broken_A', ocean: 'd__floor_wood_small', space: 'd__floor_tile_large', haunt: 'h__floor_dirt' };
+/* weather pieces: each a small solid 3D shape with its own silhouette */
+function ambientShapes() {
+  const flat = (g, x, y, z) => { g.scale(x, y, z); return g; };
+  return {
+    pollen: flat(new THREE.OctahedronGeometry(0.07, 0), 1, 0.25, 0.6), // petal
+    dust: new THREE.DodecahedronGeometry(0.045, 0),
+    snow: flat(new THREE.IcosahedronGeometry(0.07, 0), 1, 0.45, 1),
+    embers: new THREE.TetrahedronGeometry(0.075, 0),
+    bubbles: new THREE.SphereGeometry(0.065, 8, 6),
+    stars: new THREE.OctahedronGeometry(0.06, 0),
+    fireflies: new THREE.SphereGeometry(0.045, 8, 6)
+  };
+}
 const ITEM_MODEL = { B: 'a__smokebomb', F: 'd__torch_lit', S: 'd__bottle_A_green', H: 'a__shield_badge_color', K: 'n__meteor', R: 'd__key', P: 'a__arrow_bundle', N: 'n__grenade', Z: 'n__crystal', G: 'h__skull', M: 'd__keyring', L: 'n__apple', X: 'a__mug_full', V: 'a__spellbook_closed', T: 'a__crossbow_1handed', Q: 'n__grenade', D: 'p__Dummy_Base', U: 'h__candle' };
 const BOOST = { lava: 1.9, space: 1.6, haunt: 1.6 };
 const ITEM_PAINT = { Z: '#9fe8ff', K: '#ffa31a' };
@@ -94,6 +107,7 @@ export class Renderer3D {
     this.plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.circle = new THREE.CircleGeometry(0.46, 20).rotateX(-Math.PI / 2);
     this.ringG = new THREE.RingGeometry(0.4, 0.5, 28).rotateX(-Math.PI / 2);
+    this.band = new THREE.TorusGeometry(0.45, 0.06, 12, 40).rotateX(Math.PI / 2); this.bandMats = new Map(); // raised, lit team ring
     this.ringThin = new THREE.RingGeometry(0.92, 1, 40).rotateX(-Math.PI / 2);
     this.glowTex = toTex(glowCanvas());
     this.glowMat = new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffa030, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -127,10 +141,10 @@ export class Renderer3D {
     this.aoMesh = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.aoTex, transparent: true, depthWrite: false })); this.aoMesh.position.y = 0.012; this.gameG.add(this.aoMesh);
     // ambient dust
     this.ambN = 140; this.ambPos = new Float32Array(this.ambN * 3); this.ambVel = new Float32Array(this.ambN * 3);
-    this.ambGeo = new THREE.BufferGeometry(); this.ambGeo.setAttribute('position', new THREE.BufferAttribute(this.ambPos, 3));
     loadScenery().then(ok => { if (ok) this.refreshScenery(); });
-    this.ambMat = new THREE.PointsMaterial({ map: this.glowTex, size: 0.12, color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.amb = new THREE.Points(this.ambGeo, this.ambMat); this.amb.frustumCulled = false; this.worldG.add(this.amb);
+    this.ambMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    this.ambShapes = ambientShapes(); this.ambDummy = new THREE.Object3D();
+    this.amb = new THREE.InstancedMesh(this.ambShapes.pollen, this.ambMat, this.ambN); this.amb.frustumCulled = false; this.amb.count = 0; this.worldG.add(this.amb);
     this.starPts = null;
   }
   makeOverlay() {
@@ -143,7 +157,7 @@ export class Renderer3D {
     this.q = s === 'low' ? 0 : s === 'medium' ? 1 : s === 'high' ? 2 : (mobile ? (weak ? 0 : 1) : 2);
     this.pixMax = this.pixRatio = Math.min(window.devicePixelRatio || 1, [1.5, 2, 3][this.q] || 2); // sharp on 3x phone screens
     if (this.qSetting === 'auto' && this.pixRatio > 2.5) this.pixMax = this.pixRatio = 2.5;
-    this.ups = 0;
+    this.ups = 0; this.lean = false;
     this.ren.setPixelRatio(this.pixRatio);
     const sh = this.q === 2 && this.opt.shadows;
     if (this.ren.shadowMap.enabled !== sh) { this.ren.shadowMap.enabled = sh; this.sc.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); }
@@ -223,6 +237,7 @@ export class Renderer3D {
   }
   preload(names) { return Promise.all([...new Set(names)].map(n => this.loadModel(n))); }
 
+  bandMat(c) { if (!this.bandMats.has(c)) this.bandMats.set(c, new THREE.MeshPhongMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(0.3), specular: 0xffffff, shininess: 60 })); return this.bandMats.get(c); }
   ringColorMat(c) { if (!this.ringMats.has(c)) this.ringMats.set(c, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false })); return this.ringMats.get(c); }
   phMat(c) { if (!this.phMats.has(c)) this.phMats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); return this.phMats.get(c); }
   spriteMat(key, make) { if (!this.iconTex.has(key)) this.iconTex.set(key, new THREE.SpriteMaterial({ map: toTex(make()), transparent: true, depthTest: false, toneMapped: false })); return this.iconTex.get(key); }
@@ -234,7 +249,7 @@ export class Renderer3D {
     const ph = new THREE.Mesh(this.phG, this.phMat(spec.color || '#fff')); ph.position.y = 0.42; grp.add(ph); e.ph = ph;
     if (!opts.noBlob) {
       const blob = new THREE.Mesh(this.blobG, this.blobMat); blob.position.y = 0.02; blob.scale.setScalar(e.scale > 1 ? 1.6 : 1); grp.add(blob);
-      const ring = new THREE.Mesh(this.ringG, this.ringColorMat(spec.ring || spec.color || '#fff')); ring.position.y = 0.03; ring.scale.setScalar(e.scale > 1 ? 1.7 : 1); grp.add(ring); e.ring = ring;
+      const ring = new THREE.Mesh(this.band, this.bandMat(spec.ring || spec.color || '#fff')); ring.position.y = 0.06; ring.scale.setScalar(e.scale > 1 ? 1.7 : 1); grp.add(ring); e.ring = ring;
     }
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
@@ -404,14 +419,25 @@ export class Renderer3D {
   setupAmbient(w, W, H) {
     const type = w.amb, cx = (W - 1) / 2, cz = (H - 1) / 2, R = mulberry(11);
     this.ambType = type; this.ambBox = { cx, cz, hx: W / 2 + 4, hz: H / 2 + 4 };
-    const n = !this.opt.weather || this.q === 0 ? 0 : this.q === 1 ? 70 : this.ambN; this.ambActive = n; this.ambGeo.setDrawRange(0, n);
-    const col = { pollen: '#fff6b0', dust: '#f0d8a0', snow: '#ffffff', embers: '#ff9a3a', bubbles: '#9fefff', stars: '#ffffff', fireflies: '#c6ff5a' }[type];
-    this.ambMat.color.set(col); this.ambMat.size = type === 'snow' ? 0.2 : 0.11;
+    const n = !this.opt.weather || this.lean || this.q === 0 ? 0 : this.q === 1 ? 70 : this.ambN; this.ambActive = n; this.amb.count = n;
+    const col = { pollen: '#fff6b0', dust: '#d8b878', snow: '#ffffff', embers: '#ff9a3a', bubbles: '#9fefff', stars: '#ffffff', fireflies: '#c6ff5a' }[type];
+    const lit = { pollen: 0.35, dust: 0.15, snow: 0.45, embers: 0.9, bubbles: 0.35, stars: 0.9, fireflies: 0.9 }[type];
+    this.amb.geometry = this.ambShapes[type]; this.ambMat.color.set(col); this.ambMat.emissive.set(col).multiplyScalar(lit);
     for (let i = 0; i < this.ambN; i++) {
       this.ambPos[i * 3] = cx + (R() - 0.5) * this.ambBox.hx * 2; this.ambPos[i * 3 + 1] = R() * 7; this.ambPos[i * 3 + 2] = cz + (R() - 0.5) * this.ambBox.hz * 2;
       const v = { pollen: [0.15, 0.05, 0.1], dust: [0.9, 0.0, 0.2], snow: [0.1, -0.7, 0.1], embers: [0.15, 0.7, 0.1], bubbles: [0.05, 0.5, 0.05], stars: [0, 0, 0], fireflies: [0.2, 0.1, 0.2] }[type];
       this.ambVel[i * 3] = v[0] * (0.5 + R()); this.ambVel[i * 3 + 1] = v[1] * (0.5 + R()); this.ambVel[i * 3 + 2] = v[2] * (0.5 + R());
     }
+    this.placeAmbient();
+  }
+  placeAmbient() {
+    const d = this.ambDummy, p = this.ambPos, t = this.an, twinkle = this.ambType === 'fireflies' || this.ambType === 'stars';
+    for (let i = 0; i < this.ambActive; i++) {
+      d.position.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); d.rotation.set(t * 0.7 + i, t * 0.9 + i * 2, i);
+      d.scale.setScalar(twinkle ? 0.7 + 0.45 * Math.sin(t * 2.4 + i) : 0.7 + (i % 5) * 0.15);
+      d.updateMatrix(); this.amb.setMatrixAt(i, d.matrix);
+    }
+    this.amb.instanceMatrix.needsUpdate = true;
   }
   updateAmbient(dt) {
     if (!this.ambActive || this.rm) return;
@@ -422,8 +448,7 @@ export class Renderer3D {
       if (y > 7) y = 0.1; if (y < 0) y = 7; if (x > b.cx + b.hx) x -= b.hx * 2; if (x < b.cx - b.hx) x += b.hx * 2; if (z > b.cz + b.hz) z -= b.hz * 2; if (z < b.cz - b.hz) z += b.hz * 2;
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
     }
-    this.ambGeo.attributes.position.needsUpdate = true;
-    if (this.ambType === 'fireflies' || this.ambType === 'stars') this.ambMat.opacity = 0.55 + 0.35 * Math.sin(t * 2.4);
+    this.placeAmbient();
   }
 
   /* ---------- game scene ---------- */
@@ -468,6 +493,13 @@ export class Renderer3D {
     const t = new THREE.Group(), s = new THREE.Sprite(this.glowMat);
     t.add(new THREE.Mesh(this.bombG, this.bombM), new THREE.Mesh(this.fuseG, this.fuseM), new THREE.Mesh(this.sparkG, this.sparkM), this.mkFlame(), new THREE.Mesh(this.shG, this.shM), new THREE.Mesh(this.plane, this.dangerM), s, this.mkItem('B'));
     this.gameG.add(t); this.ren.compile(this.sc, this.cam); this.gameG.remove(t);
+  }
+  mkShield(size) { // three real shield models circle whoever is protected
+    const g = new THREE.Group(), pc = piece('a__shield_badge_color', 0.5 * size);
+    if (!pc) { g.add(new THREE.Mesh(size > 1 ? this.shGB : this.shG, this.shM)); return g; }
+    const mat = this.shieldMat || (this.shieldMat = new THREE.MeshLambertMaterial({ map: pc.map, emissive: 0x6a55cc }));
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3, m = new THREE.Mesh(pc.geo, mat); m.position.set(Math.sin(a) * 0.62 * size, 0, Math.cos(a) * 0.62 * size); m.rotation.y = a; g.add(m); }
+    return g;
   }
   preloadGame(g) { this.preload(g.ps.map(p => p.model)); }
   lavaMat(s) {
@@ -591,11 +623,14 @@ export class Renderer3D {
     this.cam.aspect = w / h;
     const W = this.mode === 'game' && this.g ? this.g.W : 9, H = this.mode === 'game' && this.g ? this.g.H : 7; // (showcase uses a fixed camera)
     const tall = h > w * 1.15;
-    this.follow = this.mode === 'game' && this.camMode === 'auto' && tall;
+    // phones get a closer camera that scrolls with the hero; two local players must both stay in view
+    const small = Math.min(w, h) <= 560, solo = !this.g || this.g.ps.filter(p => p.human >= 0).length < 2;
+    this.follow = this.mode === 'game' && this.camMode === 'auto' && solo && (tall || small);
     const el = Math.max(0.75, Math.min(1.5, (this.camMode === 'top' ? 1.46 : this.follow ? 1.13 : 1.0) + this.opt.tilt));
     this.fitD = this.fitDist(el, W, H, w / h); this.fitEl = el;
-    if (this.follow) { // phone held upright: zoom in to about 9 tiles across and scroll with the player
-      const d = 9.2 / (2 * Math.tan(this.cam.fov * Math.PI / 360) * (w / h));
+    if (this.follow) { // upright: about 8 tiles across; sideways: about 8 rows high
+      const k = 2 * Math.tan(this.cam.fov * Math.PI / 360), free = Math.max(0.6, (h - this.insets.top - this.insets.bottom) / h);
+      const d = tall ? 8.2 / (k * (w / h)) : 8 * Math.sin(el) / (k * free);
       this.follow = d < this.fitD * 0.92; if (this.follow) this.fitD = d;
     }
     const dy = (this.insets.top - this.insets.bottom) / 2;
@@ -727,15 +762,21 @@ export class Renderer3D {
 
   /* ---------- per-frame ---------- */
   adapt(raw, now) {
-    if (raw > 0.25 || this.mode !== 'game') return;
+    if (raw > 1 || this.mode !== 'game') return; // over a second: the app was in the background
     this.slowAcc += raw; this.slowN++;
-    if (this.slowN < 60) return;
+    if (this.slowN < 60 && !(this.slowAcc > 3 && this.slowN >= 8)) return; // very slow phones are judged after 3 seconds
     const avg = this.slowAcc / this.slowN; this.slowAcc = 0; this.slowN = 0;
     // resolution steps down only when clearly slow, and may come back twice; no camera reset, so nothing jumps
     let next = this.pixRatio;
     if (avg > 0.026 && this.pixRatio > this.adaptMin) next = Math.max(this.adaptMin, this.pixRatio - 0.2);
     else if (avg < 0.0175 && this.pixRatio < this.pixMax && this.ups < 2 && now - this.lastAdapt > 8000) { next = Math.min(this.pixMax, this.pixRatio + 0.2); this.ups++; }
+    // still slow at the lowest resolution: on "auto" also drop shadows and weather for this session
+    else if (avg > 0.034 && this.qSetting === 'auto' && !this.lean && now - this.lastAdapt > 4000) this.goLean();
     if (next !== this.pixRatio && now - this.lastAdapt > 4000) { this.pixRatio = next; this.ren.setPixelRatio(next); this.lastAdapt = now; }
+  }
+  goLean() {
+    this.lean = true; this.ambActive = 0; this.amb.count = 0; if (this.fx) this.fx.density = 0.5;
+    if (this.ren.shadowMap.enabled) { this.ren.shadowMap.enabled = false; this.sun.castShadow = false; this.sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }
   }
   frame(dt, raw) {
     if (this.lost) return;
@@ -836,7 +877,7 @@ export class Renderer3D {
       if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1 + 0.06 * Math.sin(an * 5)); }
       if (e.icon) e.icon.visible = p.alive;
       if (e.tag) e.tag.visible = p.alive;
-      if (p.sh > 0 && !e.sh) { e.sh = new THREE.Mesh(e.scale > 1 ? this.shGB : this.shG, this.shM); e.sh.position.y = 0.5 * e.scale; e.grp.add(e.sh); }
+      if (p.sh > 0 && !e.sh) { e.sh = this.mkShield(e.scale > 1 ? 1.6 : 1); e.sh.position.y = 0.55 * e.scale; e.grp.add(e.sh); }
       if (e.sh) { e.sh.visible = p.sh > 0 && p.alive; e.sh.rotation.y = an * 1.8; }
       // status tint: frozen / flash
       const frozen = p.frozen > 0; e.flash = Math.max(0, e.flash - dt);
