@@ -11,6 +11,7 @@ import * as store from './storage.js';
 import { icons_ok } from './selftest.js';
 import { svg } from './icons.js';
 import { openShared } from './extras.js';
+import { online, init as initOnline } from './online.js';
 import { addXp, eventInfo, eventState, EVENT_REWARD, EVENT_XP } from './season.js';
 import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES } from './config.js';
 
@@ -81,8 +82,8 @@ async function startRun(run) {
   if (main.state === 'loading') return; // a double tap must not start two games
   main.run = run; main.state = 'loading'; UI.hideScreens(); UI.closeModal();
   loaderOn(t('loading'), 0.15);
-  const cfg = { ...run.cfg, diff: S().cfg.diff, heroes: [slotSpec(0), slotSpec(1)] };
-  if (run.mode === 'battle') cfg.rivals = HEROES.filter(h => h.id !== S().hero).sort(() => Math.random() - 0.5).slice(0, 3);
+  const cfg = run.online ? { ...run.cfg } : { ...run.cfg, diff: S().cfg.diff, heroes: [slotSpec(0), slotSpec(1)] };
+  if (run.mode === 'battle' && !run.online) cfg.rivals = HEROES.filter(h => h.id !== S().hero).sort(() => Math.random() - 0.5).slice(0, 3);
   if (run.mode === 'daily') { const d = dailyInfo(); cfg.stage = d.stage; cfg.daily = { world: d.world, mod: d.mod.id, salt: d.salt }; cfg.salt = d.day; run.cfg.stage = d.stage; }
   if (run.mode === 'campaign' && run.stage === 0 && !S().tutorialDone) cfg.tutorial = true;
   if (run.mode === 'event') { const E = eventInfo(), s = eventState(); if (s.done) s.step = 0; run.step = s.done ? 0 : s.step; cfg.stage = run.cfg.stage = E.stages[run.step]; cfg.daily = { world: E.world, mod: E.mod.id, salt: E.week % 97 }; cfg.salt = E.week * 3 + run.step; }
@@ -90,24 +91,27 @@ async function startRun(run) {
   const g = new Game(cfg);
   // "get ready" time: enemies wait and heroes blink, so nobody is killed before they can react
   for (const p of g.ps) { if (p.ai) p.think = 2.2; else p.inv = 2.6; }
-  g.held = input.held; // the engine reads the live input stacks
-  input.onPress = (i, d) => { if (main.state === 'play') g.pressDir(i, d); };
+  if (!run.online) g.held = input.held; // the engine reads the live input stacks (online.js wires its own)
+  input.onPress = (i, d) => { if (main.state !== 'play') return; if (!run.online) g.pressDir(i, d); else if (run.online.host) { if (!i) g.pressDir(0, d); } else online.press(d); };
+  main.netWait = !!run.online;
   main.g = g; main.tut = g.tutorial ? 1 : 0; main.paused = false;
   const names = g.ps.map(p => p.model);
   loaderOn(t('loading'), 0.35);
   let done = 0; const tasks = [...new Set(names)].map(n => main.R.loadModel(n).then(() => { done++; $('lfill').style.width = Math.round(35 + 55 * done / names.length) + '%'; }));
   await Promise.race([Promise.all(tasks), new Promise(r => setTimeout(r, 9000))]);
-  main.fx.clear(); input.coop = g.mode === 'coop'; input.clear(); input.enabled = true;
+  if (main.run !== run || main.state !== 'loading') { loaderOff(); return; } // left while it was loading
+  main.fx.clear(); input.coop = g.mode === 'coop' && !run.online; input.clear(); input.enabled = true;
   main.R.startGame(g, main.fx); keepAwake(true); main.R.resetView(); main.R.zoomBy(S().cfg.zoom || 1); main.R.setCamMode(S().cfg.cam);
   UI.hud.show(true); UI.hud.setup(g, run); UI.hud.update(g, run, true); layout(); // fill the HUD first, then measure it
-  document.body.classList.toggle('coop', g.mode === 'coop');
-  $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop';
+  document.body.classList.toggle('coop', g.mode === 'coop' && !run.online);
+  $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop' || !!run.online;
   audio.resumeMusic(); audio.music(trackFor(g));
   main.state = 'play'; main.last = performance.now(); loaderOff();
   layout(); guardBack();
   const boss = g.ps.find(p => p.type === 'boss');
   if (boss) startIntro(boss);
-  if (run.mode !== 'custom') { S().stats.plays++; store.addProgress('plays'); store.persist(); }
+  if (run.online) UI.banner(t('loading'));
+  if (run.mode !== 'custom' && !run.online) { S().stats.plays++; store.addProgress('plays'); store.persist(); }
   if (main.tut) tutorialStep(true);
 }
 function layout() {
@@ -220,16 +224,22 @@ function frame(now) {
   pollGamepad();
   const g = main.g;
   if (main.state === 'intro' && now >= main.introEnd) endIntro();
-  if (main.state === 'play' && g && !main.paused) {
-    for (let i = 0; i < 2; i++) { if (input.bomb[i]) { g.bombReq[i] += input.bomb[i]; input.bomb[i] = 0; } }
-    g.update(dt);
-    if (g.livesGain) { main.run.lives += g.livesGain; g.livesGain = 0; }
+  const onl = main.run && main.run.online;
+  if (main.state === 'play' && g && !main.paused && !main.netWait) {
+    if (onl && !onl.host) online.guestFrame(g, dt);
+    else {
+      for (let i = 0; i < (onl ? 1 : 2); i++) { if (input.bomb[i]) { g.bombReq[i] += input.bomb[i]; input.bomb[i] = 0; } }
+      // a match between phones must not slow down for everyone when the host's screen stutters
+      g.update(dt);
+      if (onl) { for (let left = Math.min(0.25, raw) - dt; left > 0.001; left -= 0.05) g.update(Math.min(left, 0.05)); online.hostFrame(g, raw); }
+    }
+    if (g.livesGain) { if (main.run) main.run.lives += g.livesGain; g.livesGain = 0; }
     handleEvents(g);
     main.fx.update(dt);
     UI.hud.update(g, main.run);
     if (main.tut) tutorialStep();
     if (g.done) onFinished(g);
-  } else if (g && main.state === 'result') { main.fx.update(dt); g.events.length = 0; }
+  } else if (g && main.state === 'result') { main.fx.update(dt); if (onl && onl.host) online.hostFrame(g, raw); g.events.length = 0; }
   else if (main.state !== 'pause') main.fx.update(dt);
   // save battery: menus draw at half rate, a paused game is not redrawn at all
   if (main.state === 'pause' && main.R.cw) return;
@@ -301,6 +311,7 @@ function declineRevive() { if (main.state !== 'revive') return; UI.closeModal();
 
 function onFinished(g) {
   const run = main.run, def = g.def, win = g.result === 'win';
+  if (run.online) { main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; UI.banner(''); main.R.focusHero = true; audio.music(null); audio.play(g.winner === g.local || (g.mode !== 'battle' && win) ? 'win' : 'lose'); setTimeout(() => { if (main.run === run) online.finish(g); }, 600); return; }
   if (canRevive(g)) { offerRevive(g); return; }
   main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; $('touch2').hidden = true; UI.banner('');
   main.R.focusHero = true;
@@ -396,6 +407,16 @@ const app = {
   next() { const run = main.run, i = run.cfg.stage + 1; if (i >= NS || i >= S().unlocked) { leave('map'); return; } withStory(i, run.mode, () => { run.cfg = { ...run.cfg, stage: i, world: STAGES[i].world }; run.stage = i; run.submitted = false; startRun(run); }); },
   playStage(i, mode) { withStory(i, mode || 'campaign', () => app.startStage(i, mode)); },
   relayout() { layout(); },
+  /* online: build the arena, then wait until everyone is ready */
+  async netStart(cfg, info) {
+    if (main.g) stopGame();
+    main.state = 'menu';
+    const run = newRun(cfg); run.online = info; run.livesOn = false;
+    await startRun(run);
+    return main.run === run ? main.g : null;
+  },
+  netGo() { if (!main.netWait) return; main.netWait = false; main.last = performance.now(); UI.banner(''); if (main.g) for (const p of main.g.ps) if (p.ai) p.think = 1.2; },
+  netQuit() { stopGame(); UI.closeModal(); loaderOff(); UI.clear(); audio.resumeMusic(); audio.music('menu'); main.run = null; main.netWait = false; main.state = 'menu'; },
   cfgChanged(k) { applyCfg(); if (k === 'lang' || k === 'all') { UI.refresh(); } if (k === 'quality') layout(); },
   showHero(h, tintId) {
     const land = innerWidth > innerHeight * 1.15; let sy = 0;
@@ -439,6 +460,7 @@ const app = {
 
 function pause() {
   if (main.state !== 'play' || main.paused) return;
+  if (main.run && main.run.online) { online.askLeave(); return; }
   main.paused = true; main.state = 'pause'; input.clear(); input.enabled = false; audio.pauseMusic(); UI.pauseScreen();
 }
 function resume() {
@@ -489,7 +511,9 @@ function onBack() {
   let handled = true;
   if (main.storyEnd) main.storyEnd();
   else if (main.state === 'revive') declineRevive(); // must run before the popup check, or the game stays stuck without it
+  else if (main.state === 'result' && main.run && main.run.online) actionsNetBack(); // closing this popup would strand the player
   else if (!$('modal').hidden) UI.closeModal();
+  else if (main.state === 'menu' && UI.curName === 'lobby') { const b = document.querySelector('.screen:not(.out) [data-a="netBack"]'); if (b) b.click(); }
   else if (main.state === 'play') pause();
   else if (main.state === 'pause') { if (UI.curName === 'pause') resume(); else UI.back(); }
   else if (main.state === 'result') leave(main.run && main.run.mode === 'custom' ? 'editor' : 'home');
@@ -498,6 +522,7 @@ function onBack() {
   else if (main.state !== 'loading') handled = false;
   if (handled) guardBack(); else history.back();
 }
+const actionsNetBack = () => { const b = document.querySelector('#modal [data-a="netLobby"]'); if (b) b.click(); };
 function refreshShowcase() { if (main.R && main.state === 'menu') { if (UI.curName === 'home') showcase(null, null, { shift: shiftFor(), shiftY: innerHeight > innerWidth ? 0.07 : innerHeight <= 560 ? -0.14 : 0 }); else if (UI.curName === 'heroes' || UI.curName === 'shop') UI.refresh(); else if (UI.curName === 'map') app.showMap(S().lastWorld); else showcase(null, null, { shift: 0, hide: true }); } }
 
 async function boot() {
@@ -506,6 +531,7 @@ async function boot() {
   main.R = await makeRenderer();
   input.enabled = false; initInput(); initTouch();
   UI.init(app); applyCfg(); watchText(document.body); watchText3d(document.body);
+  initOnline(app);
   addEventListener('popstate', onBack);
   addEventListener('pointerup', guardBack);
   $('intro').addEventListener('pointerdown', () => { if (performance.now() - main.introFrom > 500) endIntro(); });

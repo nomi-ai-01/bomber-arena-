@@ -81,7 +81,7 @@ export const UI = {
     },
     update(g, run, force) {
       const now = performance.now(); if (!force && now - UI.hudSlow < 90) return; UI.hudSlow = now;
-      const hum = g.ps.filter(p => p.human >= 0), p = hum[0];
+      const hum = g.ps.filter(p => p.human >= 0 && (!g.online || p.human === g.local)), p = hum[0];
       const en = g.enemies().filter(e => e.type !== 'rival' || true).length;
       let c = '';
       if (run.livesOn) c += '<span class="chip">' + svg('heart') + (run.lives) + '</span>';
@@ -173,7 +173,7 @@ R.home = () => {
   <div class="spacer grow" id="spinzone"></div>
   <div class="homebtns">
     <div class="herotag">${esc(h.name)} <span class="rar-${h.rar} small">${RARITY[h.rar].name}</span></div>
-    <button class="btn pri big" data-a="play">${svg('play')} ${t('play')}</button>
+    <div class="playrow"><button class="btn pri big" data-a="play">${svg('play')} ${t('play')}</button><button class="btn gold big" data-a="netOpen">${svg('globe')} ${t('online')}</button></div>
     <div class="grid6 g4">
       <button class="sq" data-a="modes">${pic('modes')}${t('modes')}</button>
       <button class="sq" data-a="heroes"><img class="ic3" src="thumbs/knight.webp" alt="">${t('heroes')}</button>
@@ -189,7 +189,7 @@ R.home = () => {
 R.home.cls = 'home';
 
 R.modes = () => {
-  const M = [['campaign', 'map', 'season'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'event'], ['battle', 'battle', 'awards'], ['coop', 'coop', 'modes'], ['timeattack', 'timeattack', 'ranks'], ['event', 'event', 'shop'], ['editor', 'editor', 'world_grass']];
+  const M = [['campaign', 'map', 'season'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'event'], ['battle', 'battle', 'awards'], ['coop', 'coop', 'modes'], ['online', 'online', 'ic/globe'], ['timeattack', 'timeattack', 'ranks'], ['event', 'event', 'shop'], ['editor', 'editor', 'world_grass']];
   return topbar(t('modes')) + '<div class="scroll">' + M.map(([k, a, ic]) => `<button class="card glass mode" data-a="mode_${a}"><span class="mi">${pic(ic)}</span><span class="grow"><h3>${t(k)}</h3><span class="mut small">${t(k === 'dailyChallenge' ? 'dailyD' : k + 'D')}</span></span>${svg('play')}</button>`).join('') + '</div>';
 };
 R.worlds = (p) => {

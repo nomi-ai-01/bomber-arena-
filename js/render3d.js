@@ -624,7 +624,7 @@ export class Renderer3D {
     const W = this.mode === 'game' && this.g ? this.g.W : 9, H = this.mode === 'game' && this.g ? this.g.H : 7; // (showcase uses a fixed camera)
     const tall = h > w * 1.15;
     // phones get a closer camera that scrolls with the hero; two local players must both stay in view
-    const small = Math.min(w, h) <= 560, solo = !this.g || this.g.ps.filter(p => p.human >= 0).length < 2;
+    const small = Math.min(w, h) <= 560, solo = !this.g || this.g.online || this.g.ps.filter(p => p.human >= 0).length < 2;
     this.follow = this.mode === 'game' && this.camMode === 'auto' && solo && (tall || small);
     const el = Math.max(0.75, Math.min(1.5, (this.camMode === 'top' ? 1.46 : this.follow ? 1.13 : 1.0) + this.opt.tilt));
     this.fitD = this.fitDist(el, W, H, w / h); this.fitEl = el;
@@ -639,7 +639,7 @@ export class Renderer3D {
   }
   /* result screen: glide down to the hero, who stays in the upper part of the screen (left part when held sideways) */
   focusCamera(dt) {
-    const cam = this.cam, g = this.g, [px, py] = g.pos(g.ps[0]), wide = cam.aspect > 1.15;
+    const cam = this.cam, g = this.g, [px, py] = g.pos(g.ps[g.local || 0]), wide = cam.aspect > 1.15;
     // set every frame: a resize (the HUD going away) must not undo it
     if (wide) cam.setViewOffset(this.cw, this.ch, this.cw * 0.22, 0, this.cw, this.ch); else cam.setViewOffset(this.cw, this.ch, 0, this.ch * 0.27, this.cw, this.ch);
     if (!this.look) { // start from whatever the camera shows now
@@ -670,14 +670,14 @@ export class Renderer3D {
     const cam = this.cam, g = this.g;
     if (this.mode === 'map') return; // the world map flies its own camera (frameMap)
     if (this.mode === 'game' && g && this.introP) return this.introCamera(dt);
-    if (this.mode === 'game' && g && this.focusHero && g.ps[0]) return this.focusCamera(dt);
+    if (this.mode === 'game' && g && this.focusHero && g.ps[g.local || 0]) return this.focusCamera(dt);
     if (this.look) { this.look = null; this.cw = 0; }
     if (this.mode === 'game' && g) {
       const cx = (g.W - 1) / 2, cz = (g.H - 1) / 2 + 0.2, sh = this.fx && this.fx.shake > 0 && !this.rm ? this.fx.shake : 0;
       const jx = sh ? (Math.random() - 0.5) * sh * 0.7 : 0, jz = sh ? (Math.random() - 0.5) * sh * 0.7 : 0;
       const el = this.fitEl;
-      if ((this.follow || this.camMode === 'chase' || this.zoom > 1.08) && g.ps[0]) {
-        const p = g.ps[0], [px, py] = g.pos(p), d = (this.follow || this.camMode !== 'chase' ? this.fitD : this.fitD * 0.6) / this.zoom;
+      if ((this.follow || this.camMode === 'chase' || this.zoom > 1.08) && g.ps[g.local || 0]) {
+        const p = g.ps[g.local || 0], [px, py] = g.pos(p), d = (this.follow || this.camMode !== 'chase' ? this.fitD : this.fitD * 0.6) / this.zoom;
         const halfW = d * Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
         const clampX = v => (g.W + 0.4) <= halfW * 2 ? cx : Math.max(halfW - 0.7, Math.min(g.W - 0.3 - halfW, v));
         const free = (this.ch - this.insets.top - this.insets.bottom) / this.ch; // part of the screen not covered by HUD / buttons
@@ -691,7 +691,7 @@ export class Renderer3D {
         const d = this.fitD / this.zoom, ax = cx + this.pan.x + jx, az = cz + this.pan.z + jz;
         this.chase = null; cam.position.set(ax, Math.sin(el) * d, az + Math.cos(el) * d); cam.lookAt(ax, 0, az); this.fogFor(d);
       }
-      if (this.g.dark && g.ps[0]) { const [px, py] = g.pos(g.ps[0]); this.torch.position.set(px, 1.6, py); }
+      if (this.g.dark && g.ps[g.local || 0]) { const [px, py] = g.pos(g.ps[g.local || 0]); this.torch.position.set(px, 1.6, py); }
     } else {
       const cx = SCX, cz = SCZ, asp = this.cam.aspect, d = asp < 0.8 ? 8.2 : 6.2;
       cam.position.set(cx, 2.1, cz + d); cam.lookAt(cx, 0.95, cz); this.fogFor(d);
@@ -865,11 +865,11 @@ export class Renderer3D {
       let hopY = 0, sq = 1;
       if (e.hop > 0) { e.hop = Math.max(0, e.hop - dt); const q = Math.sin((1 - e.hop / 0.32) * Math.PI); hopY = q * 0.35; sq = 1 + q * 0.14; }
       e.grp.position.set(x, lift + hopY, y); e.grp.scale.set(2 - sq, sq, 2 - sq);
-      const dv = (this.focusHero && p === g.ps[0]) || p === this.introP ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
+      const dv = (this.focusHero && p === g.ps[g.local || 0]) || p === this.introP ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
       let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13); e.grp.rotation.y = e.ang;
       const dying = !p.alive;
       if (p.alive && e.root && !this.findAnim(e, 'death')) e.root.scale.setScalar(e.base);
-      const star = this.focusHero && p === g.ps[0]; // the result screen looks at the hero
+      const star = this.focusHero && p === g.ps[g.local || 0]; // the result screen looks at the hero
       e.grp.visible = star || p.alive || p.deathT < 1.3;
       if (dying) { this.playAnim(e, 'death', true); if (!this.findAnim(e, 'death') && e.root) { const s = Math.max(0, 1 - p.deathT * 2); e.root.scale.setScalar(e.base * s); } }
       else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');

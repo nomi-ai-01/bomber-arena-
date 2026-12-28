@@ -9,6 +9,7 @@ export class Renderer2D {
     this.g = null; this.fx = null; this.mode = 'showcase'; this.insets = { top: 0, bottom: 0 }; this.world = 0; this.spec = null; this.an = 0; this.cb = false; this.rm = false; this.lost = false; this.q = 0;
   }
   loadModel() { return Promise.resolve(null); } setQuality() {} setCamMode() {} setInsets(t, b) { this.insets = { top: t, bottom: b }; } preload() { return Promise.resolve(); } flashAt() {} cheer() {} spin() {}
+  resetView() {} zoomBy() { return 1; } panBy() {} // the flat view always shows the whole arena
   startGame(g, fx) { this.g = g; this.fx = fx; this.mode = 'game'; }
   stopGame() { this.g = null; this.mode = 'showcase'; }
   setShowcase(spec, w) { this.spec = spec; this.world = w; this.mode = 'showcase'; }

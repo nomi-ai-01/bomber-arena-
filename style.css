@@ -515,3 +515,32 @@ body.coop #touch .bombBtn{left:calc(var(--sal) + 10px + (var(--cp) - var(--cb))/
 body.coop #touch2 .bombBtn{right:calc(var(--sar) + 10px + (var(--cp) - var(--cb))/2);left:auto}
 body.coop .joy{left:0;right:auto;width:50%}
 .touch2{opacity:1}#touch2 .dpad,#touch2 .bombBtn{opacity:var(--ba,1)}
+
+/* 5.0 online: login, room and lobby */
+.netcard{display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center;width:min(100%,520px);margin:0 auto 10px}
+.netbtn{width:100%;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:8px}
+.netbtn[disabled],.netseg button[disabled]{opacity:.55}
+.netcode{font:900 30px var(--fh);letter-spacing:.35em;text-transform:uppercase}
+.bigcode{font:900 44px var(--fh);letter-spacing:.22em;color:var(--acc);text-shadow:0 3px 0 rgba(0,0,0,.45);user-select:all}
+.netrow{display:flex;align-items:center;gap:10px;min-height:46px;text-align:left;justify-content:flex-start}
+.netrow img{width:42px;height:42px;object-fit:contain}
+.netrow b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.netrow.empty{opacity:.6;justify-content:center}
+.netseg{justify-content:center}
+.networlds{justify-content:center;gap:6px}
+.netstage{align-items:center}
+.netnote{text-align:center}
+.netcard{flex:none}
+@media (orientation:landscape) and (max-height:560px){
+ .netlobby{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;align-content:start}
+ .netlobby .bigcode{font-size:34px}
+ .netlobby .netcard{gap:6px;margin-bottom:8px;padding-top:8px;padding-bottom:8px}
+ .netlobby .netrow{min-height:32px}.netlobby .netrow img{width:30px;height:30px}
+ .netlobby .netrow.empty{min-height:22px}
+ .netlobby .networlds .btn{min-height:30px;padding:2px 8px;font-size:12px}
+}
+.playrow{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
+.playrow .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding-left:8px;padding-right:8px}
+/* the start button stays in reach while the room list scrolls */
+.netlobby [data-a="netStart"]{position:sticky;bottom:0;z-index:2}
+@media (max-width:360px){.playrow .btn{font-size:17px;gap:3px;padding-left:4px;padding-right:4px}.playrow .btn .ic{width:20px;height:20px}}

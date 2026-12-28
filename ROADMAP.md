@@ -5,7 +5,7 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
-## Abhi (v4.4.1)
+## Abhi (v5.0.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
 3D menus, 3D icons (ui/ic), 3D headings (js/text3d.js), 3D logo, 6-tab settings, offline PWA.
 
@@ -38,3 +38,9 @@ Saaye (engine banata hai).
 - Test: node test/*.mjs, window.bomberSelfTest(), browser mein saare stages.
 - Assets: CC0 only (KayKit, Kenney, Quaternius). npm @netforge/asset-library-files mein models + audio.
 - Online multiplayer: user ne abhi chhora hua hai (server chahiye).
+
+## Online (v5.0.0)
+- [x] Supabase: schema.sql, guest + Google login, profile, room code, Battle aur Co-op (host ka phone game chalata hai)
+- [ ] User: SQL chalaye, Anonymous sign-ins on kare, Google provider lagaye (optional)
+- [ ] User: 2 asli phones par test kare (lag, disconnect)
+- [ ] Baad mein: apne hero ki chaal mein lag kam karna (client prediction), dobara join, random matchmaking

@@ -1,3 +1,7 @@
+5.0.0
+- ONLINE play: guest or Google login, rooms with a 5 letter code, Battle (2-4 players, bots optional) and 2 player Co-op.
+- Fixed: the game did not start on phones without 3D (WebGL) support.
+
 4.4.1
 - Enemies no longer dodge every bomb: each one sometimes misses a bomb and needs a moment to react (early stages most).
 

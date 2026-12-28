@@ -43,9 +43,10 @@ export class Game {
     this.dark = !!(this.daily && this.daily.mod === 'dark');
     this.tutorial = !!cfg.tutorial;
     this.events = [];
-    this.held = [[], []];
-    this.tap = [null, null]; // last quick tap, so a short press between two tiles is not lost
-    this.bombReq = [0, 0];
+    this.held = [[], [], [], []];
+    this.tap = [null, null, null, null]; // last quick tap, so a short press between two tiles is not lost
+    this.bombReq = [0, 0, 0, 0];
+    this.online = !!cfg.online; this.local = cfg.local || 0; this.winner = null;
     this.time = 0; this.an = 0; this.score = 0; this.combo = 0; this.lastKill = -9;
     this.result = ''; this.endT = 0; this.reason = '';
     this.took = false; this.kills = 0; this.coinGot = 0; this.livesGain = 0;
@@ -71,11 +72,15 @@ export class Game {
     this.core = L.core ? { x: L.core.x, y: L.core.y, hp: 8, max: 8, cd: 0 } : null;
     L.coinCells.forEach(([x, y]) => { this.items[y][x] = 'C'; });
     this.coinGoal = this.mission === 'coins' ? L.coinCells.length : 0;
-    const humans = this.mode === 'coop' ? 2 : 1;
+    const humans = this.mode === 'coop' ? 2 : this.mode === 'battle' && this.cfg.humans ? this.cfg.humans : 1;
     const heroes = this.cfg.heroes || [];
-    for (let i = 0; i < humans; i++) this.ps.push(this.makeHuman(i, heroes[i] || heroes[0], L.spawns[i]));
+    for (let i = 0; i < humans; i++) {
+      const p = this.makeHuman(i, heroes[i] || heroes[0], L.spawns[i]);
+      if (this.cfg.names && this.cfg.names[i]) p.name = this.cfg.names[i];
+      this.ps.push(p);
+    }
     if (this.mode === 'battle') {
-      for (let i = 1; i < 4; i++) this.ps.push(this.makeRival(i, L.spawns[i]));
+      for (let i = humans; i < 4 && !this.cfg.noBots; i++) this.ps.push(this.makeRival(i, L.spawns[i]));
     } else if (this.mode === 'custom') {
       for (const f of L.foes) this.ps.push(this.makeEnemy(f.type, f.sp));
     } else if (this.mission !== 'survival') {
@@ -504,7 +509,7 @@ export class Game {
       if (p.magnet > 0) this.magnet(p, dt);
       if (p.human < 0 && p.boss) this.bossThink(p, dt);
     }
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) {
       while (this.bombReq[i] > 0) { this.bombReq[i]--; const p = this.ps.find(q => q.human === i); if (p && p.alive) this.placeBomb(p); }
     }
     // sliding (kicked) bombs
@@ -652,6 +657,11 @@ export class Game {
     const hum = this.humans(), en = this.enemies();
     const fin = (res, reason) => { this.result = res; this.reason = reason || ''; this.endT = 1.3; this.emit(res === 'win' ? 'win' : 'lose', {}); };
     if (!hum.length) { fin(this.mode === 'battle' && !this.ps.some(p => p.alive) ? 'draw' : 'lose', 'dead'); return; }
+    if (this.online && this.mode === 'battle') { // several people: the match ends when one fighter is left
+      const left = this.ps.filter(p => p.alive);
+      if (left.length === 1) { this.winner = left[0].human; this.win(); }
+      return;
+    }
     if (this.core && this.core.hp <= 0) { fin('lose', 'core'); return; }
     const m = this.mission;
     if (m === 'clear' || m === 'timed') {
