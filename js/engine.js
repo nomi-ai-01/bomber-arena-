@@ -148,7 +148,7 @@ export class Game {
   }
   makeBoss(sp) {
     const B = BOSSES[this.world.id], p = this.base(0, sp);
-    Object.assign(p, { ai: true, type: 'boss', boss: B, etype: null, name: B.name, model: B.model, color: B.color, scale: B.scale, hp: B.hp, hpMax: B.hp, iq: 1, spd: (this.def.spd || 3) * 0.8 * this.diff.spd, maxB: 1, range: 3, bt: 2.5, flying: false });
+    Object.assign(p, { ai: true, type: 'boss', boss: B, etype: null, name: B.name, model: B.model, color: B.color, scale: B.scale, hp: B.hp, hpMax: B.hp, iq: 1, spd: (this.def.spd || 3) * 0.8 * this.diff.spd, maxB: 1, range: 3, bt: 6, flying: false }); // no attack in the first seconds: the hero gets time to leave the corner
     return p;
   }
 
@@ -230,7 +230,7 @@ export class Game {
     for (const n of [3, 4, 2, 5, 1]) {
       const x = b.x + dx * n, y = b.y + dy * n;
       if (!this.canBombGo(b, x, y)) continue;
-      b.hop = { x: b.x, y: b.y, t: 0.35 }; b.x = x; b.y = y; b.sl = undefined;
+      b.hop = { x: b.x, y: b.y, t: 0.35, d: 0.35 }; b.x = x; b.y = y; b.sl = undefined;
       this.emit('kick', { x: b.hop.x, y: b.hop.y });
       return true;
     }
@@ -272,6 +272,34 @@ export class Game {
     this.emit('place', { x, y, human: false });
     return true;
   }
+  /* a bomb that visibly flies from its thrower to the tile; the fuse starts when it lands */
+  lobBomb(o, x, y, t, r, delay = 0, free = false) {
+    const [fx, fy] = this.lc(o);
+    if (!this.dropBomb(o, x, y, t, r, free)) return false;
+    const b = this.bombs[this.bombs.length - 1];
+    if (o.ai && !this.escapable()) { this.bombs.pop(); this.events.pop(); return false; } // never a throw nobody could survive
+    b.hop = { x: fx, y: fy, t: 0.75 + delay, d: 0.75 };
+    this.emit('lob', { x: fx, y: fy, tx: x, ty: y, boss: !!o.boss });
+    return true;
+  }
+  /* can every hero still walk (up to 4 steps) to a tile that no bomb on the floor will reach? */
+  escapable() {
+    const W = this.W, danger = new Set();
+    for (const b of this.bombs) for (const [x, y] of this.cellsOf(b)) danger.add(y * W + x);
+    return this.humans().every(h => {
+      const start = this.lc(h), seen = new Set([start[1] * W + start[0]]);
+      let q = [start];
+      for (let step = 0; step <= 4 && q.length; step++) {
+        const next = [];
+        for (const [x, y] of q) {
+          if (!danger.has(y * W + x)) return true;
+          for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (!seen.has(k) && this.inb(nx, ny) && this.grid[ny][nx] === 0 && !this.bombAt(nx, ny)) { seen.add(k); next.push([nx, ny]); } }
+        }
+        q = next;
+      }
+      return false;
+    });
+  }
   explode(b) {
     const i = this.bombs.indexOf(b); if (i < 0) return;
     this.bombs.splice(i, 1);
@@ -281,7 +309,7 @@ export class Game {
       if (this.items[y][x] && this.items[y][x] !== 'C') this.items[y][x] = null;
       if (this.core && this.core.x === x && this.core.y === y && b.o && b.o.ai) this.hurtCore(1);
       if (this.grid[y][x] === BRICK) this.breakBrick(x, y, b.o);
-      const o = this.bombs.find(q => q.x === x && q.y === y);
+      const o = this.bombs.find(q => q.x === x && q.y === y && !q.hop); // bombs still in the air are not set off
       if (o) this.explode(o);
     }
   }
@@ -366,7 +394,7 @@ export class Game {
       const t = targets.length ? targets[Math.floor(this.rng() * targets.length)] : p;
       const x = t.cx + Math.floor(this.rng() * 5) - 2, y = t.cy + Math.floor(this.rng() * 5) - 2;
       if (Math.abs(x - p.cx) + Math.abs(y - p.cy) < 2) continue;
-      if (this.dropBomb(p, x, y, 1.4 + n * 0.12, 2, true)) n++;
+      if (this.lobBomb(p, x, y, 1.4, 2, n * 0.12, true)) n++;
     }
     this.emit('rain', { x: p.cx, y: p.cy });
   }
@@ -581,18 +609,19 @@ export class Game {
     if (!t) return;
     const pat = b.boss.pattern;
     this.emit('boss_attack', { x: b.cx, y: b.cy, pat });
-    this.note(b.cx, b.cy, pat === 'charge' ? 'CHARGE!' : 'BOSS ATTACK!', '#ff5d73');
+    this.note(b.cx, b.cy, pat === 'charge' ? 'CHARGE!' : pat === 'beam' ? 'BEAM!' : b.name.toUpperCase() + (pat === 'summon' && this.enemies().length <= 3 ? ' CALLS HELP!' : ' THROWS BOMBS!'), '#ff5d73');
     const freeCell = (x, y) => this.inb(x, y) && this.grid[y][x] === 0 && !this.bombAt(x, y) && !(this.core && this.core.x === x && this.core.y === y);
     if (pat === 'lob' || (pat === 'summon' && this.enemies().length > 3)) {
       const c = [];
       for (let y = 1; y < this.H - 1; y++) for (let x = 1; x < this.W - 1; x++) if (freeCell(x, y) && Math.abs(x - t.cx) + Math.abs(y - t.cy) <= 3) c.push([x, y]);
       c.sort(() => this.rng() - 0.5);
-      c.slice(0, 3 + (prog > 0.5 ? 1 : 0)).forEach(([x, y]) => this.dropBomb(b, x, y, 1.7, 2));
+      let n = 0; const most = 2 + (prog > 0.3 ? 1 : 0) + (prog > 0.6 ? 1 : 0); // calm at first, fiercer as it gets hurt
+      for (const [x, y] of c) { if (n >= most) break; if (this.lobBomb(b, x, y, 1.7, 2, n * 0.18)) n++; }
     } else if (pat === 'charge') {
       b.rush = true; b.rushT = 2.0; b.bt += 1.5;
     } else if (pat === 'ring') {
       let n = 0;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && freeCell(b.cx + dx, b.cy + dy) && n < 8) { this.dropBomb(b, b.cx + dx, b.cy + dy, 2.0, 2); n++; }
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && freeCell(b.cx + dx, b.cy + dy) && n < 8) { if (this.lobBomb(b, b.cx + dx, b.cy + dy, 2.0, 2, n * 0.08)) n++; }
     } else if (pat === 'beam') {
       const cells = blastCells(this.grid, b.cx, b.cy, 12, false).filter(([x, y]) => !(x === b.cx && y === b.cy));
       this.telegraphs.push({ cells, t: 1.2, kind: 'beam', o: b });
@@ -604,10 +633,10 @@ export class Game {
       if (c.length) { const [x, y] = c[Math.floor(this.rng() * c.length)]; this.emit('tele_out', { x: b.cx, y: b.cy }); b.cx = x; b.cy = y; b.mv = null; this.emit('tele_out', { x, y }); }
       const c2 = [];
       for (let yy = 1; yy < this.H - 1; yy++) for (let xx = 1; xx < this.W - 1; xx++) if (freeCell(xx, yy) && Math.abs(xx - t.cx) + Math.abs(yy - t.cy) <= 2) c2.push([xx, yy]);
-      c2.sort(() => this.rng() - 0.5).slice(0, 3).forEach(([x, y]) => this.dropBomb(b, x, y, 1.6, 2));
+      c2.sort(() => this.rng() - 0.5).slice(0, 3).forEach(([x, y], n) => this.lobBomb(b, x, y, 1.6, 2, n * 0.18));
     } else if (pat === 'rain') {
       let n = 0, g = 0;
-      while (n < 7 && g++ < 80) { const x = 1 + Math.floor(this.rng() * (this.W - 2)), y = 1 + Math.floor(this.rng() * (this.H - 2)); if (freeCell(x, y) && this.dropBomb(b, x, y, 1.8 + n * 0.1, 1)) n++; }
+      while (n < 7 && g++ < 80) { const x = 1 + Math.floor(this.rng() * (this.W - 2)), y = 1 + Math.floor(this.rng() * (this.H - 2)); if (freeCell(x, y) && this.lobBomb(b, x, y, 1.8, 1, n * 0.12)) n++; }
     }
   }
   updateTelegraphs(dt) {

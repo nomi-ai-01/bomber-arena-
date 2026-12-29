@@ -822,14 +822,21 @@ export class Renderer3D {
     let keep = new Set();
     for (const b of g.bombs) {
       keep.add(b); let m = this.bm.get(b);
+      const fresh = !m;
       if (!m) { m = this.bombPool.pop(); if (m) { this.gameG.add(m); this.bm.set(b, m); } }
       if (!m) { m = new THREE.Group(); const bp = piece('a__smokebomb', 0.72); const s = new THREE.Mesh(bp ? bp.geo : this.bombG, bp ? new THREE.MeshLambertMaterial({ map: bp.map, color: '#a9a9cc' }) : this.bombM.clone()); const f = new THREE.Mesh(this.fuseG, this.fuseM); f.position.set(0.14, 0.38, 0); f.rotation.z = -0.45; const sp = new THREE.Mesh(this.sparkG, this.sparkM); sp.position.set(0.22, 0.49, 0); const gl = new THREE.Sprite(this.glowMat.clone()); gl.scale.setScalar(1.2); gl.position.y = 0.3; const bl = new THREE.Mesh(this.blobG, this.blobMat); bl.position.y = -0.34; m.add(s, f, sp, gl, bl); if (bp) { f.visible = false; sp.position.set(0.05, 0.42, 0); } m.userData = { s, sp, gl }; s.castShadow = this.q === 2; this.gameG.add(m); this.bm.set(b, m); }
       m.position.set(b.x, 0.36, b.y);
-      if (b.hop) { const k = 1 - b.hop.t / 0.35; m.position.set(b.hop.x + (b.x - b.hop.x) * k, 0.36 + Math.sin(k * Math.PI) * 1.4, b.hop.y + (b.y - b.hop.y) * k); }
+      const thrown = b.o && b.o.boss;
+      if (b.hop) { // in the air: from the thrower to the target in an arc, leaving a trail
+        const d = b.hop.d || 0.35, k = Math.max(0, Math.min(1, 1 - b.hop.t / d)), px = b.hop.x + (b.x - b.hop.x) * k, pz = b.hop.y + (b.y - b.hop.y) * k, h = 0.36 + Math.sin(k * Math.PI) * (d > 0.5 ? 2.4 : 1.4);
+        m.position.set(px, h, pz); m.rotation.x = k * Math.PI * 2;
+        if (this.fx && k > 0 && Math.random() < dt * 40) this.fx.add(px, pz, h, 1, thrown ? '#c46bff' : '#ffb347', { sp: 0.15, up: 0, g: 0, life: 0.35, spread: 0.08 });
+      } else m.rotation.x = 0;
+      if (fresh && b.hop && thrown) { const e = this.pm.get(b.o); if (e) e.hop = 0.32; } // the boss jumps as it throws
       const ph = 1 + 0.14 * Math.sin(an * (b.t < 1 ? 20 : 12)); m.scale.setScalar(ph);
       m.userData.sp.visible = Math.sin(an * 28) > 0;
-      m.userData.s.material.emissive.set(b.remote ? '#ff2f8a' : b.pierce ? '#caa000' : b.t < 0.8 ? '#ff2a00' : '#000'); m.userData.s.material.emissiveIntensity = b.t < 0.8 ? 0.5 + 0.5 * Math.sin(an * 30) : 0.6;
-      m.userData.gl.material.opacity = b.t < 1.2 ? 0.55 : 0.12;
+      m.userData.s.material.emissive.set(b.remote ? '#ff2f8a' : b.pierce ? '#caa000' : b.t < 0.8 ? '#ff2a00' : thrown ? '#7a1fd0' : '#000'); m.userData.s.material.emissiveIntensity = b.t < 0.8 ? 0.5 + 0.5 * Math.sin(an * 30) : 0.6;
+      m.userData.gl.material.opacity = b.t < 1.2 || thrown ? 0.55 : 0.12;
       if (this.fx && b.t > 0 && Math.random() < dt * 14 * this.fx.density) this.fx.add(b.x + 0.22, b.y, 0.9, 1, '#ffd23d', { sp: 0.5, up: 1.2, g: 3, life: 0.35, spread: 0.05 });
     }
     this.sweep(this.bm, keep, this.bombPool);
@@ -931,9 +938,11 @@ export class Renderer3D {
       if (!d) { d = document.createElement('div'); d.className = 'ft'; this.overlay.appendChild(d); this.noteDom[i] = d; }
       v.set(t.wx, t.wy, t.wz).project(this.cam);
       if (v.z > 1) { d.style.display = 'none'; continue; }
-      if (d._s !== t.s) { d.textContent = t.s; d._s = t.s; } if (d._c !== t.c) { d.style.color = t.c; d._c = t.c; }
+      if (d._s !== t.s) { d.textContent = t.s; d._s = t.s; d._w = 0; } if (d._c !== t.c) { d.style.color = t.c; d._c = t.c; }
       d.style.display = ''; d.style.opacity = Math.min(1, t.t * 2.2);
-      d.style.transform = 'translate(' + ((v.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * h).toFixed(1) + 'px) translate(-50%,-50%)';
+      if (!d._w) d._w = d.offsetWidth;
+      const half = d._w / 2 + 6, sx = (v.x * 0.5 + 0.5) * w; // a long message near the edge is pulled back inside the screen
+      d.style.transform = 'translate(' + (half * 2 < w ? Math.max(half, Math.min(w - half, sx)) : w / 2).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * h).toFixed(1) + 'px) translate(-50%,-50%)';
     }
     for (let i = this.opt.popups ? tx.length : 0; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';
     this.markOffscreen(v, w, h);

@@ -14,7 +14,7 @@ export function snapshot(g, mem, events) {
     if (p.id >= mem.base) { const meta = {}; for (const k of META) meta[k] = p[k]; meta.boss = !!p.boss; meta.etype = p.etype ? p.type : null; a.push(meta); } // spawned during the match
     return a;
   });
-  s.bombs = g.bombs.map(b => [b.id, b.x, b.y, r2(b.t), b.r, b.o ? b.o.id : 0, b.remote ? 1 : 0, b.pierce ? 1 : 0, b.hop ? [b.hop.x, b.hop.y, r2(b.hop.t)] : 0]);
+  s.bombs = g.bombs.map(b => [b.id, b.x, b.y, r2(b.t), b.r, b.o ? b.o.id : 0, b.remote ? 1 : 0, b.pierce ? 1 : 0, b.hop ? [b.hop.x, b.hop.y, r2(b.hop.t), b.hop.d] : 0]);
   s.fl = g.flames.map(f => [f.x, f.y, r2(f.t)]);
   s.tg = g.telegraphs.map(t => ({ c: t.cells, t: r2(t.t), k: t.kind }));
   if (g.core) s.core = g.core.hp;
@@ -56,7 +56,7 @@ export function applySnapshot(g, s, enemyTypes) {
   }
   g.ps.length = 0; g.ps.push(...list);
   const bombs = new Map(g.bombs.map(b => [b.id, b]));
-  g.bombs = s.bombs.map(([id, x, y, t, r, o, remote, pierce, hop]) => Object.assign(bombs.get(id) || { id }, { x, y, t, r, o: g.ps.find(p => p.id === o), remote: !!remote, pierce: !!pierce, hop: hop ? { x: hop[0], y: hop[1], t: hop[2] } : null }));
+  g.bombs = s.bombs.map(([id, x, y, t, r, o, remote, pierce, hop]) => Object.assign(bombs.get(id) || { id }, { x, y, t, r, o: g.ps.find(p => p.id === o), remote: !!remote, pierce: !!pierce, hop: hop ? { x: hop[0], y: hop[1], t: hop[2], d: hop[3] } : null }));
   const fl = new Map(g.flames.map(f => [f.x + ',' + f.y, f]));
   g.flames = s.fl.map(([x, y, t]) => Object.assign(fl.get(x + ',' + y) || { x, y }, { t }));
   g.telegraphs = s.tg.map(t => ({ cells: t.c, t: t.t, kind: t.k }));

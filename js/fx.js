@@ -29,6 +29,7 @@ export class FX {
       case 'freeze': this.ring(e.x, e.y, '#9fe8ff', 8, 0.8); this.add(e.x, e.y, 0.8, 24, '#bdf0ff', { sp: 5, up: 2, life: 0.9 }); break;
       case 'rain': this.ring(e.x, e.y, '#5ad0ff', 3, 0.6); break;
       case 'beam': this.shake = Math.max(this.shake, this.calm ? 0 : 0.35); break;
+      case 'lob': { const c = e.boss ? '#c46bff' : '#ffb347'; this.ring(e.tx, e.ty, c, 1.1, 0.9); this.add(e.x, e.y, 0.9, 6, c, { sp: 1.4, up: 3, life: 0.45 }); break; }
       case 'boss_attack': this.ring(e.x, e.y, '#ff5d73', 3, 0.7); break;
       case 'core': this.add(e.x, e.y, 0.8, 12, '#ff8a8a', { sp: 2.5, up: 3, life: 0.6 }); break;
       case 'kick': this.add(e.x, e.y, 0.2, 5, '#fff', { sp: 1.5, up: 1, life: 0.3 }); break;

@@ -33,7 +33,11 @@ export class Renderer2D {
     }
     if (g.door.shown) { x.fillStyle = '#2ecc71'; x.fillRect(px(g.door.x) + 3, py(g.door.y) + 3, T - 6, T - 6); }
     for (const [k, t] of g.hz) { if (t < 0 || t > 1.25) continue; x.fillStyle = 'rgba(255,60,60,' + (0.25 + 0.2 * Math.sin(this.an * 14)) + ')'; x.fillRect(px(k % g.W), py((k / g.W) | 0), T, T); }
-    for (const b of g.bombs) { x.fillStyle = '#222'; x.beginPath(); x.arc(px(b.x) + T / 2, py(b.y) + T / 2, T * 0.34, 0, 7); x.fill(); }
+    for (const b of g.bombs) {
+      const h = b.hop, k = h ? Math.max(0, Math.min(1, 1 - h.t / (h.d || 0.35))) : 1, bx = h ? h.x + (b.x - h.x) * k : b.x, by = h ? h.y + (b.y - h.y) * k - Math.sin(k * Math.PI) * 1.5 : b.y;
+      if (h) { x.strokeStyle = '#c46bff'; x.lineWidth = 3; x.beginPath(); x.arc(px(b.x) + T / 2, py(b.y) + T / 2, T * 0.4, 0, 7); x.stroke(); }
+      x.fillStyle = b.o && b.o.boss ? '#5a1a8a' : '#222'; x.beginPath(); x.arc(px(bx) + T / 2, py(by) + T / 2, T * 0.34, 0, 7); x.fill();
+    }
     for (const f of g.flames) { x.fillStyle = '#ff9a2e'; x.fillRect(px(f.x) + 2, py(f.y) + 2, T - 4, T - 4); }
     if (g.core) { x.fillStyle = '#5ae0ff'; x.beginPath(); x.moveTo(px(g.core.x) + T / 2, py(g.core.y) + 2); x.lineTo(px(g.core.x) + T - 3, py(g.core.y) + T / 2); x.lineTo(px(g.core.x) + T / 2, py(g.core.y) + T - 2); x.lineTo(px(g.core.x) + 3, py(g.core.y) + T / 2); x.fill(); }
     if (g.decoy) { x.strokeStyle = '#e879f9'; x.lineWidth = 3; x.beginPath(); x.arc(px(g.decoy.cx) + T / 2, py(g.decoy.cy) + T / 2, T * 0.34, 0, 7); x.stroke(); }
