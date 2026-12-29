@@ -318,7 +318,7 @@ R.settings = (p) => {
   else body = sec('info', t('language'), seg('lang', t('language'), [['en', 'English'], ['rm', 'Roman Urdu']]) + tg('cb', t('colorblind')) + tg('rm', t('reduceMotion')))
     + sec('hero', t('name'), act('setName', esc(S().name) || '-', t('save')) + `<div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>`)
     + sec('download', 'App', act('offline', t('offline'), svg('download')) + (UI.app.canInstall && UI.app.canInstall() ? act('install', t('install'), svg('plus'), 'pri') : '') + act('resetCfg', L('Default settings', 'Asal settings wapas'), svg('refresh')) + act('resetAll', t('reset'), svg('close'), 'bad') + act('credits', L('Credits', 'Shukriya / credits'), svg('info')))
-    + `<p class="mut small" style="text-align:center">Bomber Arena 3D v${VERSION}</p>`;
+    + `<p class="mut small" style="text-align:center">Bomber Arena 3D v${VERSION} · <a href="privacy.html" style="color:#8fe3ff">Privacy</a></p>`;
   return topbar(t('settings'), { coins: false }) + '<div class="stabs">' + TABS.map(([k, ic, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-a="stab" data-t="${k}">${svg(ic)}<span>${l}</span></button>`).join('') + `</div><div class="scroll">${body}</div>`;
 };
 R.pause = () => `<div class="res glass" style="margin:auto"><h1>${t('paused')}</h1><div class="btns"><button class="btn pri big" data-a="resume">${svg('play')} ${t('resume')}</button><button class="btn" data-a="restart">${svg('refresh')} ${t('restart')}</button><button class="btn" data-a="settings">${svg('settings')} ${t('settings')}</button><button class="btn bad" data-a="toHome">${svg('home')} ${t('home')}</button></div></div>`;
