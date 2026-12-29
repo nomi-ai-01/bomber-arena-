@@ -10,7 +10,7 @@ import { play as sfx } from './audio.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const MISSION_ICON = { clear: 'skull', timed: 'clock', coins: 'coin', survive: 'heart', defend: 'tower', survival: 'flame', battle: 'swords' };
+const MISSION_ICON = { clear: 'skull', timed: 'clock', coins: 'coin', survive: 'heart', defend: 'tower', survival: 'flame', battle: 'modes' };
 const stageMission = s => s.boss ? 'm_boss' : 'm_' + s.mission;
 
 export const UI = {
@@ -198,7 +198,7 @@ R.home = () => {
 R.home.cls = 'home';
 
 R.modes = () => {
-  const M = [['campaign', 'map', 'season'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'event'], ['battle', 'battle', 'awards'], ['coop', 'coop', 'modes'], ['online', 'online', 'ic/globe'], ['timeattack', 'timeattack', 'ranks'], ['event', 'event', 'shop'], ['editor', 'editor', 'world_grass']];
+  const M = [['campaign', 'map', 'season'], ['dailyChallenge', 'daily', 'daily'], ['survival', 'survival', 'event'], ['battle', 'battle', 'awards'], ['coop', 'coop', 'modes'], ['online', 'online', 'ic/globe'], ['timeattack', 'timeattack', 'ranks'], ['event', 'event', 'shop'], ['bossRush', 'rush', 'boss_lava'], ['editor', 'editor', 'world_grass']];
   return topbar(t('modes')) + '<div class="scroll">' + M.map(([k, a, ic]) => `<button class="card glass mode" data-a="mode_${a}"><span class="mi">${pic(ic)}</span><span class="grow"><h3>${t(k)}</h3><span class="mut small">${t(k === 'dailyChallenge' ? 'dailyD' : k + 'D')}</span></span>${svg('play')}</button>`).join('') + '</div>';
 };
 R.worlds = (p) => {
@@ -367,6 +367,7 @@ const A = {
   mode_timeattack() { UI.screen('worlds', { mode: 'timeattack' }); },
   mode_daily() { UI.screen('daily'); },
   mode_event() { UI.screen('event'); }, mode_editor() { UI.screen('editor'); },
+  mode_rush() { UI.app.startMode('rush', {}); },
   mode_survival() { worldPicker('survival'); }, mode_battle() { worldPicker('battle'); },
   world(a, p) { const w = +a.dataset.w; S().lastWorld = w; persist(); UI.screen('worlds', { ...p, world: w }, { replace: true, noPush: true }); },
   stage(a, p) {

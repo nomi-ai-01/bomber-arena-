@@ -75,9 +75,11 @@ function loaderOn(text, p) { const tip = TIPS[Math.floor(Math.random() * TIPS.le
 function loaderOff() { const l = $('loader'); l.classList.add('off'); setTimeout(() => { if (l.classList.contains('off')) l.style.display = 'none'; }, 450); document.body.classList.remove('loading'); }
 
 /* ---------- run lifecycle ---------- */
+/* Boss Rush: every boss arena one after another, with three lives for the whole trip */
+const bossStages = () => STAGES.map((s, i) => (s.boss ? i : -1)).filter(i => i >= 0);
 function newRun(cfg) {
   const m = cfg.mode;
-  return { cfg, mode: m, stage: cfg.stage, world: cfg.world, lives: 3, livesOn: ['campaign', 'coop', 'daily', 'timeattack', 'event'].includes(m), total: 0, attempts: 0 };
+  return { cfg, mode: m, stage: cfg.stage, world: cfg.world, lives: 3, livesOn: ['campaign', 'coop', 'daily', 'timeattack', 'event', 'rush'].includes(m), total: 0, attempts: 0 };
 }
 async function startRun(run) {
   if (main.state === 'loading') return; // a double tap must not start two games
@@ -87,6 +89,7 @@ async function startRun(run) {
   if (run.mode === 'battle' && !run.online) cfg.rivals = HEROES.filter(h => h.id !== S().hero).sort(() => Math.random() - 0.5).slice(0, 3);
   if (run.mode === 'daily') { const d = dailyInfo(); cfg.stage = d.stage; cfg.daily = { world: d.world, mod: d.mod.id, salt: d.salt }; cfg.salt = d.day; run.cfg.stage = d.stage; }
   if (run.mode === 'campaign' && run.stage === 0 && !S().tutorialDone) cfg.tutorial = true;
+  if (run.mode === 'rush') { const b = bossStages(); run.step = run.step || 0; cfg.stage = run.cfg.stage = b[run.step]; run.world = STAGES[b[run.step]].world; }
   if (run.mode === 'event') { const E = eventInfo(), s = eventState(); if (s.done) s.step = 0; run.step = s.done ? 0 : s.step; cfg.stage = run.cfg.stage = E.stages[run.step]; cfg.daily = { world: E.world, mod: E.mod.id, salt: E.week % 97 }; cfg.salt = E.week * 3 + run.step; }
   run.revived = false;
   const g = new Game(cfg);
@@ -360,6 +363,16 @@ function onFinished(g) {
     }
     if (xp + extra) rows.push(['XP', '+' + (xp + extra)]);
     award(coins);
+  } else if (m === 'rush') {
+    const n = bossStages().length, last = run.step + 1 >= n;
+    coins = (win ? 40 : 0) + Math.round(g.score / 40) + g.coinGot;
+    if (win) {
+      const d = STAGES[run.cfg.stage].world; S().bosses[d] = true; S().stats.bossWins = Object.keys(S().bosses).length;
+      if (last) { coins += 300; title = t('rushDone'); run.step = 0; run.over = true; } else run.step++;
+    } else { run.lives--; if (run.lives <= 0) { gameOver = true; run.over = true; run.lives = 3; run.step = 0; } else rows.push([t('lives'), run.lives]); }
+    rows.push([t('bossRush'), (win && last ? n : run.step) + ' / ' + n], [t('score'), Math.floor(g.score)]);
+    buttons.push(win && !last ? { a: 'evNext', label: t('next'), icon: 'play', cls: 'pri' } : retryBtn, { a: 'toHome', label: t('home'), icon: 'home' });
+    award(coins);
   } else if (m === 'survival') {
     const wv = g.wave; S().stats.waveBest = Math.max(S().stats.waveBest, wv); S().survivalBest = Math.max(S().survivalBest, Math.floor(g.score));
     coins = Math.round(wv * 12 + g.score / 25 + g.coinGot); rows.push([t('wavesReached'), wv], [t('kills'), g.kills], [t('score'), Math.floor(g.score)]);
@@ -493,7 +506,7 @@ function resume() {
 function restartRun() {
   const run = main.run; if (!run) return; UI.hideScreens(); UI.closeModal();
   if (run.over) { submitRun(run); run.total = 0; run.submitted = false; run.over = false; }
-  if (main.state === 'pause' && run.livesOn) { run.lives--; if (run.lives <= 0) { run.lives = 3; run.total = 0; } }
+  if (main.state === 'pause' && run.livesOn) { run.lives--; if (run.lives <= 0) { run.lives = 3; run.total = 0; if (run.mode === 'rush') run.step = 0; } }
   startRun(run);
 }
 function leave(where) {
