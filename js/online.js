@@ -12,7 +12,7 @@ import { STAGES, WORLDS, HEROES, TINTS, AURAS, ENEMY_TYPES, VERSION } from './co
 const L = (en, rm) => (getLang() === 'rm' ? rm : en);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SEND_EVERY = 0.066; // seconds between snapshots (the free server allows about 100 messages a second)
+const SEND_EVERY = 0.066; // two phones; three or four send less often to stay inside the free limit // seconds between snapshots (the free server allows about 100 messages a second)
 
 let app = null;
 const O = { user: null, profile: null, room: null, match: null, busy: false };
@@ -182,7 +182,7 @@ async function beginMatch(r, info) {
     m.ready.add(O.user.id);
     checkGo(m);
     setTimeout(() => startNow(m), 9000); // never wait for ever on a slow phone
-  } else r.ch.send('ready', { uid: O.user.id, id: m.id });
+  } else { g.own = slot; g.held[slot] = input.held[0]; r.ch.send('ready', { uid: O.user.id, id: m.id }); }
 }
 function checkGo(m) { if (Object.keys(m.slots).every(u => m.ready.has(u))) startNow(m); }
 function startNow(m) {
@@ -211,6 +211,12 @@ function onMsg(r, ev, p) {
     const slot = m.slots[p.uid]; if (!slot) return;
     const last = m.seen[p.uid] || (m.seen[p.uid] = { b: 0, t: 0, n: 0 });
     if (p.n <= last.n) return; last.n = p.n;
+    const q = m.g.ps.find(x => x.human === slot);
+    if (q && Array.isArray(p.m)) {
+      if (!q.net) { q.net = true; q.path = []; q.warp = 0; }
+      q.bombTile = p.bt;
+      if (p.w === q.warp) { q.path.push(p.m); if (q.path.length > 4) q.path.shift(); }
+    }
     m.g.held[slot] = (p.d || []).filter(d => d >= 0 && d <= 3);
     if (p.t > last.t) { last.t = p.t; m.g.pressDir(slot, p.tp); }
     if (p.b > last.b) { m.g.bombReq[slot] += Math.min(3, p.b - last.b); last.b = p.b; }
@@ -229,7 +235,7 @@ export const online = {
     const m = O.match; if (!m || m.over) return;
     m.pend.push(...g.events);
     m.acc += dt;
-    if (m.acc >= SEND_EVERY || g.done) {
+    if (m.acc >= (Object.keys(m.slots).length > 2 ? 0.1 : SEND_EVERY) || g.done) {
       m.acc = 0;
       O.room.ch.send('s', { id: m.id, s: snapshot(g, m.mem, m.pend.splice(0)) });
     }
@@ -238,11 +244,12 @@ export const online = {
   guestFrame(g, dt) {
     const m = O.match; if (!m) return;
     predict(g, dt);
-    if (input.bomb[0]) { m.bombs += input.bomb[0]; input.bomb[0] = 0; }
-    const d = input.held[0].slice(), key = d.join() + '/' + m.bombs + '/' + m.tapN, now = performance.now();
+    const me = g.ps.find(p => p.human === m.slot), tile = me ? (me.mv ? [me.mv.x, me.mv.y] : [me.cx, me.cy]) : null;
+    if (input.bomb[0]) { m.bombs += input.bomb[0]; input.bomb[0] = 0; if (me) m.bombTile = g.lc(me); }
+    const d = input.held[0].slice(), key = d.join() + '/' + m.bombs + '/' + m.tapN + '/' + tile, now = performance.now();
     if (key !== m.sentKey || now - m.sentAt > 700) {
       m.sentKey = key; m.sentAt = now; m.inN = (m.inN || 0) + 1;
-      O.room.ch.send('in', { id: m.id, uid: O.user.id, n: m.inN, d, b: m.bombs, t: m.tapN, tp: m.tap });
+      O.room.ch.send('in', { id: m.id, uid: O.user.id, n: m.inN, d, b: m.bombs, t: m.tapN, tp: m.tap, m: tile, bt: m.bombTile, w: me ? me.warp || 0 : 0 });
     }
     const quiet = now - m.lastSnap;
     if (quiet > 20000) { UI.toast(L('Connection to the host was lost', 'Host se rabta toot gaya'), 'bad'); leaveRoom(); }
@@ -250,7 +257,7 @@ export const online = {
     else if (m.waiting) UI.banner('');
     m.waiting = quiet > 3000;
   },
-  press(d) { const m = O.match; if (m && !m.host) { m.tapN++; m.tap = d; } },
+  press(d) { const m = O.match; if (m && !m.host) { m.tapN++; m.tap = d; if (m.g) m.g.pressDir(m.slot, d); } },
   /* the match is over on this phone */
   finish(g) {
     const m = O.match; if (!m || m.over) return; m.over = true;

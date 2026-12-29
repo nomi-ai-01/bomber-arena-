@@ -474,10 +474,22 @@ export class Game {
     if (h && h.length) {
       // newest direction first; if it is blocked fall back to the other one held, which rounds corners smoothly
       for (let i = h.length - 1; i >= 0; i--) { const d = flip(h[i]); if (this.canEnter(p, p.cx + DIRS[d][0], p.cy + DIRS[d][1])) return d; }
-      return flip(h[h.length - 1]);
+      const d = flip(h[h.length - 1]);
+      return this.corner(p, d);
     }
     const tp = this.tap[p.human];
     return tp && this.time - tp.at < 0.3 ? flip(tp.d) : -1;
+  }
+  /* pushing into a wall or pillar: step into the nearest lane that leads that way (the one just passed first) */
+  corner(p, d) {
+    const [dx, dy] = DIRS[d], fx = p.cx + dx, fy = p.cy + dy;
+    if (!this.inb(fx, fy) || !isSolid(this.grid[fy][fx])) return d;
+    for (const s of [(p.dir + 2) % 4, p.dir, (d + 1) % 4, (d + 3) % 4]) {
+      if (s % 2 === d % 2) continue;
+      const x = p.cx + DIRS[s][0], y = p.cy + DIRS[s][1];
+      if (this.canEnter(p, x, y) && this.canEnter(p, x + dx, y + dy)) return s;
+    }
+    return d;
   }
   pressDir(i, d) { this.tap[i] = { d, at: this.time }; }
   /* turning back takes effect at once instead of after the current step */
@@ -488,6 +500,38 @@ export class Game {
     if (d !== (p.dir + 2) % 4 || (p.mv.t >= 0.5 && !this.canEnter(p, p.cx, p.cy))) return;
     const m = p.mv;
     p.mv = { x: p.cx, y: p.cy, t: 1 - m.t, f: m.f }; p.cx = m.x; p.cy = m.y; p.dir = d;
+  }
+
+  follow(p) {
+    const q = p.path;
+    while (q.length) {
+      const [x, y] = q.shift(), far = Math.abs(x - p.cx) + Math.abs(y - p.cy);
+      if (!far) continue;
+      if (far > 4 || !this.canEnter(p, x, y)) { p.warp++; q.length = 0; return; }
+      p.dir = y < p.cy ? 0 : x > p.cx ? 1 : y > p.cy ? 2 : 3;
+      if (far > 1) { p.cx = x; p.cy = y; p.mv = { x, y, t: 1, f: 1 }; this.arrive(p); } // a lost message
+      else p.mv = { x, y, t: 0, f: this.stepFactor(p, x, y) };
+      return;
+    }
+    const h = this.held[p.human], d = h && h.length ? h[h.length - 1] : -1;
+    if (p.kick && d >= 0 && this.bombAt(p.cx + DIRS[d][0], p.cy + DIRS[d][1])) this.tryMove(p, d, 0);
+  }
+  /* guest phone: move our own hero at once, without waiting for the host */
+  localStep(p, dt) {
+    if (!p.alive) return;
+    if (p.mv) {
+      if (this.speedOf(p) > 0) this.reverse(p);
+      p.mv.t += dt * this.speedOf(p) * p.mv.f;
+      if (p.mv.t < 1) return;
+      p.carry = Math.min(0.5, p.mv.t - 1); p.cx = p.mv.x; p.cy = p.mv.y; p.mv = null;
+      const g = this.gim[p.cy][p.cx];
+      p.slide = !!(g && g.t === 'ice' && !p.imm.has('ice')); p.convD = g && g.t === 'current' ? g.d : -1;
+    }
+    if (p.lock > 0) return;
+    let d = p.slide && this.canEnter(p, p.cx + DIRS[p.dir][0], p.cy + DIRS[p.dir][1]) ? p.dir : this.inputDir(p);
+    if (d < 0 && p.convD >= 0 && this.canEnter(p, p.cx + DIRS[p.convD][0], p.cy + DIRS[p.convD][1])) d = p.convD;
+    if (d >= 0 && this.speedOf(p) > 0) { this.tryMove(p, d, p.carry || 0); this.tap[p.human] = null; }
+    p.carry = 0;
   }
 
   /* ---------- main update ---------- */
@@ -510,16 +554,17 @@ export class Game {
         const [tx, ty] = p.tp; p.tp = null;
         if (this.inb(tx, ty) && !this.bombAt(tx, ty) && !this.ps.some(q => q.alive && q !== p && q.cx === tx && q.cy === ty)) {
           this.emit('tele_out', { x: tx, y: ty });
-          p.cx = tx; p.cy = ty; p.mv = null; p.tpCool = 1.2; if (p.human >= 0) this.stats.teleUses++;
+          p.cx = tx; p.cy = ty; p.mv = null; p.tpCool = 1.2; if (p.net) { p.warp++; p.path.length = 0; } if (p.human >= 0) this.stats.teleUses++;
         }
       }
-      if (p.mv && p.human >= 0 && this.speedOf(p) > 0) this.reverse(p);
+      if (p.mv && p.human >= 0 && !p.net && this.speedOf(p) > 0) this.reverse(p);
       if (p.mv) {
         const s = this.speedOf(p);
-        p.mv.t += dt * s * p.mv.f;
+        p.mv.t += dt * s * p.mv.f * (p.net && p.path.length ? 1.25 : 1);
         if (p.mv.t >= 1) { p.carry = Math.min(0.5, p.mv.t - 1); this.arrive(p); } else if (s === 0) p.carry = 0;
       }
-      if (!p.mv && p.lock <= 0) {
+      if (p.net) { if (!p.mv && p.lock <= 0) this.follow(p); }
+      else if (!p.mv && p.lock <= 0) {
         let d = -1;
         const human = p.human >= 0;
         if (p.slide) {
@@ -538,7 +583,11 @@ export class Game {
       if (p.human < 0 && p.boss) this.bossThink(p, dt);
     }
     for (let i = 0; i < 4; i++) {
-      while (this.bombReq[i] > 0) { this.bombReq[i]--; const p = this.ps.find(q => q.human === i); if (p && p.alive) this.placeBomb(p); }
+      while (this.bombReq[i] > 0) { this.bombReq[i]--; const p = this.ps.find(q => q.human === i); if (p && p.alive) {
+        const b = p.bombTile; // where the friend's phone was when the button was pressed
+        if (p.net && b && Math.abs(b[0] - p.cx) + Math.abs(b[1] - p.cy) <= 3 && this.inb(b[0], b[1]) && (this.canEnter(p, b[0], b[1]) || this.bombAt(b[0], b[1]))) { p.cx = b[0]; p.cy = b[1]; p.mv = null; p.path.length = 0; }
+        this.placeBomb(p);
+      } }
     }
     // sliding (kicked) bombs
     for (const b of this.bombs) {

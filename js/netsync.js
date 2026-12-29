@@ -1,6 +1,6 @@
 /* Online matches: the host runs the real engine; the other phones hold a copy of the same arena (same seed) and
    are updated from small snapshots. Nothing here talks to the network or the screen. */
-const TIMERS = ['deathT', 'inv', 'sh', 'frozen', 'stun', 'hp', 'hpMax', 'maxB', 'range', 'spd', 'kick', 'remote', 'pierce', 'ghost', 'magnet', 'slow', 'rev', 'shortf', 'throwT', 'lineT', 'rush', 'slide', 'lock'];
+const TIMERS = ['deathT', 'inv', 'sh', 'frozen', 'stun', 'hp', 'hpMax', 'maxB', 'range', 'spd', 'kick', 'remote', 'pierce', 'ghost', 'magnet', 'slow', 'rev', 'shortf', 'throwT', 'lineT', 'rush', 'slide', 'lock', 'warp'];
 const META = ['human', 'type', 'name', 'model', 'color', 'tint', 'scale', 'hover', 'flying', 'ai', 'hero'];
 const r2 = v => Math.round(v * 100) / 100;
 const num = v => typeof v === 'boolean' ? (v ? 1 : 0) : r2(v || 0);
@@ -48,9 +48,16 @@ export function applySnapshot(g, s, enemyTypes) {
       p = { id, i: 0, imm: new Set(), deathT: 0, ...meta, boss: null, etype: meta.etype ? enemyTypes[meta.etype] : null };
       if (meta.boss) p.boss = {};
     }
-    p.cx = cx; p.cy = cy; p.dir = dir; p.alive = !!alive; p.netV = v;
-    p.mv = mx >= 0 ? { x: mx, y: my, t: mt, f: 1 } : null;
+    const mine = g.own != null && p.human === g.own, warp = p.warp || 0, slide = p.slide;
+    let keep = mine && !!alive && p.alive && t[TIMERS.indexOf('warp')] === warp;
+    if (keep) { // our hero is ahead of the host; only give way if we stand still and still disagree
+      if (!p.mv && mx < 0 && (p.cx !== cx || p.cy !== cy)) { p.off = p.off || s.time; if (s.time - p.off > 1.5) keep = false; }
+      else p.off = 0;
+    }
+    p.alive = !!alive; p.netV = v;
+    if (!keep) { p.cx = cx; p.cy = cy; p.dir = dir; p.off = 0; p.mv = mx >= 0 ? { x: mx, y: my, t: mt, f: 1 } : null; }
     TIMERS.forEach((k, i) => { p[k] = t[i]; });
+    if (keep) p.slide = slide;
     p.kick = !!p.kick; p.rush = !!p.rush; p.slide = !!p.slide;
     list.push(p);
   }
@@ -71,6 +78,7 @@ export function predict(g, dt) {
   g.an += dt; g.time += dt;
   for (const p of g.ps) {
     if (!p.alive) { p.deathT += dt; continue; }
+    if (g.own != null && p.human === g.own) { g.localStep(p, dt); continue; }
     if (!p.mv) continue;
     p.mv.t += dt * (p.netV || 0);
     if (p.mv.t >= 1) { p.cx = p.mv.x; p.cy = p.mv.y; p.mv.t = 1; }
