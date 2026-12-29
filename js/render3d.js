@@ -95,8 +95,12 @@ export class Renderer3D {
     this.initShared();
     this.makeOverlay();
     this.setQuality('auto');
-    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.cw = 0; this.world = -1; this.inst = null; if (this.g) this.startGame(this.g, this.fx); });
+    this.canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault(); this.lost = true;
+      // most phones give the graphics memory back by themselves; if not, offer a reload instead of a black screen
+      setTimeout(() => { const b = document.getElementById('upd'); if (this.lost && b && !document.hidden) { b.textContent = 'Graphics stopped - tap to reload'; b.hidden = false; b.onclick = () => location.reload(); } }, 5000);
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => { const b = document.getElementById('upd'); if (b && /Graphics/.test(b.textContent)) b.hidden = true; this.lost = false; this.cw = 0; this.world = -1; this.inst = null; if (this.g) this.startGame(this.g, this.fx); });
     new ResizeObserver(() => { this.cw = 0; }).observe(stage);
   }
 

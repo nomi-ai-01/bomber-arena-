@@ -60,6 +60,16 @@
   <button id="upd" hidden></button>
   <noscript>This game needs JavaScript.</noscript>
 </div>
+<script>
+/* plain script, so it also runs on old browsers: never leave a player on a loading screen that cannot finish */
+setTimeout(function () {
+  if (!document.body.classList.contains('loading')) return;
+  var t = document.getElementById('ltxt'); if (!t) return;
+  t.textContent = window.bomber ? 'Still loading... slow internet?' : 'The game could not start. Check your internet, update your browser (Chrome) and reload.';
+  var b = document.createElement('button'); b.className = 'btn pri'; b.textContent = 'Reload'; b.onclick = function () { location.reload(); };
+  b.style.marginTop = '10px'; t.parentNode.appendChild(b);
+}, 20000);
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
