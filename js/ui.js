@@ -59,9 +59,18 @@ export const UI = {
     return m;
   },
   closeModal() { const m = $('modal'); m.hidden = true; m.innerHTML = ''; },
+  /* While `collect` is an array, messages are gathered for the result card instead of popping up over it. */
+  collect: null, tq: [],
   toast(msg, kind = '', icon = '') {
-    const d = document.createElement('div'); d.className = 'toast ' + kind; d.innerHTML = (icon ? svg(icon) : '') + '<span>' + esc(msg) + '</span>';
-    $('toasts').appendChild(d); setTimeout(() => d.remove(), 3100);
+    if (this.collect) { this.collect.push({ msg, icon }); return; }
+    this.tq.push({ msg, kind, icon }); this.pumpToasts();
+  },
+  pumpToasts() {
+    const box = $('toasts');
+    while (this.tq.length && box.children.length < ($('hud').hidden && $('modal').hidden ? 2 : 1)) {
+      const { msg, kind, icon } = this.tq.shift(), d = document.createElement('div'); d.className = 'toast ' + kind; d.innerHTML = (icon ? svg(icon) : '') + '<span>' + esc(msg) + '</span>';
+      box.appendChild(d); setTimeout(() => { d.remove(); this.pumpToasts(); }, this.tq.length ? 2000 : 3100);
+    }
   },
   confirm(msg, onYes) {
     this.modal('<h2>' + esc(msg) + '</h2><div class="row" style="margin-top:14px"><button class="btn bad grow" data-a="confirmYes">' + t('yes') + '</button><button class="btn grow" data-a="confirmNo">' + t('no') + '</button></div>', true);
@@ -247,7 +256,7 @@ function heroPanel(p, shop) {
     if (owned) act = equipped ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equip">${t('equip')}</button>`;
     else if (h.unlock.t === 'coins') act = `<button class="btn gold grow ${S().coins >= h.unlock.n ? '' : 'dis'}" data-a="buyHero">${svg('coin')} ${t('buy')} ${h.unlock.n}</button>`;
     else act = `<button class="btn dis grow">${svg('lock')} ${esc(unlockText(h))}</button>`;
-    body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div><div class="row">${act}</div>`;
+    body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div><div class="row act">${act}</div>`;
   } else {
     const list = tab === 'tint' ? TINTS : AURAS, ownList = tab === 'tint' ? S().ownTints : S().ownAuras, cur = tab === 'tint' ? S().tint : S().aura;
     body = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${cur === x.id ? 'sel' : ''}" data-a="item" data-k="${tab}" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
@@ -319,7 +328,7 @@ R.result = (r) => {
   const title = r.title || (win ? t('victory') : r.result === 'draw' ? t('draw') : r.gameOver ? t('gameOver') : t('defeat'));
   const rows = (r.rows || []).map(([k, v]) => `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>`).join('');
   const stars = r.stars != null ? `<div class="bigstars">${[0, 1, 2].map(i => svg('star', i < r.stars ? 'on' : '').replace('class="ic', `style="animation-delay:${0.4 + i * 0.35}s" class="ic`)).join('')}</div>` : '';
-  return `<div class="res glass"><h1 style="color:${win ? 'var(--gold)' : 'var(--bad)'}">${esc(title)}</h1>${r.sub ? '<p class="mut">' + esc(r.sub) + '</p>' : ''}${stars}${rows}<div class="stat"><span class="mut">${t('coins')}</span><span class="gold">${svg('coin')} <b id="coinCount">0</b></span></div><div class="btns">${(r.buttons || []).map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}">${b.icon ? svg(b.icon) : ''} ${b.label}</button>`).join('')}</div></div>`;
+  return `<div class="res glass"><h1 style="color:${win ? 'var(--gold)' : 'var(--bad)'}">${esc(title)}</h1>${r.sub ? '<p class="mut">' + esc(r.sub) + '</p>' : ''}${stars}${(r.awards || []).length ? '<div class="resawards">' + r.awards.slice(0, 4).map(a => '<span class="chip gold">' + (a.icon ? svg(a.icon) : '') + ' ' + esc(a.msg) + '</span>').join('') + (r.awards.length > 4 ? '<span class="chip gold">+' + (r.awards.length - 4) + '</span>' : '') + '</div>' : ''}${rows}<div class="stat"><span class="mut">${t('coins')}</span><span class="gold">${svg('coin')} <b id="coinCount">0</b></span></div><div class="btns">${(r.buttons || []).map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}">${b.icon ? svg(b.icon) : ''} ${b.label}</button>`).join('')}</div></div>`;
 };
 R.result.cls = 'dim bottom';
 R.result.post = (el, r) => {

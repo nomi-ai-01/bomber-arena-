@@ -298,12 +298,12 @@ function canRevive(g) {
 }
 function offerRevive(g) {
   const cost = main.run.mode === 'custom' ? 0 : REVIVE_COST;
-  main.state = 'revive'; input.enabled = false; input.clear(); UI.banner('');
+  main.state = 'revive'; input.enabled = false; input.clear(); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
   const m = UI.modal('<h2>' + t('reviveQ') + '</h2><p class="mut">' + t('reviveD') + '</p><div class="btns"><button class="btn gold big" id="rvYes">' + svg('heart') + ' ' + t('revive') + (cost ? ' (' + cost + ' ' + t('coins') + ')' : '') + '</button><button class="btn" id="rvNo">' + t('noThanks') + '</button></div>', true);
   m.onclick = null; // the choice must be made with one of the two buttons
   $('rvYes').onclick = () => {
     UI.closeModal(); main.run.revived = true; S().coins -= cost; store.persist(true);
-    g.revive(); main.state = 'play'; input.enabled = true; main.last = performance.now(); audio.play('shield');
+    g.revive(); main.state = 'play'; $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop'; input.enabled = true; main.last = performance.now(); audio.play('shield');
   };
   $('rvNo').onclick = declineRevive;
 }
@@ -317,6 +317,7 @@ function onFinished(g) {
   main.R.focusHero = true;
   audio.music(null); audio.play(win ? 'win' : 'lose');
   const custom = run.mode === 'custom';
+  UI.collect = [];
   if (!custom) { run.total += Math.floor(g.score); mergeStats(g, win); }
   run.attempts++;
   const xp = custom ? 0 : addXp((win ? 100 : 20) + Math.min(100, g.kills * 5));
@@ -378,9 +379,10 @@ function onFinished(g) {
     }
     award(coins);
   }
+  const awards = UI.collect || []; UI.collect = null;
   if (xp && m !== 'event') rows.push(['XP', '+' + xp]);
   if (!win && !sub && g.ps[0] && !g.ps[0].alive) { const c = String(g.ps[0].cause || ''); sub = t(c === 'self' ? 'dSelf' : c.startsWith('enemy:') || c === 'player' ? 'dEnemy' : 'dHazard'); }
-  const showRes = () => { UI.hud.show(false); UI.result({ result: g.result || 'lose', title, sub, stars, rows, coins, buttons, gameOver }); };
+  const showRes = () => { UI.hud.show(false); UI.result({ result: g.result || 'lose', title, sub, stars, rows, coins, buttons, gameOver, awards }); };
   setTimeout(() => { if (main.state === 'result') showRes(); }, win ? 500 : 250);
   if (!win && g.result === 'draw') { /* draw handled by title */ }
 }
@@ -462,10 +464,11 @@ function pause() {
   if (main.state !== 'play' || main.paused) return;
   if (main.run && main.run.online) { online.askLeave(); return; }
   main.paused = true; main.state = 'pause'; input.clear(); input.enabled = false; audio.pauseMusic(); UI.pauseScreen();
+  $('touch').hidden = true; $('touch2').hidden = true; // the pause menu has the screen to itself
 }
 function resume() {
   if (main.state !== 'pause') return;
-  UI.hideScreens(); UI.stack = []; main.paused = false; main.state = 'play'; input.enabled = true; main.last = performance.now(); audio.resumeMusic(); if (main.g) audio.music(trackFor(main.g));
+  UI.hideScreens(); UI.stack = []; main.paused = false; main.state = 'play'; $('touch').hidden = false; $('touch2').hidden = !(main.g && main.g.mode === 'coop'); input.enabled = true; main.last = performance.now(); audio.resumeMusic(); if (main.g) audio.music(trackFor(main.g));
 }
 function restartRun() {
   const run = main.run; if (!run) return; UI.hideScreens(); UI.closeModal();

@@ -19,7 +19,7 @@ export class Renderer2D {
     const x = this.x; x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const world = this.g ? WORLDS[this.g.worldIdx] : WORLDS[this.world];
     x.fillStyle = world.sky[1]; x.fillRect(0, 0, w, h);
-    if (!this.g) { x.fillStyle = this.spec ? this.spec.color : '#fff'; x.beginPath(); x.arc(w / 2, h / 2, Math.min(w, h) * 0.12, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 20px sans-serif'; x.textAlign = 'center'; x.fillText(this.spec ? this.spec.model : '', w / 2, h / 2 + Math.min(w, h) * 0.2); return; }
+    if (!this.g) return;
     const g = this.g, top = this.insets.top, bot = this.insets.bottom, fh = h - top - bot, T = Math.floor(Math.min(w / g.W, fh / g.H)), ox = (w - T * g.W) / 2, oy = top + (fh - T * g.H) / 2;
     const px = c2 => ox + c2 * T, py = r2 => oy + r2 * T;
     for (let y = 0; y < g.H; y++) for (let xx = 0; xx < g.W; xx++) {
