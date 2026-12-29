@@ -402,7 +402,7 @@ export class Game {
     const [x, y] = this.lc(p), it = this.items[y] && this.items[y][x];
     if (!it) return;
     if (p.ai && !(p.type === 'bomber' || p.type === 'trapper' || p.type === 'rival')) return;
-    if (p.ai && (ITEMS[it].bad || it === 'T' || it === 'Q' || it === 'D')) return;
+    if (p.ai && (ITEMS[it].bad || ['T', 'Q', 'D', 'C', 'L', 'Z', 'N'].includes(it))) return;
     this.items[y][x] = null;
     this.apply(p, it);
     this.emit('item', { x, y, it, human: p.human >= 0 });

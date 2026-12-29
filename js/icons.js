@@ -60,7 +60,7 @@ export const ICONS = {
   minus: 'M4 11h16v2H4z'
 };
 
-/* Every icon is a 3D-modelled picture (Microsoft Fluent Emoji, MIT licence) in ui/ic/.
+/* Every icon is an original glossy 3D-style picture made for this game, in ui/ic/.
  * The path data above is only a fallback for canvas badges drawn before the picture has arrived. */
 const DIR = new URL('../ui/ic/', import.meta.url).href;
 export const iconUrl = name => DIR + (ICONS[name] || EXTRA.includes(name) ? name : 'info') + '.webp';

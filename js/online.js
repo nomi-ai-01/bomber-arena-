@@ -18,7 +18,7 @@ let app = null;
 const O = { user: null, profile: null, room: null, match: null, busy: false };
 const JOIN_KEY = 'bomber-join', EMOTES = ['👋', '😂', '😎', '😡', '💣', '👏'];
 const QUICK_ALONE = 30, QUICK_JOINED = 10; // seconds before a quick match starts by itself
-const LEAGUES = [[1200, 'Diamond', '💎'], [600, 'Gold', '🥇'], [200, 'Silver', '🥈'], [0, 'Bronze', '🥉']];
+const LEAGUES = [[1200, 'Diamond', svg('hex')], [600, 'Gold', svg('crown')], [200, 'Silver', svg('medal')], [0, 'Bronze', svg('shield')]];
 const league = n => LEAGUES.find(l => (n | 0) >= l[0]);
 const pending = {
   get() { try { const v = JSON.parse(localStorage.getItem(JOIN_KEY)); return v && Date.now() - v.at < 15 * 60000 ? v.code : ''; } catch (e) { return ''; } },
@@ -65,7 +65,7 @@ screens.online = () => {
   }
   const p = O.profile;
   return bar('Online') + `<div class="scroll netlobby"><div class="netcol">
-    <div class="card glass netcard"><h3>${esc(p.name)}</h3><p class="mut small">${p.trophies !== undefined ? league(p.trophies)[2] + ' ' + league(p.trophies)[1] + ' · 🏆 ' + (p.trophies | 0) + ' · ' : ''}${L('Matches', 'Muqablay')}: ${p.games} · ${L('Wins', 'Jeet')}: ${p.wins}</p>
+    <div class="card glass netcard"><h3>${esc(p.name)}</h3><p class="mut small">${p.trophies !== undefined ? league(p.trophies)[2] + ' ' + league(p.trophies)[1] + ' · ' + svg('trophy') + ' ' + (p.trophies | 0) + ' · ' : ''}${L('Matches', 'Muqablay')}: ${p.games} · ${L('Wins', 'Jeet')}: ${p.wins}</p>
       <div class="row"><button class="btn sm grow" data-a="netName">${L('Change name', 'Naam badlein')}</button><button class="btn sm grow" data-a="netTop">${L('Top players', 'Behtareen khilari')}</button><button class="btn sm grow" data-a="netOut">${L('Sign out', 'Logout')}</button></div></div>
     <div class="card glass netcard">${btn('netQuick', 'gold', L('Quick match', 'Foran muqabla'), 'play')}${btn('netCreate', 'pri', L('Create room', 'Room banayein'), 'plus')}</div></div><div class="netcol">
     <div class="card glass netcard"><h3>${L('Join a friend', 'Dost ke room mein jayein')}</h3>
@@ -272,7 +272,7 @@ export const online = {
     }
     showEmotes(false); UI.hud.show(false);
     UI.modal(`<h2>${won ? L('You win!', 'Aap jeet gaye!') : draw ? L('Draw', 'Barabar') : L('You lose', 'Aap haar gaye')}</h2>
-      <p class="mut">${champ && !won && champ !== mine ? esc(champ.name) + ' ' + L('won the match.', 'jeet gaya.') + ' ' : ''}+${coins} ${L('coins', 'sikkay')}${cup ? ' · ' + (cup > 0 ? '+' : '') + cup + ' 🏆' : ''}</p>
+      <p class="mut">${champ && !won && champ !== mine ? esc(champ.name) + ' ' + L('won the match.', 'jeet gaya.') + ' ' : ''}+${coins} ${L('coins', 'sikkay')}${cup ? ' · ' + (cup > 0 ? '+' : '') + cup + ' ' + svg('trophy') : ''}</p>
       <div class="btns"><button class="btn pri big" data-a="netLobby">${L('Back to room', 'Room mein wapas')}</button><button class="btn" data-a="netLeave">${L('Leave', 'Niklein')}</button></div>`, true);
     $('modal').onclick = e => { const a = e.target.closest('[data-a]'); if (a) actions[a.dataset.a](a); };
     if (m.host) { O.room.ch.send('s', { id: m.id, s: snapshot(g, m.mem, []) }); net.setRoom(O.room.code, 'waiting').catch(() => {}); }
@@ -292,7 +292,7 @@ Object.assign(actions, {
     const all = a.dataset.v === 'all';
     busy(async () => {
       const has = O.profile.trophies !== undefined, list = await (has ? net.topPlayers(all ? null : weekKey()) : net.topPlayers(null));
-      const rows = list.map((p, i) => `<div class="netrow"><b>${i + 1}. ${esc(p.name)}</b><span class="chip s">🏆 ${(all ? p.trophies : p.week_trophies) | 0} · ${p.wins | 0}/${p.games | 0}</span></div>`).join('');
+      const rows = list.map((p, i) => `<div class="netrow"><b>${i + 1}. ${esc(p.name)}</b><span class="chip s">${svg('trophy')} ${(all ? p.trophies : p.week_trophies) | 0} · ${p.wins | 0}/${p.games | 0}</span></div>`).join('');
       UI.modal(`<h2>${L('Top players', 'Behtareen khilari')}</h2><div class="seg netseg"><button class="${all ? '' : 'on'}" data-a="netTop" data-v="week">${L('This week', 'Is hafte')}</button><button class="${all ? 'on' : ''}" data-a="netTop" data-v="all">${L('All time', 'Hamesha')}</button></div>${rows || '<p class="mut">' + L('No matches yet.', 'Abhi koi muqabla nahi hua.') + '</p>'}<div class="btns"><button class="btn pri" data-a="closeM">OK</button></div>`, true);
     });
   },
@@ -361,7 +361,7 @@ function showEmotes(on) {
   let el = $('emotes');
   if (!el) {
     el = document.createElement('div'); el.id = 'emotes';
-    el.innerHTML = '<div class="erow">' + EMOTES.map((e, i) => `<button data-a="netEmote" data-v="${i}">${e}</button>`).join('') + '</div><button class="ebtn" data-a="netEmoteOpen" aria-label="Emotes">😀</button>';
+    el.innerHTML = '<div class="erow">' + EMOTES.map((e, i) => `<button data-a="netEmote" data-v="${i}">${e}</button>`).join('') + '</div><button class="ebtn" data-a="netEmoteOpen" aria-label="Emotes">' + svg('ghost') + '</button>';
     el.onclick = e => { const b = e.target.closest('[data-a]'); if (b) actions[b.dataset.a](b); };
     const feed = document.createElement('div'); feed.id = 'emoteFeed';
     $('toasts').parentNode.append(el, feed);
