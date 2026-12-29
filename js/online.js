@@ -12,7 +12,7 @@ import { STAGES, WORLDS, HEROES, TINTS, AURAS, ENEMY_TYPES, VERSION } from './co
 const L = (en, rm) => (getLang() === 'rm' ? rm : en);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SEND_EVERY = 0.1; // seconds between snapshots (the free server allows about 100 messages a second)
+const SEND_EVERY = 0.066; // seconds between snapshots (the free server allows about 100 messages a second)
 
 let app = null;
 const O = { user: null, profile: null, room: null, match: null, busy: false };
@@ -207,6 +207,7 @@ function onMsg(r, ev, p) {
   else if (ev === 'ready' && m.host) { m.ready.add(p.uid); if (m.g) checkGo(m); }
   else if (ev === 'go' && !m.host) { m.go = true; m.lastSnap = performance.now(); app.netGo(); }
   else if (ev === 'in' && m.host && m.g) {
+    m.acc = SEND_EVERY; // answer a button press on the very next frame
     const slot = m.slots[p.uid]; if (!slot) return;
     const last = m.seen[p.uid] || (m.seen[p.uid] = { b: 0, t: 0, n: 0 });
     if (p.n <= last.n) return; last.n = p.n;

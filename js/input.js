@@ -97,7 +97,7 @@ export function initTouch() {
     const steer = e => {
       const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
       const d = dirFromVec(dx, dy, r.width * 0.09); let side = -1;
-      if (d >= 0) { const h = d === 1 || d === 3, minor = Math.abs(h ? dy : dx), major = Math.abs(h ? dx : dy); if (minor > major * 0.5) side = h ? (dy > 0 ? 2 : 0) : (dx > 0 ? 1 : 3); }
+      if (d >= 0) { const h = d === 1 || d === 3, minor = Math.abs(h ? dy : dx), major = Math.abs(h ? dx : dy); if (minor > major * 0.85) side = h ? (dy > 0 ? 2 : 0) : (dx > 0 ? 1 : 3); }
       const k = key + e.pointerId;
       if (d === input.sources[k] && side === input.sources[k + 's']) return;
       setDir(pi, k, -1); setDir(pi, k + 's', side); setDir(pi, k, d); light(d, side);
