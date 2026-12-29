@@ -1,6 +1,7 @@
 /* Bomber Arena 3D - application orchestrator: boot, game loop, progression, tutorial, results. */
 import { Game } from './engine.js';
 import { FX } from './fx.js';
+import * as pro from './pro.js';
 import { input, initInput, initTouch, pollGamepad } from './input.js';
 import { UI, dailyInfo } from './ui.js';
 import * as audio from './audio.js';
@@ -266,6 +267,7 @@ function frame(now) {
   if (S().cfg.limit30 && main.state === 'play' && now - (main.drawn || 0) < 31) { main.held = (main.held || 0) + dt; return; }
   main.drawn = now; countFps(now);
   const extra = (main.state === 'menu' ? main.skipped || 0 : 0) + (main.held || 0); main.skipped = 0; main.held = 0;
+  try { pro.tick(main, S().cfg.muted); } catch (e) { console.error(e); }
   try { main.R.frame(dt + extra, S().cfg.limit30 ? 0 : raw); } catch (e) { if (main.warned !== e.message) { main.warned = e.message; console.error(e); } }
 }
 

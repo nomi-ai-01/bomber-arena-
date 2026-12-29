@@ -322,7 +322,7 @@ R.settings = (p) => {
     + `<p class="mut small" style="text-align:center">Bomber Arena 3D v${VERSION} · <a href="privacy.html" style="color:#8fe3ff">Privacy</a></p>`;
   return topbar(t('settings'), { coins: false }) + '<div class="stabs">' + TABS.map(([k, ic, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-a="stab" data-t="${k}">${svg(ic)}<span>${l}</span></button>`).join('') + `</div><div class="scroll">${body}</div>`;
 };
-R.pause = () => `<div class="res glass" style="margin:auto"><h1>${t('paused')}</h1><div class="btns"><button class="btn pri big" data-a="resume">${svg('play')} ${t('resume')}</button><button class="btn" data-a="restart">${svg('refresh')} ${t('restart')}</button><button class="btn" data-a="settings">${svg('settings')} ${t('settings')}</button><button class="btn bad" data-a="toHome">${svg('home')} ${t('home')}</button></div></div>`;
+R.pause = () => `<div class="res glass" style="margin:auto"><h1>${t('paused')}</h1><div class="btns"><button class="btn pri big" data-a="resume">${svg('play')} ${t('resume')}</button><button class="btn" data-a="restart">${svg('refresh')} ${t('restart')}</button><button class="btn" data-a="settings">${svg('settings')} ${t('settings')}</button><button class="btn" id="proEdit">Move buttons</button><button class="btn bad" data-a="toHome">${svg('home')} ${t('home')}</button></div></div>`;
 R.pause.cls = 'dim center';
 R.result = (r) => {
   const win = r.result === 'win';

@@ -4,15 +4,15 @@ export const input = {
   onPress: null, onCam: null,
   press(pi, d) { if (this.onPress) this.onPress(pi, d); const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); h.push(d); },
   release(pi, d) { const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); },
-  clearDirs() { this.held[0].length = 0; this.held[1].length = 0; this.sources = {}; },
+  clearDirs() { this.held[0].length = 0; this.held[1].length = 0; this.sources = {}; down.clear(); for (const f of this.resets) f(); },
+  resets: [],
   clear() { this.clearDirs(); this.bomb[0] = this.bomb[1] = 0; },
   act(a) { if (this.onAction) this.onAction(a); }
 };
 
-const KEYMAP = { w: [0, 0], s: [0, 2], a: [0, 3], d: [0, 1], ArrowUp: [0, 0], ArrowDown: [0, 2], ArrowLeft: [0, 3], ArrowRight: [0, 1] };
-const KEYMAP2 = { ArrowUp: [1, 0], ArrowDown: [1, 2], ArrowLeft: [1, 3], ArrowRight: [1, 1] };
-const KEYMAP1_COOP = { w: [0, 0], s: [0, 2], a: [0, 3], d: [0, 1] };
-const down = new Set();
+const KEYMAP = { KeyW: [0, 0], KeyS: [0, 2], KeyA: [0, 3], KeyD: [0, 1], ArrowUp: [0, 0], ArrowDown: [0, 2], ArrowLeft: [0, 3], ArrowRight: [0, 1] };
+const KEYMAP_COOP = { ...KEYMAP, ArrowUp: [1, 0], ArrowDown: [1, 2], ArrowLeft: [1, 3], ArrowRight: [1, 1] };
+const down = new Map(); // physical key -> [player, direction] it pressed
 
 export function initInput() {
   input.sources = {};
@@ -29,19 +29,19 @@ export function initInput() {
     if (k === '-') { input.act('zoomOut'); return; }
     if (k === '0') { input.act('view'); return; }
     if (!input.enabled) return;
-    const map = input.coop ? (KEYMAP2[k] || KEYMAP1_COOP[k]) : KEYMAP[k];
-    if (map) { down.add(k); input.press(map[0], map[1]); return; }
+    const map = (input.coop ? KEYMAP_COOP : KEYMAP)[e.code];
+    if (map) { down.set(e.code, map); input.press(map[0], map[1]); return; }
     if (k === ' ' || k === 'b') { input.bomb[0]++; e.preventDefault(); return; }
     if (k === 'Enter') { if (input.coop) input.bomb[1]++; else input.act('enter'); return; }
     if (k === 'q' && input.coop) input.bomb[1]++;
   });
   addEventListener('keyup', e => {
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const map = input.coop ? (KEYMAP2[k] || KEYMAP1_COOP[k]) : KEYMAP[k];
-    if (map) { down.delete(k); input.release(map[0], map[1]); }
+    const map = down.get(e.code); if (!map) return;
+    down.delete(e.code);
+    if (![...down.values()].some(m => m[0] === map[0] && m[1] === map[1])) input.release(map[0], map[1]);
   });
-  addEventListener('blur', () => { down.clear(); input.clear(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { down.clear(); input.clear(); input.act('hidden'); } });
+  addEventListener('blur', () => { input.clear(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { input.clear(); input.act('hidden'); } });
 }
 
 /* ---------- touch controls ---------- */
@@ -62,7 +62,8 @@ export function initTouch() {
   };
   /* floating joystick */
   joy.addEventListener('pointerdown', e => {
-    if (input.mode !== 'joy' || joyId !== null) return;
+    if (input.mode !== 'joy' || (joyId !== null && !e.isPrimary)) return;
+    if (joyId !== null) joyEnd({ pointerId: joyId }); // a first finger means the old one is gone
     joyId = e.pointerId; joy.setPointerCapture(joyId); const r = joy.getBoundingClientRect();
     ox = e.clientX; oy = e.clientY; knob.style.opacity = 1;
     knob.style.left = (ox - r.left) + 'px'; knob.style.top = (oy - r.top) + 'px'; $('joyBase').style.left = knob.style.left; $('joyBase').style.top = knob.style.top; $('joyBase').style.opacity = 1;
@@ -87,7 +88,8 @@ export function initTouch() {
     if (d !== curJ || side !== curK) { curJ = d; curK = side; setDir(0, 'joy', -1); setDir(0, 'joy2', side); setDir(0, 'joy', d); }
   });
   const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; curJ = curK = -1; setDir(0, 'joy', -1); setDir(0, 'joy2', -1); knob.style.opacity = 0.35; $('joyBase').style.opacity = 0.35; knob.style.left = '50%'; knob.style.top = '50%'; $('joyBase').style.left = '50%'; $('joyBase').style.top = '50%'; };
-  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd); joy.addEventListener('lostpointercapture', joyEnd);
+  input.resets.push(() => { curJ = curK = curS = -1; });
   /* arrow pad: the whole pad area steers by angle, so a thumb can slide or miss a button without stopping */
   const pad4 = (el, pi, key, active) => {
     const ids = new Set(), arrows = [...el.querySelectorAll('[data-d]')];
@@ -100,6 +102,7 @@ export function initTouch() {
       if (d === input.sources[k] && side === input.sources[k + 's']) return;
       setDir(pi, k, -1); setDir(pi, k + 's', side); setDir(pi, k, d); light(d, side);
     };
+    input.resets.push(() => light(-2, -2));
     el.addEventListener('pointerdown', e => { if (!active()) return; el.setPointerCapture(e.pointerId); ids.add(e.pointerId); steer(e); e.preventDefault(); });
     el.addEventListener('pointermove', e => { if (ids.has(e.pointerId)) steer(e); });
     const end = e => { if (!ids.delete(e.pointerId)) return; setDir(pi, key + e.pointerId, -1); setDir(pi, key + e.pointerId + 's', -1); light(-2, -2); };
@@ -132,6 +135,7 @@ export function initTouch() {
   const onArena = e => !e.target.closest('button, .screen, .touch .dpad, .joy, #hud, #modal');
   const two = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   let last = null;
+  stage.addEventListener('pointerdown', e => { if (e.isPrimary && e.pointerType === 'touch') { touches.clear(); last = null; } }, true);
   stage.addEventListener('pointerdown', e => {
     if (!input.enabled || !onArena(e)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -150,12 +154,13 @@ export function initTouch() {
 }
 
 /* ---------- gamepad ---------- */
-const pad = [{ dir: -1, a: false }, { dir: -1, a: false }];
-let startHeld = false;
+const pad = [0, 1].map(() => ({ dir: -1, a: false, start: false }));
+input.resets.push(() => { pad[0].dir = pad[1].dir = -1; });
 export function pollGamepad() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
   for (let i = 0; i < 2; i++) {
-    const gp = gps[i]; if (!gp) continue;
+    const gp = gps[i];
+    if (!gp) { if (pad[i].dir >= 0) { input.release(input.coop ? i : 0, pad[i].dir); pad[i].dir = -1; } continue; } // unplugged while held
     const pi = input.coop ? i : 0; if (i === 1 && !input.coop) continue;
     let d = -1; const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     if (Math.hypot(ax, ay) > 0.5) d = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 1 : 3) : (ay > 0 ? 2 : 0);
@@ -163,10 +168,10 @@ export function pollGamepad() {
     if (gp.buttons[13] && gp.buttons[13].pressed) d = 2; if (gp.buttons[14] && gp.buttons[14].pressed) d = 3;
     if (d !== pad[i].dir) { if (pad[i].dir >= 0) input.release(pi, pad[i].dir); if (d >= 0) input.press(pi, d); pad[i].dir = d; }
     const a = !!((gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[2] && gp.buttons[2].pressed));
-    if (a && !pad[i].a) input.bomb[pi]++;
+    if (a && !pad[i].a && input.enabled) input.bomb[pi]++;
     pad[i].a = a;
     const st = !!(gp.buttons[9] && gp.buttons[9].pressed);
-    if (st && !startHeld) input.act('pause');
-    startHeld = st;
+    if (st && !pad[i].start) input.act('pause');
+    pad[i].start = st;
   }
 }

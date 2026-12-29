@@ -605,6 +605,12 @@ export class Game {
     if (b.bt > 0) return;
     const prog = 1 - b.hp / b.hpMax;
     b.bt = Math.max(2.2, 5.0 - prog * 2.2);
+    const phase = prog >= 0.6 ? 3 : prog >= 0.3 ? 2 : 1;
+    if (phase > (b.phase || 1)) { // announce, then give the player a moment before the fiercer attacks
+      b.phase = phase; this.phaseUp = true; b.bt = 1.5;
+      this.note(b.cx, b.cy, phase === 3 ? 'FINAL PHASE!' : 'PHASE 2!', '#ff5d73'); return;
+    }
+    if (phase === 3) b.bt *= 0.85;
     const t = this.decoy || this.humans().sort((a, c) => (Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy)) - (Math.abs(c.cx - b.cx) + Math.abs(c.cy - b.cy)))[0];
     if (!t) return;
     const pat = b.boss.pattern;
