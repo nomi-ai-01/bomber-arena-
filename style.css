@@ -607,3 +607,7 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 .tapfx{position:fixed;z-index:99;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;border:2px solid #fff;animation:tapA .45s ease-out forwards}
 .tapfx::after{content:"";position:absolute;left:4px;top:4px;width:2px;height:2px;border-radius:50%;box-shadow:0 -16px 0 1px #ffd23d,14px -8px 0 1px #5ad0ff,14px 9px 0 1px #ff5d73,0 17px 0 1px #4ade80,-14px 9px 0 1px #c46bff,-14px -8px 0 1px #fff}
 @keyframes tapA{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+
+/* 5.7: keep the whole hero (head too) visible above the Heroes / Shop panel, and the home badge off the hero */
+.home .logo .l3{display:none}
+@media (orientation:portrait){.screen.hs>.glass{max-height:50%;overflow-y:auto;touch-action:pan-y}}
