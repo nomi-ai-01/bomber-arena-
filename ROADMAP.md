@@ -5,12 +5,20 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
+## v5.2.0 - online engagement (step 1)
+- Quick match (public rooms, khud shuru; akelay hon to bots), invite link ?room=CODE, match mein emotes.
+- Trophies + leagues, haftawar aur hamesha wala leaderboard (sirf 2+ asli players par trophies).
+- Rozana muft lucky spin. Account delete (game mein + delete-account.html).
+- User ko supabase/schema.sql dobara chalani hai.
+- Faisla: shuru mein kuch bhi paid nahi; paid cheezen baad mein jab players zyada hon.
+- Baqi: naye worlds/bosses/modes, phir Android app (TWA, API 36) + 12 testers 14 din, phir shop/ads (coins ka server par hisaab zaroori).
+
 ## v5.1.0 - UI polish
 - Har screen ka layout check 6 phone sizes (320x568 se 851x393), EN + Roman Urdu: koi text/button bahar nahi.
 - Achievement messages result card ke andar; baqi toasts line mein ek ek kar ke.
 - Pause/revive par touch buttons chupte hain; choti screen par HUD/heading/button theek.
 
-## Abhi (v5.1.0)
+## Abhi (v5.2.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
 3D menus, 3D icons (ui/ic), 3D headings (js/text3d.js), 3D logo, 6-tab settings, offline PWA.
 

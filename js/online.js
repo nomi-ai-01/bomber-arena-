@@ -3,7 +3,7 @@
 import { UI, screens, actions } from './ui.js';
 import * as net from './net.js';
 import { newSender, snapshot, applySnapshot, predict } from './netsync.js';
-import { S, persist, cleanName } from './storage.js';
+import { S, persist, cleanName, weekKey } from './storage.js';
 import { getLang } from './i18n.js';
 import { input } from './input.js';
 import { svg } from './icons.js';
@@ -16,6 +16,14 @@ const SEND_EVERY = 0.1; // seconds between snapshots (the free server allows abo
 
 let app = null;
 const O = { user: null, profile: null, room: null, match: null, busy: false };
+const JOIN_KEY = 'bomber-join', EMOTES = ['👋', '😂', '😎', '😡', '💣', '👏'];
+const QUICK_ALONE = 30, QUICK_JOINED = 10; // seconds before a quick match starts by itself
+const LEAGUES = [[1200, 'Diamond', '💎'], [600, 'Gold', '🥇'], [200, 'Silver', '🥈'], [0, 'Bronze', '🥉']];
+const league = n => LEAGUES.find(l => (n | 0) >= l[0]);
+const pending = {
+  get() { try { const v = JSON.parse(localStorage.getItem(JOIN_KEY)); return v && Date.now() - v.at < 15 * 60000 ? v.code : ''; } catch (e) { return ''; } },
+  set(code) { try { if (code) localStorage.setItem(JOIN_KEY, JSON.stringify({ code, at: Date.now() })); else localStorage.removeItem(JOIN_KEY); } catch (e) { /* private mode */ } }
+};
 
 /* ---------- account ---------- */
 const fail = e => { console.warn('online', e); const [en, rm] = net.explain(e); UI.toast(L(en, rm), 'bad'); };
@@ -34,6 +42,7 @@ async function loadUser() {
     const name = cleanName(S().name) || cleanName(String(meta.full_name || meta.name || '').split(' ')[0]) || 'Player' + Math.floor(100 + Math.random() * 900);
     profile = { name, hero: S().hero, wins: 0, games: 0 };
     await net.saveProfile(user.id, profile);
+    profile = await net.getProfile(user.id) || profile; // picks up the columns the database fills in itself
   }
   O.user = user; O.profile = profile; // only signed in once the database answered too
   S().name = profile.name; persist(true);
@@ -56,12 +65,13 @@ screens.online = () => {
   }
   const p = O.profile;
   return bar('Online') + `<div class="scroll netlobby"><div class="netcol">
-    <div class="card glass netcard"><h3>${esc(p.name)}</h3><p class="mut small">${L('Matches', 'Muqablay')}: ${p.games} · ${L('Wins', 'Jeet')}: ${p.wins}</p>
+    <div class="card glass netcard"><h3>${esc(p.name)}</h3><p class="mut small">${p.trophies !== undefined ? league(p.trophies)[2] + ' ' + league(p.trophies)[1] + ' · 🏆 ' + (p.trophies | 0) + ' · ' : ''}${L('Matches', 'Muqablay')}: ${p.games} · ${L('Wins', 'Jeet')}: ${p.wins}</p>
       <div class="row"><button class="btn sm grow" data-a="netName">${L('Change name', 'Naam badlein')}</button><button class="btn sm grow" data-a="netTop">${L('Top players', 'Behtareen khilari')}</button><button class="btn sm grow" data-a="netOut">${L('Sign out', 'Logout')}</button></div></div>
-    <div class="card glass netcard">${btn('netCreate', 'pri', L('Create room', 'Room banayein'), 'plus')}</div></div><div class="netcol">
+    <div class="card glass netcard">${btn('netQuick', 'gold', L('Quick match', 'Foran muqabla'), 'play')}${btn('netCreate', 'pri', L('Create room', 'Room banayein'), 'plus')}</div></div><div class="netcol">
     <div class="card glass netcard"><h3>${L('Join a friend', 'Dost ke room mein jayein')}</h3>
       <input id="netcode" class="txtin netcode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE">
       ${btn('netJoin', 'gold', L('Join', 'Shamil hon'), 'play')}</div>
+    <button class="btn sm netdel" data-a="netDelete">${L('Delete my account', 'Mera account mitayein')}</button>
   </div></div>`;
 };
 
@@ -74,7 +84,7 @@ screens.lobby = () => {
     ? `<div class="row wrap networlds">${WORLDS.map((w, i) => `<button class="btn sm ${i === r.world ? 'pri' : ''}" data-a="netWorld" data-v="${i}" ${r.host ? '' : 'disabled'}>${w.name}</button>`).join('')}</div>`
     : `<div class="row netstage"><button class="ib" data-a="netStage" data-v="-1" ${r.host ? '' : 'disabled'}>${svg('left')}</button><b class="grow">${r.stage + 1}. ${esc(STAGES[r.stage].name)}</b><button class="ib" data-a="netStage" data-v="1" ${r.host ? '' : 'disabled'}>${svg('right')}</button></div>`;
   return bar(L('Room', 'Room')) + `<div class="scroll netlobby"><div class="netcol">
-    <div class="card glass netcard"><span class="mut small">${L('Send this code to your friends', 'Yeh code doston ko bhejein')}</span><div class="bigcode">${r.code}</div><button class="btn sm" data-a="netShare">${svg('share')} ${L('Share', 'Bhejein')}</button></div>
+    <div class="card glass netcard"><span class="mut small">${L('Send this code to your friends', 'Yeh code doston ko bhejein')}</span><div class="bigcode">${r.code}</div>${r.count != null ? '<p class="netcount">' + countText(r) + '</p>' : ''}<button class="btn sm" data-a="netShare">${svg('share')} ${L('Invite friends', 'Doston ko bulayein')}</button></div>
     <div class="card glass netcard">${rows.join('')}</div></div><div class="netcol">
     <div class="card glass netcard">${seg('netKind', r.kind, [['battle', L('Battle', 'Muqabla')], ['coop', L('Co-op (2)', 'Mil kar (2)')]])}${world}
       ${r.kind === 'battle' ? seg('netBots', r.bots ? 'y' : 'n', [['y', L('With bots', 'Bots ke saath')], ['n', L('Friends only', 'Sirf dost')]]) : ''}</div>
@@ -83,16 +93,43 @@ screens.lobby = () => {
 };
 
 /* ---------- rooms ---------- */
-async function enterRoom(code, isHost) {
-  const r = O.room = { code, host: isHost, members: [], kind: 'battle', bots: true, world: 0, stage: 0, at: Date.now(), ch: null };
-  r.ch = await net.openChannel(code, me(isHost, r.at), { members: list => onMembers(r, list), msg: (ev, p) => onMsg(r, ev, p) });
-  UI.screen('lobby', {}, { replace: true, noPush: true });
+async function enterRoom(code, isHost, hidden) {
+  const r = O.room = { code, host: isHost, members: [], kind: 'battle', bots: true, world: 0, stage: 0, at: Date.now(), ch: null, count: null, hidden };
+  try { r.ch = await net.openChannel(code, me(isHost, r.at), { members: list => onMembers(r, list), msg: (ev, p) => onMsg(r, ev, p) }); }
+  catch (e) { O.room = null; if (isHost) net.dropRoom(code).catch(() => {}); throw e; }
+  if (!hidden) UI.screen('lobby', {}, { replace: true, noPush: true });
+  return r;
 }
+/* quick match: a public room with a live host, or else our own public room that starts by itself */
+async function quickMatch() {
+  for (const found of await net.quickRooms(O.user.id)) {
+    const r = await enterRoom(found.code, false, true);
+    for (let i = 0; i < 20 && O.room === r && !r.members.some(m => m.host); i++) await new Promise(ok => setTimeout(ok, 200));
+    if (O.room !== r) continue;
+    if (r.members.some(m => m.host) && r.members.length <= 4) { r.hidden = false; UI.screen('lobby', {}, { replace: true, noPush: true }); return; }
+    await leaveRoom(true); // the host is gone
+  }
+  const r = await enterRoom(await net.createRoom(true), true);
+  r.world = Math.floor(Math.random() * WORLDS.length); r.count = QUICK_ALONE;
+  r.timer = setInterval(() => tickQuick(r), 1000);
+  sendSetup(r); UI.refresh();
+}
+const countText = r => r.members.length > 1 ? L('Starting in ', 'Shuru hoga: ') + r.count + 's' : L('Finding players… bots join in ', 'Khilari dhoond rahe hain… bots aayenge: ') + r.count + 's';
+function stopQuick(r) { clearInterval(r.timer); r.timer = null; r.count = null; }
+function tickQuick(r) {
+  if (O.room !== r || O.match) { stopQuick(r); return; }
+  if (r.members.length > 1) r.count = Math.min(r.count, QUICK_JOINED);
+  r.count--;
+  if (r.count <= 0) { stopQuick(r); sendSetup(r); actions.netStart(); if (!O.match) UI.refresh(); return; }
+  sendSetup(r); showCount(r);
+}
+const showCount = r => { const el = document.querySelector('.screen:not(.out) .netcount'); if (el && r.count != null) el.textContent = countText(r); else if (UI.curName === 'lobby') UI.refresh(); };
 function onMembers(r, list) {
   if (O.room !== r) return;
   list.sort((a, b) => (b.host - a.host) || (a.at - b.at) || (a.uid < b.uid ? -1 : 1));
   const hadHost = r.members.some(m => m.host);
   r.members = list.slice(0, 4);
+  if (r.hidden && !r.members.some(m => m.host)) return; // still looking for the host of a public room
   const full = !r.host && list.length > 4 && !r.members.some(m => m.uid === O.user.id);
   if (full) { UI.toast(L('The room is full', 'Room bhar chuka hai'), 'bad'); leaveRoom(); return; }
   if (r.host) sendSetup(r);
@@ -101,10 +138,10 @@ function onMembers(r, list) {
   if (m && m.host) for (const [uid, slot] of Object.entries(m.slots)) if (!list.some(x => x.uid === uid)) dropPlayer(m, +slot);
   if (UI.curName === 'lobby') UI.refresh();
 }
-const sendSetup = r => r.ch && r.ch.send('setup', { kind: r.kind, bots: r.bots, world: r.world, stage: r.stage });
+const sendSetup = r => r.ch && r.ch.send('setup', { kind: r.kind, bots: r.bots, world: r.world, stage: r.stage, count: r.count });
 async function leaveRoom(silent) {
   const r = O.room; if (!r) return;
-  O.room = null;
+  O.room = null; stopQuick(r); showEmotes(false);
   if (O.match) { O.match = null; app.netQuit(); }
   if (r.ch) r.ch.leave();
   if (r.host) net.dropRoom(r.code).catch(() => {});
@@ -133,6 +170,7 @@ async function beginMatch(r, info) {
   const slot = info.slots[O.user.id];
   if (slot === undefined) { UI.toast(L('A match is running. Wait for the next one.', 'Khel jari hai. Agle ka intezar karein.'), ''); return; }
   const m = O.match = { id: info.id, host: r.host, slot, slots: info.slots, ready: new Set(), go: false, g: null, mem: null, pend: [], acc: 0, seen: {}, bombs: 0, sentKey: '', sentAt: 0, lastSnap: performance.now(), over: false, tapN: 0, tap: null };
+  stopQuick(r); showEmotes(true);
   const cfg = { ...info.cfg, local: slot };
   const g = await app.netStart(cfg, { host: m.host, slot });
   if (O.match !== m || !g) return;
@@ -160,8 +198,11 @@ function dropPlayer(m, slot) {
 function onMsg(r, ev, p) {
   if (O.room !== r || !p) return;
   const m = O.match;
-  if (ev === 'setup' && !r.host) { Object.assign(r, { kind: p.kind === 'coop' ? 'coop' : 'battle', bots: !!p.bots, world: p.world % WORLDS.length | 0, stage: p.stage % STAGES.length | 0 }); if (UI.curName === 'lobby') UI.refresh(); }
+  if (ev === 'setup' && !r.host) { Object.assign(r, { kind: p.kind === 'coop' ? 'coop' : 'battle', bots: !!p.bots, world: p.world % WORLDS.length | 0, stage: p.stage % STAGES.length | 0 });
+    const had = r.count != null; r.count = Number.isFinite(p.count) ? Math.max(0, p.count | 0) : null;
+    if (UI.curName === 'lobby') { if (had && r.count != null) showCount(r); else UI.refresh(); } }
   else if (ev === 'start' && !r.host && (!m || m.id !== p.id)) { if (m) { O.match = null; app.netQuit(); } beginMatch(r, p).catch(fail); }
+  else if (ev === 'emote') showEmote(r, p);
   else if (!m || p.id !== m.id) return;
   else if (ev === 'ready' && m.host) { m.ready.add(p.uid); if (m.g) checkGo(m); }
   else if (ev === 'go' && !m.host) { m.go = true; m.lastSnap = performance.now(); app.netGo(); }
@@ -218,10 +259,20 @@ export const online = {
     const champ = g.mode === 'battle' ? g.ps.find(p => p.alive) : null;
     const coins = won ? 40 : 10;
     S().coins += coins; persist(true);
-    if (O.profile) { O.profile.games++; if (won) O.profile.wins++; net.saveProfile(O.user.id, O.profile).catch(() => {}); }
-    UI.hud.show(false);
+    let cup = 0;
+    if (O.profile) {
+      const p = O.profile; p.games++; if (won) p.wins++;
+      // trophies only when real people played each other, so bots cannot be farmed
+      if (p.trophies !== undefined && Object.keys(m.slots).length > 1) {
+        const next = Math.max(0, (p.trophies | 0) + (won ? (g.mode === 'battle' ? 30 : 15) : g.mode === 'battle' ? -10 : 0));
+        cup = next - (p.trophies | 0); p.trophies = next;
+        const w = weekKey(); p.week_trophies = Math.max(0, (p.week === w ? p.week_trophies | 0 : 0) + cup); p.week = w;
+      }
+      net.saveProfile(O.user.id, p).catch(() => {});
+    }
+    showEmotes(false); UI.hud.show(false);
     UI.modal(`<h2>${won ? L('You win!', 'Aap jeet gaye!') : draw ? L('Draw', 'Barabar') : L('You lose', 'Aap haar gaye')}</h2>
-      <p class="mut">${champ && !won && champ !== mine ? esc(champ.name) + ' ' + L('won the match.', 'jeet gaya.') + ' ' : ''}+${coins} ${L('coins', 'sikkay')}</p>
+      <p class="mut">${champ && !won && champ !== mine ? esc(champ.name) + ' ' + L('won the match.', 'jeet gaya.') + ' ' : ''}+${coins} ${L('coins', 'sikkay')}${cup ? ' · ' + (cup > 0 ? '+' : '') + cup + ' 🏆' : ''}</p>
       <div class="btns"><button class="btn pri big" data-a="netLobby">${L('Back to room', 'Room mein wapas')}</button><button class="btn" data-a="netLeave">${L('Leave', 'Niklein')}</button></div>`, true);
     $('modal').onclick = e => { const a = e.target.closest('[data-a]'); if (a) actions[a.dataset.a](a); };
     if (m.host) { O.room.ch.send('s', { id: m.id, s: snapshot(g, m.mem, []) }); net.setRoom(O.room.code, 'waiting').catch(() => {}); }
@@ -233,11 +284,24 @@ export const online = {
 /* ---------- actions ---------- */
 Object.assign(actions, {
   netBack() { if (UI.curName === 'lobby') { leaveRoom(); return; } UI.screen('home'); },
-  netGuest() { busy(async () => { await net.signInGuest(); await loadUser(); }); },
+  netGuest() { busy(async () => { await net.signInGuest(); await loadUser(); }).then(joinPending); },
   netGoogle() { busy(() => net.signInGoogle()); },
   netOut() { busy(async () => { await net.signOut(); O.user = O.profile = null; }); },
   netName() { UI.askName(n => { if (!n || !O.user) return; busy(async () => { await net.saveProfile(O.user.id, { ...O.profile, name: n }); O.profile.name = n; S().name = n; persist(true); }); }); },
-  netTop() { busy(async () => { const list = await net.topPlayers(); UI.modal(`<h2>${L('Top players', 'Behtareen khilari')}</h2>${list.length ? list.map((p, i) => `<div class="netrow"><b>${i + 1}. ${esc(p.name)}</b><span class="chip s">${svg('trophy')}${p.wins | 0} / ${p.games | 0}</span></div>`).join('') : '<p class="mut">' + L('No matches yet.', 'Abhi koi muqabla nahi hua.') + '</p>'}<div class="btns"><button class="btn pri" data-a="closeM">OK</button></div>`, true); }); },
+  netTop(a) {
+    const all = a.dataset.v === 'all';
+    busy(async () => {
+      const has = O.profile.trophies !== undefined, list = await (has ? net.topPlayers(all ? null : weekKey()) : net.topPlayers(null));
+      const rows = list.map((p, i) => `<div class="netrow"><b>${i + 1}. ${esc(p.name)}</b><span class="chip s">🏆 ${(all ? p.trophies : p.week_trophies) | 0} · ${p.wins | 0}/${p.games | 0}</span></div>`).join('');
+      UI.modal(`<h2>${L('Top players', 'Behtareen khilari')}</h2><div class="seg netseg"><button class="${all ? '' : 'on'}" data-a="netTop" data-v="week">${L('This week', 'Is hafte')}</button><button class="${all ? 'on' : ''}" data-a="netTop" data-v="all">${L('All time', 'Hamesha')}</button></div>${rows || '<p class="mut">' + L('No matches yet.', 'Abhi koi muqabla nahi hua.') + '</p>'}<div class="btns"><button class="btn pri" data-a="closeM">OK</button></div>`, true);
+    });
+  },
+  netQuick() { busy(quickMatch); },
+  netDelete() {
+    UI.confirm(L('Delete your online account for good? Name, wins and trophies will be erased.', 'Online account hamesha ke liye mitayein? Naam, jeet aur trophies khatam ho jayenge.'), () => busy(async () => {
+      await net.deleteAccount(); O.user = O.profile = null; UI.toast(L('Account deleted', 'Account mit gaya'), 'good');
+    }));
+  },
   netCreate() { busy(async () => { await enterRoom(await net.createRoom(), true); }); },
   netJoin() {
     const code = net.cleanCode(($('netcode') || {}).value);
@@ -248,9 +312,15 @@ Object.assign(actions, {
       await enterRoom(code, room.host === O.user.id);
     });
   },
+  netEmoteOpen() { const bar = $('emotes'); bar.classList.toggle('open'); },
+  netEmote(a) {
+    const r = O.room, i = +a.dataset.v; $('emotes').classList.remove('open');
+    if (!r || !r.ch || !(i >= 0 && i < EMOTES.length) || Date.now() - (O.emoteAt || 0) < 1500) return;
+    O.emoteAt = Date.now(); const msg = { uid: O.user.id, i }; r.ch.send('emote', msg); showEmote(r, msg);
+  },
   netShare() {
     const r = O.room; if (!r) return;
-    const text = L('Play Bomber Arena with me! Room code: ', 'Mere saath Bomber Arena khelo! Room code: ') + r.code, url = location.origin + location.pathname;
+    const text = L('Play Bomber Arena with me! Room code: ', 'Mere saath Bomber Arena khelo! Room code: ') + r.code, url = location.origin + location.pathname + '?room=' + r.code;
     if (navigator.share) navigator.share({ text, url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => UI.toast(L('Copied', 'Copy ho gaya'), 'good'), () => {});
   },
@@ -265,7 +335,7 @@ Object.assign(actions, {
     r.ch.send('start', info);
     beginMatch(r, info).catch(fail);
   },
-  netLobby() { UI.closeModal(); O.match = null; app.netQuit(); if (O.room) UI.screen('lobby', {}, { replace: true, noPush: true }); else UI.screen('online'); },
+  netLobby() { UI.closeModal(); showEmotes(false); O.match = null; app.netQuit(); if (O.room) UI.screen('lobby', {}, { replace: true, noPush: true }); else UI.screen('online'); },
   netLeave() { UI.closeModal(); if (O.room) leaveRoom(); else UI.screen('home'); },
   netOpen() { open(); },
   mode_online() { open(); }
@@ -276,16 +346,48 @@ export async function open() {
   if (O.room) { UI.screen('lobby'); return; }
   UI.screen('online');
   if (!O.user) await busy(loadUser);
+  joinPending();
+}
+/* an invite link was opened: join that room as soon as the player is signed in */
+function joinPending() {
+  const code = pending.get();
+  if (!code || !O.user || O.room || UI.curName !== 'online') return;
+  pending.set('');
+  const input = $('netcode'); if (input) input.value = code;
+  actions.netJoin();
+}
+/* quick words during a match */
+function showEmotes(on) {
+  let el = $('emotes');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'emotes';
+    el.innerHTML = '<div class="erow">' + EMOTES.map((e, i) => `<button data-a="netEmote" data-v="${i}">${e}</button>`).join('') + '</div><button class="ebtn" data-a="netEmoteOpen" aria-label="Emotes">😀</button>';
+    el.onclick = e => { const b = e.target.closest('[data-a]'); if (b) actions[b.dataset.a](b); };
+    const feed = document.createElement('div'); feed.id = 'emoteFeed';
+    $('toasts').parentNode.append(el, feed);
+  }
+  el.hidden = !on; el.classList.remove('open');
+  if (!on) $('emoteFeed').textContent = '';
+}
+function showEmote(r, p) {
+  const who = r.members.find(m => m.uid === p.uid), feed = $('emoteFeed');
+  if (!who || !feed || !EMOTES[p.i | 0]) return;
+  const d = document.createElement('div'); d.textContent = who.name + ' ' + EMOTES[p.i | 0];
+  feed.appendChild(d); while (feed.children.length > 3) feed.firstChild.remove();
+  setTimeout(() => d.remove(), 2500);
 }
 export function init(mainApp) {
   app = mainApp;
   addEventListener('pagehide', () => { if (O.room && O.room.host) net.dropRoom(O.room.code).catch(() => {}); });
   const q = location.search;
+  const invite = net.cleanCode(new URLSearchParams(q).get('room'));
+  if (invite.length === 5) { pending.set(invite); history.replaceState(history.state, '', location.pathname); setTimeout(open, 400); }
   if (/[?&](code|error)=/.test(q)) { // coming back from Google
     const err = new URLSearchParams(q).get('error_description');
     setTimeout(async () => {
       UI.screen('online'); await busy(loadUser); if (err) UI.toast(err.slice(0, 90), 'bad');
       history.replaceState(history.state, '', location.pathname);
+      joinPending();
     }, 300);
   }
 }

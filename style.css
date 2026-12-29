@@ -571,5 +571,25 @@ body:has(#banner:not([hidden])) #camPad{display:none}
 @media (max-width:360px){.bar{gap:7px}.bar .barpic{display:none}}
 @media (max-width:360px){[data-a="netGoogle"]{font-size:17px!important;white-space:nowrap}}
 @media (orientation:landscape) and (max-height:560px){.resawards{max-height:56px;overflow-y:auto}}
-.hs .act{position:sticky;bottom:0;z-index:3;margin-top:8px}
+.hs .act{margin:4px 0 8px}
 @media (orientation:portrait){#camPad{opacity:.75}}
+
+/* 5.2: quick match, emotes, lucky spin */
+.netcard .netbtn+.netbtn{margin-top:8px}
+.netcount{margin:2px 0 8px;font:800 14px var(--fh);color:var(--gold)}
+.netdel{align-self:center;opacity:.75;font-size:12px;margin-bottom:8px}
+#emotes{position:absolute;right:calc(var(--sar) + 10px);top:calc(var(--sat) + 62px);z-index:40;display:flex;flex-direction:row;align-items:center;gap:6px}
+#emotes .ebtn,#emotes .erow button{width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#56639f,#2b3466);box-shadow:0 3px 0 #141a3c;font-size:22px;line-height:1;padding:0}
+#emotes .erow{display:none;gap:5px}
+#emotes.open .erow{display:flex}
+@media (max-width:360px){#emotes .erow button{width:36px;height:36px;font-size:19px}#emotes .erow{gap:4px}}
+#emoteFeed{position:absolute;left:calc(var(--sal) + 10px);top:42%;z-index:40;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+#emoteFeed div{padding:5px 12px;border-radius:14px;background:rgba(14,20,50,.88);font:800 15px var(--fh);animation:tIn .25s ease both}
+#emotes[hidden]{display:none}
+.wheelbox{position:relative;width:min(240px,62vw,36vh);aspect-ratio:1;margin:6px auto}
+.wheel{position:absolute;inset:0;border-radius:50%;border:6px solid #ffd23d;box-shadow:0 6px 0 #9a6a00,0 12px 22px rgba(0,0,0,.5);background:conic-gradient(#5b6ee8 0 45deg,#ff6b81 0 90deg,#3fcf6b 0 135deg,#b06ae8 0 180deg,#ffa23d 0 225deg,#35c2d8 0 270deg,#e8554d 0 315deg,#d9a400 0);transition:transform 3.2s cubic-bezier(.15,.7,.1,1)}
+.wheel span{position:absolute;inset:0;display:flex;justify-content:center;pointer-events:none}
+.wheel span b{margin-top:9%;font:900 17px var(--fh);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.wpin{position:absolute;left:50%;top:-6px;z-index:2;margin-left:-11px;border:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.wres{text-align:center;font:900 18px var(--fh);color:var(--gold);margin:8px 0}
+@media (orientation:landscape) and (max-height:420px){#modal .sheet h2+.wheelbox{margin:2px auto}.wres{margin:3px 0;font-size:15px}#modal .wheel span b{font-size:13px}}

@@ -13,6 +13,7 @@ const defaults = () => ({
   ach: {}, bosses: {},
   daily: { day: -1, missions: [], progress: {}, claimed: {}, done: false, bestScore: 0 },
   streak: { last: -1, count: 0, claimedDay: -1 },
+  spinDay: -1,
   cfg: { muted: false, fs: true, music: 0.7, sfx: 0.9, vib: true, quality: 'auto', cam: 'auto', ctrl: 'dpad', ctrlSize: 1, zoom: 1, master: 1, shadows: true, scenery: true, weather: true, fxq: 'normal', bright: 1, tilt: 0, fps: false, limit30: false, awake: true, shake: true, btnAlpha: 1, bombSize: 1, camBtns: true, danger: true, popups: true, badges: true, hints: true, tags: true, autoPause: true, story: true, left: false, lang: 'en', cb: false, rm: false, diff: 1 },
   levels: [], draft: null, season: null, event: null, name: '', lastWorld: 0, newUnlock: -1, seen: {}, lb: []
 });

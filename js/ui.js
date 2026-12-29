@@ -256,7 +256,7 @@ function heroPanel(p, shop) {
     if (owned) act = equipped ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equip">${t('equip')}</button>`;
     else if (h.unlock.t === 'coins') act = `<button class="btn gold grow ${S().coins >= h.unlock.n ? '' : 'dis'}" data-a="buyHero">${svg('coin')} ${t('buy')} ${h.unlock.n}</button>`;
     else act = `<button class="btn dis grow">${svg('lock')} ${esc(unlockText(h))}</button>`;
-    body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div><div class="row act">${act}</div>`;
+    body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div><div class="row act">${act}</div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div>`;
   } else {
     const list = tab === 'tint' ? TINTS : AURAS, ownList = tab === 'tint' ? S().ownTints : S().ownAuras, cur = tab === 'tint' ? S().tint : S().aura;
     body = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${cur === x.id ? 'sel' : ''}" data-a="item" data-k="${tab}" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
@@ -275,6 +275,7 @@ R.daily = () => {
   const ms = D.missions.map(id => { const m = DAILY_MISSIONS.find(x => x.id === id), pr = Math.min(m.n, D.progress[id] || 0), done = pr >= m.n, cl = D.claimed[id]; return `<div class="glass ach ${done ? 'done' : ''}"><span class="ai">${svg(done ? 'check' : 'target')}</span><span class="grow"><b>${t('m_' + 'x') && m.name.replace('{n}', m.n)}</b><div class="pb"><i style="width:${pr / m.n * 100}%"></i></div></span>${cl ? '<span class="mut small">' + t('claimed') + '</span>' : done ? `<button class="btn gold sm" data-a="claimM" data-id="${id}">+${m.reward}</button>` : `<span class="small gold">${svg('coin')}${m.reward}</span>`}</div>`; }).join('');
   return topbar(t('daily')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2>${t('dailyChallenge')}</h2><p><b style="color:${W.accent}">${W.name}</b> · ${esc(info.mod.name)}</p><p class="mut small">${esc(info.mod.desc)}</p><div class="row" style="margin-top:10px"><button class="btn pri grow" data-a="playDaily">${svg('play')} ${t('play')}</button></div>${D.done ? '<p class="small gold" style="margin-top:6px">' + svg('check') + ' ' + t('cleared') + '</p>' : ''}</div>
   <div class="glass pad" style="margin-bottom:10px"><h2>${svg('gift')} ${t('streak')}: ${st.count}</h2><div class="days">${days}</div><button class="btn gold ${st.canClaim ? '' : 'dis'}" style="width:100%;margin-top:10px" data-a="claimStreak">${st.canClaim ? t('claim') + ' +' + DAILY_REWARDS[st.count % 7] : t('claimed')}</button></div>
+  <div class="glass pad" style="margin-bottom:10px"><h2>🎡 ${L('Lucky spin', 'Qismat ka chakkar')}</h2><p class="mut small">${L('One free spin every day.', 'Rozana ek muft chakkar.')}</p><button class="btn pri ${S().spinDay === dayKey() ? 'dis' : ''}" style="width:100%;margin-top:8px" data-a="spin">${S().spinDay === dayKey() ? L('Come back tomorrow', 'Kal phir aayein') : L('Spin', 'Ghumayein')}</button></div>
   <h2>${t('dailyMissions')}</h2>${ms}</div>`;
 };
 R.awards = () => {
@@ -339,7 +340,22 @@ R.result.post = (el, r) => {
 };
 
 /* ---------- actions ---------- */
+const SPIN = [[20, 24], [40, 22], [60, 18], [30, 16], [100, 9], [50, 6], [150, 4], [250, 1]]; // coins, chance in 100
 const A = {
+  spin() {
+    if (S().spinDay === dayKey()) return;
+    let roll = Math.random() * SPIN.reduce((n, x) => n + x[1], 0), i = 0;
+    while (i < SPIN.length - 1 && roll >= SPIN[i][1]) roll -= SPIN[i++][1];
+    const win = SPIN[i][0];
+    S().spinDay = dayKey(); S().coins += win; S().stats.coinsEarned += win; persist(true);
+    UI.refresh();
+    const still = S().cfg.rm;
+    UI.modal(`<h2>${L('Lucky spin', 'Qismat ka chakkar')}</h2><div class="wheelbox"><i class="wpin"></i><div class="wheel" id="wheel">${SPIN.map((x, k) => `<span style="transform:rotate(${k * 45 + 22.5}deg)"><b>${x[0]}</b></span>`).join('')}</div></div><p class="wres" id="wres">&nbsp;</p><button class="btn pri big" style="width:100%" data-a="closeM">OK</button>`, true);
+    const turn = 360 * (still ? 0 : 5) - (i * 45 + 22.5);
+    const done = () => { const el = $('wres'); if (el && !el.dataset.won) { el.dataset.won = 1; el.textContent = L('You won ', 'Aap ne jeete ') + win + ' ' + t('coins') + '!'; sfx('buy'); } };
+    requestAnimationFrame(() => requestAnimationFrame(() => { const w = $('wheel'); if (w) w.style.transform = 'rotate(' + turn + 'deg)'; }));
+    setTimeout(done, still ? 100 : 3300);
+  },
   back() { UI.back(); },
   play() { UI.screen('map'); },
   mapGo(a) { const w = (S().lastWorld + +a.dataset.d + WORLDS.length) % WORLDS.length; S().lastWorld = w; persist(); UI.screen('map', {}, { replace: true, noPush: true }); },

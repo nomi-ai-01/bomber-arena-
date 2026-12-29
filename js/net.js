@@ -27,7 +27,7 @@ export function explain(e) {
   const m = String((e && (e.message || e.error_description || e.code)) || e || '');
   if (/anonymous/i.test(m) && /disabled|not enabled/i.test(m)) return ['Guest login is turned off in Supabase (turn on anonymous sign-ins).', 'Supabase mein Guest login band hai (Anonymous sign-ins on karein).'];
   if (/provider is not enabled|unsupported provider/i.test(m)) return ['Google login is not set up yet. Use Guest.', 'Google login abhi set nahi hua. Guest se khelein.'];
-  if (/PGRST205|42P01|does not exist|schema cache|permission denied/i.test(m + ((e && e.code) || ''))) return ['The database is not ready: run schema.sql in Supabase.', 'Database tayyar nahi: Supabase mein schema.sql chalayein.'];
+  if (/PGRST20[245]|42703|42P01|column|does not exist|schema cache|permission denied/i.test(m + ((e && e.code) || ''))) return ['The database is not ready: run schema.sql in Supabase.', 'Database tayyar nahi: Supabase mein schema.sql chalayein.'];
   if (/offline|fetch|network|Failed to/i.test(m)) return ['No connection. Check your internet.', 'Internet se rabta nahi ho raha.'];
   return ['Something went wrong: ' + m.slice(0, 80), 'Masla aa gaya: ' + m.slice(0, 80)];
 }
@@ -41,17 +41,38 @@ export async function signInGoogle() {
 }
 export async function signOut() { const c = await connect(); await c.auth.signOut(); }
 
-export async function getProfile(id) { const c = await connect(); return must(await c.from('profiles').select('name,hero,wins,games').eq('id', id).maybeSingle()); }
-export async function saveProfile(id, fields) { const c = await connect(); must(await c.from('profiles').upsert({ id, ...fields })); }
-export async function topPlayers() { const c = await connect(); return must(await c.from('profiles').select('name,wins,games').gt('games', 0).order('wins', { ascending: false }).limit(10)); }
+export async function getProfile(id) { const c = await connect(); return must(await c.from('profiles').select('*').eq('id', id).maybeSingle()); }
+const PROFILE = ['name', 'hero', 'wins', 'games', 'trophies', 'week', 'week_trophies'];
+export async function saveProfile(id, fields) {
+  const c = await connect(), row = { id };
+  for (const k of PROFILE) if (fields[k] !== undefined) row[k] = fields[k]; // columns an older database lacks are never sent
+  must(await c.from('profiles').upsert(row));
+}
+/* week: 'w123' for this week's table, or null for all time */
+export async function topPlayers(week) {
+  const c = await connect();
+  let q = c.from('profiles').select('name,wins,games,trophies,week_trophies').gt('games', 0);
+  if (week) q = q.eq('week', week);
+  return must(await q.order(week ? 'week_trophies' : 'trophies', { ascending: false }).order('wins', { ascending: false }).limit(10));
+}
+/* rooms open to strangers, newest first */
+export async function quickRooms(me) {
+  const c = await connect(), since = new Date(Date.now() - 30 * 60000).toISOString();
+  return must(await c.from('rooms').select('code,host').eq('public', true).eq('status', 'waiting').neq('host', me).gt('created_at', since).order('created_at', { ascending: false }).limit(5));
+}
+export async function deleteAccount() {
+  const c = await connect();
+  must(await c.rpc('delete_account'));
+  await c.auth.signOut({ scope: 'local' });
+}
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 5);
-export async function createRoom() {
+export async function createRoom(isPublic) {
   const c = await connect();
   for (let tries = 0; ; tries++) {
     const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-    const r = await c.from('rooms').insert({ code });
+    const r = await c.from('rooms').insert(isPublic ? { code, public: true } : { code });
     if (!r.error) return code;
     if (r.error.code !== '23505' || tries > 4) throw r.error; // 23505 = the code is already taken
   }
