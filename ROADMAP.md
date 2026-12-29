@@ -5,6 +5,9 @@ Naya session: pehle ye file parhein. Har step ke baad tick lagayein, commit aur 
 ## Maqsad
 High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 models / sounds, code se bani shaklein nahi.
 
+## v5.4.0 - effects
+- Kadmon ki dhool, charge trail, barf/shield chamak, sliding bomb lakeer, jeet par confetti, screen flash (hurt/guard/ice/gold), aakhri 15s laal kinare, button touch burst. Reduce motion on ho to band.
+
 ## v5.3.0 - boss bombs
 - Boss ke bombs ud kar aate hain (arc, trail, target ring, boss uchhalta hai); pehla hamla 6s baad; bachne ka rasta hamesha.
 
@@ -21,7 +24,7 @@ High-level professional 3D Bomberman game. Jahan ho sake asli downloaded CC0 mod
 - Achievement messages result card ke andar; baqi toasts line mein ek ek kar ke.
 - Pause/revive par touch buttons chupte hain; choti screen par HUD/heading/button theek.
 
-## Abhi (v5.3.0)
+## Abhi (v5.4.0)
 32 stages, 8 worlds, bosses, survival/battle/co-op/time attack/daily/event/season, level editor,
 3D menus, 3D icons (ui/ic), 3D headings (js/text3d.js), 3D logo, 6-tab settings, offline PWA.
 

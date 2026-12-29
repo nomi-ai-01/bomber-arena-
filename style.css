@@ -593,3 +593,17 @@ body:has(#banner:not([hidden])) #camPad{display:none}
 .wpin{position:absolute;left:50%;top:-6px;z-index:2;margin-left:-11px;border:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
 .wres{text-align:center;font:900 18px var(--fh);color:var(--gold);margin:8px 0}
 @media (orientation:landscape) and (max-height:420px){#modal .sheet h2+.wheelbox{margin:2px auto}.wres{margin:3px 0;font-size:15px}#modal .wheel span b{font-size:13px}}
+
+/* 5.4: screen and touch effects */
+#flash,body.lowtime #app::after{position:fixed;inset:0;pointer-events:none;z-index:35}
+#flash{opacity:0}
+#flash.hurt{box-shadow:inset 0 0 90px 28px rgba(255,40,60,.85);animation:flashA .55s ease-out}
+#flash.guard{box-shadow:inset 0 0 80px 22px rgba(190,140,255,.85);animation:flashA .45s ease-out}
+#flash.ice{box-shadow:inset 0 0 90px 30px rgba(150,230,255,.85);animation:flashA .7s ease-out}
+#flash.gold{box-shadow:inset 0 0 80px 22px rgba(255,210,60,.8);animation:flashA .7s ease-out}
+@keyframes flashA{0%{opacity:1}100%{opacity:0}}
+body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,60,.7);animation:lowA 1s ease-in-out infinite}
+@keyframes lowA{0%,100%{opacity:.15}50%{opacity:.9}}
+.tapfx{position:fixed;z-index:99;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;border:2px solid #fff;animation:tapA .45s ease-out forwards}
+.tapfx::after{content:"";position:absolute;left:4px;top:4px;width:2px;height:2px;border-radius:50%;box-shadow:0 -16px 0 1px #ffd23d,14px -8px 0 1px #5ad0ff,14px 9px 0 1px #ff5d73,0 17px 0 1px #4ade80,-14px 9px 0 1px #c46bff,-14px -8px 0 1px #fff}
+@keyframes tapA{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}

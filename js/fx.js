@@ -35,10 +35,31 @@ export class FX {
       case 'kick': this.add(e.x, e.y, 0.2, 5, '#fff', { sp: 1.5, up: 1, life: 0.3 }); break;
       case 'dash': case 'dizzy': this.add(e.x, e.y, 0.9, 6, '#ffe27a', { sp: 1.4, up: 2, life: 0.6 }); break;
       case 'note': this.text(e.x, e.y, e.s, e.c); break;
-      case 'win': this.shake = 0; break;
+      case 'win': this.shake = 0; this.confetti(g); break;
+      case 'wave': for (const q of g.humans()) this.ring(q.cx, q.cy, '#ffd23d', 3.5, 0.8); break;
+      case 'alarm': for (const q of g.humans()) this.ring(q.cx, q.cy, '#ff5d73', 2.4, 0.7); break;
+      case 'gate': if (e.x !== undefined) this.add(e.x, e.y, 0.2, 6, '#c9c2d8', { sp: 1.2, up: 1.6, life: 0.5 }); break;
       default: break;
     }
     void g;
+  }
+  confetti(g) {
+    const colors = ['#ff5d73', '#ffd23d', '#4ade80', '#5ad0ff', '#c46bff'];
+    for (const q of g.humans()) for (const c of colors) this.add(q.cx, q.cy, 1.2, 12, c, { sp: 3.2, up: 4.5, g: 5, life: 1.6, size: 1.3 });
+  }
+  /* small effects that come from what is happening rather than from one event: footsteps, charges, sliding bombs, protection, ice */
+  ambient(g, dt) {
+    this.clock = (this.clock || 0) + dt;
+    if (this.clock < 0.11 || this.calm) return;
+    this.clock = 0;
+    for (const p of g.ps) {
+      if (!p.alive) continue;
+      const [x, y] = g.pos(p);
+      if (p.mv && !p.flying && !p.hover) this.add(x, y, 0.08, p.rush ? 5 : 1, p.rush ? '#e8d3a0' : '#d8d2bc', { sp: p.rush ? 1.6 : 0.5, up: 0.7, g: 1, life: 0.35, spread: 0.25 });
+      if (p.frozen > 0) this.add(x, y, 0.9, 1, '#d8f6ff', { sp: 0.5, up: 0.4, g: 1.5, life: 0.6, spread: 0.5 });
+      if (p.human >= 0 && p.inv > 0.2) this.add(x, y, 0.5, 1, '#fff2a0', { sp: 0.8, up: 1.4, g: 0, life: 0.45, spread: 0.45 });
+    }
+    for (const b of g.bombs) if (b.sl !== undefined) this.add(b.x, b.y, 0.15, 3, '#ffd23d', { sp: 1, up: 0.8, life: 0.35 });
   }
   update(dt) {
     const P = this.parts;

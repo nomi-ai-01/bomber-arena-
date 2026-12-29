@@ -127,7 +127,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) audio
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 
 function stopGame() {
-  clearIntro();
+  clearIntro(); main.low = false; document.body.classList.remove('lowtime');
   main.state = 'menu'; main.g = null; main.paused = false; input.clear(); input.enabled = false;
   UI.hud.show(false); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
   main.R.stopGame(); main.fx.clear(); layout();
@@ -179,15 +179,15 @@ function handleEvents(g) {
       case 'explode': audio.play('explode'); break;
       case 'brick': if (throttle('brick', 60)) audio.play('brick'); break;
       case 'tick': if (throttle('tick', 150)) audio.play('tick'); break;
-      case 'kill': audio.play(e.boss ? 'boss' : 'kill'); if (e.human) vib(200); else vib(30); break;
-      case 'shield': audio.play('shield'); if (e.human) vib(90); main.R.flashAt(e.x, e.y); break;
+      case 'kill': audio.play(e.boss ? 'boss' : 'kill'); if (e.human) { vib(200); flash('hurt'); } else vib(30); break;
+      case 'shield': audio.play('shield'); if (e.human) { vib(90); flash('guard'); } main.R.flashAt(e.x, e.y); break;
       case 'bosshit': audio.play('hit'); main.R.flashAt(e.x, e.y); break;
       case 'core': audio.play('hit'); break;
       case 'item': if (e.human && main.R.hop) main.R.hop(e.x, e.y); if (e.it === 'C') audio.play('coin'); else audio.play('pick', e.it); if (e.human) vib(15); break;
-      case 'door': audio.play('door'); break;
+      case 'door': audio.play('door'); flash('gold'); break;
       case 'alarm': audio.play('alarm'); break;
       case 'tele_in': audio.play('tele'); break;
-      case 'freeze': audio.play('freeze'); break;
+      case 'freeze': audio.play('freeze'); flash('ice'); break;
       case 'rain': audio.play('rain'); break;
       case 'beam': audio.play('beam'); break;
       case 'boss_attack': audio.play('boss'); break;
@@ -196,6 +196,7 @@ function handleEvents(g) {
       case 'gate': if (throttle('gate', 250)) audio.play('gate'); break;
       case 'wave': audio.play('wave'); break;
       case 'spawn': break;
+      case 'win': flash('gold'); break;
       default: break;
     }
   }
@@ -216,6 +217,21 @@ async function keepAwake(playing) {
 let fpsN = 0, fpsT = 0;
 function countFps(now) { fpsN++; if (now - fpsT >= 1000) { if (S().cfg.fps) $('fps').textContent = Math.round(fpsN * 1000 / (now - fpsT)) + ' FPS'; fpsN = 0; fpsT = now; } }
 
+/* a short coloured flash at the edges of the screen */
+function flash(kind) {
+  if (S().cfg.rm) return;
+  const el = $('flash'); el.className = ''; void el.offsetWidth; el.className = kind;
+}
+/* the edges throb red in the last seconds of a timed stage */
+function lowTime(g) { const on = !S().cfg.rm && g.def.limit > 0 && !['survive', 'defend'].includes(g.def.mission) && g.def.limit - g.time < 15 && !g.result; if (on !== main.low) { main.low = on; document.body.classList.toggle('lowtime', on); } }
+/* every button answers a touch with a little burst */
+addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('button, [data-a], [data-s]');
+  if (!b || S().cfg.rm || b.closest('.dpad') || b.classList.contains('bombBtn')) return;
+  const s = document.createElement('i'); s.className = 'tapfx'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
+  document.body.appendChild(s); setTimeout(() => s.remove(), 500);
+});
+
 /* ---------- main loop ---------- */
 function frame(now) {
   requestAnimationFrame(frame);
@@ -235,7 +251,9 @@ function frame(now) {
     }
     if (g.livesGain) { if (main.run) main.run.lives += g.livesGain; g.livesGain = 0; }
     handleEvents(g);
+    main.fx.ambient(g, dt);
     main.fx.update(dt);
+    lowTime(g);
     UI.hud.update(g, main.run);
     if (main.tut) tutorialStep();
     if (g.done) onFinished(g);
