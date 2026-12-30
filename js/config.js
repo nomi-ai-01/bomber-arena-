@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.1.0';
+export const VERSION = '6.2.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -98,6 +98,16 @@ export const stageInWorld = i => i - STAGES.findIndex(s => s.world === STAGES[i]
 /* ---------------- heroes ---------------- */
 // stats are additive on top of base: spd 4.2, bombs 1, range 2, shield 0, fuse 2.3s
 const h = (id, name, model, rar, unlock, o) => ({ id, name, model, rar, unlock, color: '#ffffff', spd: 0, bomb: 0, range: 0, shield: 0, fuse: 0, coin: 0, kick: false, hover: false, immune: [], remote: 0, passive: 'Balanced fighter', ...o });
+/* what each hero leaves behind while running: [shape, colour, second colour, rises] */
+export const TRAILS = {
+  panda: ['leaf', '#d6ff5a', '#ffffff'], penguin: ['snow', '#e8fbff', '#8fdcff'], pig: ['heart', '#ff7ab0', '#ffc2dc'], chicken: ['star', '#ffd23d', '#fff2a0'],
+  mushroom: ['flower', '#ff6a6a', '#fff0d0'], yeti: ['snow', '#bff5d0', '#ffffff'], deer: ['leaf', '#ffb36b', '#ffd9a0'], crab: ['bubble', '#ff8a8a', '#ffd0d0', 1],
+  cat: ['heart', '#ffa94d', '#ffe0b0'], frog: ['leaf', '#c2ff3a', '#f4ffd0'], bunny: ['flower', '#ff9ad0', '#ffffff'], birb: ['note', '#6ab7ff', '#cfe6ff', 1],
+  pigeon: ['flower', '#b8c2e0', '#ffffff'], pinkblob: ['bubble', '#ff8ad0', '#ffd6f0', 1], ninja: ['star', '#8f9ad0', '#d8deff'], wizard: ['star', '#c08cff', '#ffd23d', 1],
+  dino: ['flame', '#8cf04a', '#eaff7a', 1], cactoro: ['flower', '#ff6ab0', '#7be04a'], monkroose: ['star', '#ffcf3a', '#ffb07a'], alpaking: ['star', '#ffe07a', '#ffffff', 1],
+  armabee: ['flower', '#ffd23d', '#ffffff'], glub: ['bubble', '#6fd3ff', '#d8f4ff', 1], squidle: ['bubble', '#c06aff', '#ff9ad0', 1], rogue: ['leaf', '#e8ff5a', '#ffffff'],
+  barbarian: ['flame', '#ff7a2a', '#ffd23d', 1], knight: ['bolt', '#8fd0ff', '#ffffff'], mage: ['flame', '#a78bfa', '#6fd3ff', 1], shadow: ['flame', '#5a5f80', '#a45cff', 1], hywirl: ['bolt', '#c08cff', '#7dfff0', 1]
+};
 export const HEROES = [
   h('panda', 'Panda', 'Panda', 'common', { t: 'free' }, { color: '#e8e8ee', passive: 'Balanced fighter' }),
   h('penguin', 'Penguin', 'Penguin', 'common', { t: 'free' }, { color: '#59c8ff', spd: 0.4, passive: 'Slick: +0.4 speed' }),

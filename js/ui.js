@@ -1,4 +1,5 @@
 /* DOM user interface: menus, HUD, modals, toasts. Talks to the rest of the game only through `UI.app` callbacks. */
+import * as juice from './juice.js';
 import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
 import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION } from './config.js';
@@ -98,7 +99,8 @@ export const UI = {
       const lim = g.def.limit;
       const tm = (g.mission === 'timed' || g.mission === 'survive' || g.mission === 'defend' || (g.mission === 'coins' && lim)) ? Math.max(0, lim - g.time) : g.time;
       c += '<span class="chip ' + (lim && lim - g.time < 10 ? 'bad' : '') + '">' + svg('clock') + fmtTime(tm) + '</span>';
-      if (g.mission === 'coins') c += '<span class="chip">' + svg('coin') + (g.coinPickCount || 0) + '/' + g.coinGoal + '</span>';
+      if (g.mission !== 'coins' && g.coinGot > 0) c += '<span class="chip hcoin">' + svg('coin') + g.coinGot + '</span>';
+      if (g.mission === 'coins') c += '<span class="chip hcoin">' + svg('coin') + (g.coinPickCount || 0) + '/' + g.coinGoal + '</span>';
       else if (g.mission === 'defend' && g.core) c += '<span class="chip ' + (g.core.hp <= 3 ? 'bad' : '') + '">' + svg('tower') + g.core.hp + '/' + g.core.max + '</span>';
       else if (g.mission === 'survival') c += '<span class="chip">' + svg('flame') + t('wave') + ' ' + g.wave + '</span><span class="chip">' + svg('skull') + en + '</span>';
       else c += '<span class="chip">' + svg('skull') + en + '</span>';
@@ -335,9 +337,16 @@ R.result.cls = 'dim bottom';
 R.result.post = (el, r) => {
   const c = el.querySelector('#coinCount'), target = r.coins || 0; let n = 0; const t0 = performance.now();
   if (r.stars) for (let i = 0; i < r.stars; i++) setTimeout(() => sfx('star'), 400 + i * 350);
+  if (target > 0 && !S().cfg.rm) setTimeout(() => { if (c.isConnected) { const b = el.getBoundingClientRect(); juice.coinFly(b.left + b.width / 2, b.top + 30, c.parentNode, Math.min(10, 3 + Math.round(target / 20))); } }, 420);
   const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); n = Math.round(target * k); if (c.isConnected) { c.textContent = n; if (k < 1) requestAnimationFrame(tick); } };
   tick();
 };
+
+/* coins leave the tapped button and land in the balance at the top (call the result after the screen is redrawn) */
+function coinsAt(el) {
+  const had = S().coins, r = el && el.getBoundingClientRect();
+  return () => { if (r && S().coins > had && !S().cfg.rm) juice.coinFly(r.left + r.width / 2, r.top + r.height / 2, document.querySelector('.coinchip'), 8); };
+}
 
 /* ---------- actions ---------- */
 const SPIN = [[20, 24], [40, 22], [60, 18], [30, 16], [100, 9], [50, 6], [150, 4], [250, 1]]; // coins, chance in 100
@@ -352,7 +361,7 @@ const A = {
     const still = S().cfg.rm;
     UI.modal(`<h2>${L('Lucky spin', 'Qismat ka chakkar')}</h2><div class="wheelbox"><i class="wpin"></i><div class="wheel" id="wheel">${SPIN.map((x, k) => `<span style="transform:rotate(${k * 45 + 22.5}deg)"><b>${x[0]}</b></span>`).join('')}</div></div><p class="wres" id="wres">&nbsp;</p><button class="btn pri big" style="width:100%" data-a="closeM">OK</button>`, true);
     const turn = 360 * (still ? 0 : 5) - (i * 45 + 22.5);
-    const done = () => { const el = $('wres'); if (el && !el.dataset.won) { el.dataset.won = 1; el.textContent = L('You won ', 'Aap ne jeete ') + win + ' ' + t('coins') + '!'; sfx('buy'); } };
+    const done = () => { const el = $('wres'); if (el && !el.dataset.won) { el.dataset.won = 1; el.textContent = L('You won ', 'Aap ne jeete ') + win + ' ' + t('coins') + '!'; sfx('buy'); if (!still) { const r = el.getBoundingClientRect(); juice.coinFly(r.left + r.width / 2, r.top + r.height / 2, document.querySelector('.coinchip'), 8); } } };
     requestAnimationFrame(() => requestAnimationFrame(() => { const w = $('wheel'); if (w) w.style.transform = 'rotate(' + turn + 'deg)'; }));
     setTimeout(done, still ? 100 : 3300);
   },
@@ -391,8 +400,8 @@ const A = {
     if (kind === 'tint') S().tint = id; else S().aura = id; persist(true); UI.app.cheer(); UI.refresh();
   },
   playDaily() { UI.app.startMode('daily', {}); },
-  claimStreak() { UI.app.claimStreak(); UI.refresh(); },
-  claimM(a) { UI.app.claimMission(a.dataset.id); UI.refresh(); },
+  claimStreak(a) { const at = coinsAt(a); UI.app.claimStreak(); UI.refresh(); at(); },
+  claimM(a) { const at = coinsAt(a); UI.app.claimMission(a.dataset.id); UI.refresh(); at(); },
   rtab(a, p) { UI.screen('ranks', { tab: a.dataset.t }, { replace: true, noPush: true }); },
   tgl(a) { const k = a.dataset.k; S().cfg[k] = !S().cfg[k]; persist(); UI.app.cfgChanged(k); UI.refresh(); },
   segv(a) { const k = a.dataset.k; let v = a.dataset.v; if (k === 'diff') v = +v; S().cfg[k] = v; persist(); UI.app.cfgChanged(k); UI.refresh(); },

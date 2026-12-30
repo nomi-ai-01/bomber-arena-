@@ -1,14 +1,17 @@
 /* Visual effect state shared by both renderers: particles, floating texts, shockwave rings. Pure data + simulation. */
-import { ITEMS } from './config.js';
+import { ITEMS, HEROES, TRAILS } from './config.js';
+
+const TRAIL_BY_MODEL = new Map(HEROES.map(h => [h.model, TRAILS[h.id]]));
+const SCORCH_LIFE = 7;
 
 export class FX {
-  constructor() { this.parts = []; this.texts = []; this.rings = []; this.shake = 0; this.density = 1; this.calm = false; this.theme = { brick: '#c4673a' }; }
-  clear() { this.parts.length = 0; this.texts.length = 0; this.rings.length = 0; this.shake = 0; }
+  constructor() { this.parts = []; this.texts = []; this.rings = []; this.scorch = new Map(); this.shake = 0; this.density = 1; this.calm = false; this.theme = { brick: '#c4673a' }; }
+  clear() { this.parts.length = 0; this.texts.length = 0; this.rings.length = 0; this.scorch.clear(); this.shake = 0; this.clock = 0; this.partyT = 0; }
   add(x, z, y, n, c, o = {}) {
     n = Math.max(0, Math.round(n * this.density));
     for (let i = 0; i < n && this.parts.length < 600; i++) {
       const a = Math.random() * 6.283, sp = (o.sp || 2.2) * (0.35 + Math.random());
-      this.parts.push({ wx: x + (Math.random() - 0.5) * (o.spread || 0.2), wy: y, wz: z + (Math.random() - 0.5) * (o.spread || 0.2), ux: Math.cos(a) * sp, uz: Math.sin(a) * sp, uy: (o.up == null ? 2.2 : o.up) * (0.4 + Math.random()), g: o.g == null ? 9 : o.g, t: (o.life || 0.7) * (0.6 + Math.random() * 0.6), m: o.life || 0.7, c, s: o.size || 1 });
+      this.parts.push({ wx: x + (Math.random() - 0.5) * (o.spread || 0.2), wy: y, wz: z + (Math.random() - 0.5) * (o.spread || 0.2), ux: Math.cos(a) * sp, uz: Math.sin(a) * sp, uy: (o.up == null ? 2.2 : o.up) * (0.4 + Math.random()), g: o.g == null ? 9 : o.g, t: (o.life || 0.7) * (0.6 + Math.random() * 0.6), m: o.life || 0.7, c, s: o.size || 1, sh: o.shape });
     }
   }
   text(x, z, s, c, y = 0.9) { if (this.texts.length < 24) this.texts.push({ wx: x, wy: y, wz: z, s, c: c || '#fff', t: s.length > 12 ? 1.6 : 1, m: s.length > 12 ? 1.6 : 1 }); }
@@ -49,6 +52,8 @@ export class FX {
   }
   /* small effects that come from what is happening rather than from one event: footsteps, charges, sliding bombs, protection, ice */
   ambient(g, dt) {
+    // wherever fire is burning the ground stays black for a while
+    for (const f of g.flames) { const k = f.x + f.y * 100, m = this.scorch.get(k); if (m) m.t = SCORCH_LIFE; else if (this.scorch.size < 90) this.scorch.set(k, { x: f.x, z: f.y, t: SCORCH_LIFE, r: ((f.x * 7 + f.y * 13) % 12) / 12 * 6.283 }); }
     this.clock = (this.clock || 0) + dt;
     if (this.clock < 0.11 || this.calm) return;
     this.clock = 0;
@@ -56,12 +61,27 @@ export class FX {
       if (!p.alive) continue;
       const [x, y] = g.pos(p);
       if (p.mv && !p.flying && !p.hover) this.add(x, y, 0.08, p.rush ? 5 : 1, p.rush ? '#e8d3a0' : '#d8d2bc', { sp: p.rush ? 1.6 : 0.5, up: 0.7, g: 1, life: 0.35, spread: 0.25 });
+      if (p.human >= 0 && p.mv) this.trail(p.model, x, y);
       if (p.frozen > 0) this.add(x, y, 0.9, 1, '#d8f6ff', { sp: 0.5, up: 0.4, g: 1.5, life: 0.6, spread: 0.5 });
       if (p.human >= 0 && p.inv > 0.2) this.add(x, y, 0.5, 1, '#fff2a0', { sp: 0.8, up: 1.4, g: 0, life: 0.45, spread: 0.45 });
     }
     for (const b of g.bombs) if (b.sl !== undefined) this.add(b.x, b.y, 0.15, 3, '#ffd23d', { sp: 1, up: 0.8, life: 0.35 });
   }
+  /* one puff of a hero's own trail, behind the feet and up to shoulder height */
+  trail(model, x, z) {
+    const tr = TRAIL_BY_MODEL.get(model); if (!tr) return;
+    const [shape, a, b, up] = tr; this.flip = !this.flip;
+    this.add(x, z, 0.2 + Math.random() * 0.45, 1, this.flip ? a : b, { shape, sp: 0.35, up: up ? 1.1 : 0.5, g: up ? -0.001 : 1.2, life: 0.85, size: 2.5, spread: 0.35 });
+  }
+  /* while the winner dances, confetti keeps coming */
+  party(g, dt) {
+    if (this.calm) return;
+    this.partyT = (this.partyT || 0) + dt; if (this.partyT < 0.55) return; this.partyT = 0;
+    const colors = ['#ff5d73', '#ffd23d', '#4ade80', '#5ad0ff', '#c46bff'];
+    for (const q of g.humans()) if (q.alive) for (const c of colors) this.add(q.cx, q.cy, 2.2, 3, c, { sp: 2.6, up: 1.2, g: 3.5, life: 1.5, size: 1.2, shape: 'star' });
+  }
   update(dt) {
+    for (const [k, m] of this.scorch) if ((m.t -= dt) <= 0) this.scorch.delete(k);
     const P = this.parts;
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i]; p.t -= dt;

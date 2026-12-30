@@ -1,4 +1,5 @@
 /* Bomber Arena 3D - application orchestrator: boot, game loop, progression, tutorial, results. */
+import * as juice from './juice.js';
 import { Game } from './engine.js';
 import { FX } from './fx.js';
 import * as pro from './pro.js';
@@ -83,7 +84,7 @@ function newRun(cfg) {
 }
 async function startRun(run) {
   if (main.state === 'loading') return; // a double tap must not start two games
-  main.run = run; main.state = 'loading'; UI.hideScreens(); UI.closeModal();
+  main.run = run; main.state = 'loading'; UI.hideScreens(); UI.closeModal(); main.slow = 0; juice.clearBanner();
   loaderOn(t('loading'), 0.15);
   const cfg = run.online ? { ...run.cfg } : { ...run.cfg, diff: S().cfg.diff, heroes: [slotSpec(0), slotSpec(1)] };
   if (run.mode === 'battle' && !run.online) cfg.rivals = HEROES.filter(h => h.id !== S().hero).sort(() => Math.random() - 0.5).slice(0, 3);
@@ -130,7 +131,7 @@ addEventListener('resize', () => { layout(); if (main.state === 'menu') refreshS
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else if (main.musicStarted) { audio.resumeMusic(); if (main.state === 'pause') audio.pauseMusic(); else if (main.state === 'menu') audio.music('menu'); } });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 
-function stopGame() {
+function stopGame() { juice.clearBanner(); main.slow = 0;
   clearIntro(); main.low = false; document.body.classList.remove('lowtime');
   main.state = 'menu'; main.g = null; main.paused = false; input.clear(); input.enabled = false;
   UI.hud.show(false); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
@@ -183,11 +184,11 @@ function handleEvents(g) {
       case 'explode': audio.play('explode'); break;
       case 'brick': if (throttle('brick', 60)) audio.play('brick'); break;
       case 'tick': if (throttle('tick', 150)) audio.play('tick'); break;
-      case 'kill': audio.play(e.boss ? 'boss' : 'kill'); if (e.human) { vib(200); flash('hurt'); } else vib(30); break;
+      case 'kill': audio.play(e.boss ? 'boss' : 'kill'); if (e.human) { vib(200); flash('hurt'); } else { vib(30); finale(g, e); } break;
       case 'shield': audio.play('shield'); if (e.human) { vib(90); flash('guard'); } main.R.flashAt(e.x, e.y); break;
       case 'bosshit': audio.play('hit'); main.R.flashAt(e.x, e.y); break;
       case 'core': audio.play('hit'); break;
-      case 'item': if (e.human && main.R.hop) main.R.hop(e.x, e.y); if (e.it === 'C') audio.play('coin'); else audio.play('pick', e.it); if (e.human) vib(15); break;
+      case 'item': if (e.human && main.R.hop) main.R.hop(e.x, e.y); if (e.it === 'C') { audio.play('coin'); if (e.human) coinsFrom(g, e.x, e.y); } else audio.play('pick', e.it); if (e.human) vib(15); break;
       case 'door': audio.play('door'); flash('gold'); break;
       case 'alarm': audio.play('alarm'); break;
       case 'tele_in': audio.play('tele'); break;
@@ -201,6 +202,7 @@ function handleEvents(g) {
       case 'wave': audio.play('wave'); break;
       case 'spawn': break;
       case 'win': flash('gold'); break;
+      case 'combo': juice.combo(e.n); audio.play('combo', e.n); if (main.R.punchNow && !S().cfg.rm) main.R.punchNow(); vib(40); break;
       default: break;
     }
   }
@@ -226,6 +228,21 @@ function flash(kind) {
   if (S().cfg.rm) return;
   const el = $('flash'); el.className = ''; void el.offsetWidth; el.className = kind;
 }
+/* the last enemy or a boss goes down in slow motion (a match between phones keeps normal speed) */
+function finale(g, e) {
+  if (S().cfg.rm || g.online || (main.run && main.run.online) || ['survive', 'defend'].includes(g.def.mission)) return;
+  if (!e.boss && g.ps.some(q => q.alive && q.human < 0)) return;
+  if (performance.now() - (main.slowAt || 0) < 4000) return;
+  main.slowAt = performance.now(); main.slow = e.boss ? 1.4 : 0.9;
+  flash('slow'); if (e.boss) juice.banner('BOSS DOWN!', 'c4', 1600); if (main.R.punchNow) main.R.punchNow();
+}
+/* a picked up coin flies into the counter at the top */
+function coinsFrom(g, x, y) {
+  if (S().cfg.rm || !main.R.screenOf) return;
+  const at = main.R.screenOf(x, y, 0.5); if (!at) return;
+  UI.hud.update(g, main.run, true);
+  juice.coinFly(at[0], at[1], document.querySelector('#chips .hcoin') || document.querySelector('#chips .chip'), 4);
+}
 /* the edges throb red in the last seconds of a timed stage */
 function lowTime(g) { const on = !S().cfg.rm && g.def.limit > 0 && !['survive', 'defend'].includes(g.def.mission) && g.def.limit - g.time < 15 && !g.result; if (on !== main.low) { main.low = on; document.body.classList.toggle('lowtime', on); } }
 /* every button answers a touch with a little burst */
@@ -240,9 +257,10 @@ addEventListener('pointerdown', e => {
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - main.last) / 1000; main.last = now;
-  const dt = Math.min(raw, 0.05);
+  let dt = Math.min(raw, 0.05);
   pollGamepad();
   const g = main.g;
+  if (main.slow > 0 && main.state === 'play' && !main.paused) { main.slow -= dt; dt *= 0.35; }
   if (main.state === 'intro' && now >= main.introEnd) endIntro();
   const onl = main.run && main.run.online;
   if (main.state === 'play' && g && !main.paused && !main.netWait) {
@@ -261,7 +279,7 @@ function frame(now) {
     UI.hud.update(g, main.run);
     if (main.tut) tutorialStep();
     if (g.done) onFinished(g);
-  } else if (g && main.state === 'result') { main.fx.update(dt); if (onl && onl.host) online.hostFrame(g, raw); g.events.length = 0; }
+  } else if (g && main.state === 'result') { if (g.result === 'win') main.fx.party(g, dt); main.fx.update(dt); if (onl && onl.host) online.hostFrame(g, raw); g.events.length = 0; }
   else if (main.state !== 'pause') main.fx.update(dt);
   // save battery: menus draw at half rate, a paused game is not redrawn at all
   if (main.state === 'pause' && main.R.cw) return;
@@ -332,13 +350,14 @@ function offerRevive(g) {
 }
 function declineRevive() { if (main.state !== 'revive') return; UI.closeModal(); main.run.revived = true; main.state = 'play'; onFinished(main.g); }
 
+function victory() { if (!S().cfg.rm) juice.banner('VICTORY!', 'c3', 1800); }
 function onFinished(g) {
   const run = main.run, def = g.def, win = g.result === 'win';
-  if (run.online) { main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; UI.banner(''); main.R.focusHero = true; audio.music(null); audio.play(g.winner === g.local || (g.mode !== 'battle' && win) ? 'win' : 'lose'); setTimeout(() => { if (main.run === run) online.finish(g); }, 600); return; }
+  if (run.online) { main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; UI.banner(''); if (g.winner === g.local || (g.mode !== 'battle' && win)) victory(); main.R.focusHero = true; audio.music(null); audio.play(g.winner === g.local || (g.mode !== 'battle' && win) ? 'win' : 'lose'); setTimeout(() => { if (main.run === run) online.finish(g); }, g.winner === g.local || (g.mode !== 'battle' && win) ? 1900 : 600); return; }
   if (canRevive(g)) { offerRevive(g); return; }
   main.state = 'result'; input.enabled = false; input.clear(); $('touch').hidden = true; $('touch2').hidden = true; UI.banner('');
   main.R.focusHero = true;
-  audio.music(null); audio.play(win ? 'win' : 'lose');
+  audio.music(null); audio.play(win ? 'win' : 'lose'); if (win) victory();
   const custom = run.mode === 'custom';
   UI.collect = [];
   if (!custom) { run.total += Math.floor(g.score); mergeStats(g, win); }
@@ -416,7 +435,8 @@ function onFinished(g) {
   if (xp && m !== 'event') rows.push(['XP', '+' + xp]);
   if (!win && !sub && g.ps[0] && !g.ps[0].alive) { const c = String(g.ps[0].cause || ''); sub = t(c === 'self' ? 'dSelf' : c.startsWith('enemy:') || c === 'player' ? 'dEnemy' : 'dHazard'); }
   const showRes = () => { UI.hud.show(false); UI.result({ result: g.result || 'lose', title, sub, stars, rows, coins, buttons, gameOver, awards }); };
-  setTimeout(() => { if (main.state === 'result') showRes(); }, win ? 500 : 250);
+  // a win leaves time to watch the hero dance before the card comes up
+  setTimeout(() => { if (main.state === 'result' && main.run === run && main.g === g) showRes(); }, win && !S().cfg.rm ? 1900 : 250);
   if (!win && g.result === 'draw') { /* draw handled by title */ }
 }
 
@@ -564,7 +584,7 @@ function refreshShowcase() { if (main.R && main.state === 'menu') { if (UI.curNa
 async function boot() {
   store.load(); store.rollDaily(); syncAfterLoad();
   document.body.classList.toggle('has-touch', matchMedia('(pointer: coarse)').matches || location.search.includes('touch'));
-  main.R = await makeRenderer();
+  main.R = await makeRenderer(); main.R.fx = main.fx; main.R.onThunder = () => { audio.play('thunder'); }; main.R.onBolt = () => flash('bolt');
   input.enabled = false; initInput(); initTouch();
   UI.init(app); applyCfg(); watchText(document.body); watchText3d(document.body);
   initOnline(app);

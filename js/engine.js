@@ -358,6 +358,7 @@ export class Game {
       this.combo = this.time - this.lastKill < 4 ? this.combo + 1 : 1; this.lastKill = this.time;
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo);
       const v = 100 * this.combo; this.score += v;
+      if (this.combo > 1) this.emit('combo', { n: this.combo, x: p.cx, y: p.cy });
       this.note(p.cx, p.cy, '+' + v + (this.combo > 1 ? ' x' + this.combo : ''), '#ff8f8f');
     }
   }

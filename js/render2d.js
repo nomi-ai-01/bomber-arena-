@@ -8,11 +8,12 @@ export class Renderer2D {
     stage.insertBefore(this.canvas, stage.firstChild); this.x = this.canvas.getContext('2d');
     this.g = null; this.fx = null; this.mode = 'showcase'; this.insets = { top: 0, bottom: 0 }; this.world = 0; this.spec = null; this.an = 0; this.cb = false; this.rm = false; this.lost = false; this.q = 0;
   }
-  loadModel() { return Promise.resolve(null); } setQuality() {} setCamMode() {} setInsets(t, b) { this.insets = { top: t, bottom: b }; } preload() { return Promise.resolve(); } flashAt() {} cheer() {} spin() {}
+  loadModel() { return Promise.resolve(null); } setQuality() {} setCamMode() {} setInsets(t, b) { this.insets = { top: t, bottom: b }; } preload() { return Promise.resolve(); } flashAt() {} cheer() {} spin() {} punchNow() {}
   resetView() {} zoomBy() { return 1; } panBy() {} // the flat view always shows the whole arena
   startGame(g, fx) { this.g = g; this.fx = fx; this.mode = 'game'; }
   stopGame() { this.g = null; this.mode = 'showcase'; }
   setShowcase(spec, w) { this.spec = spec; this.world = w; this.mode = 'showcase'; }
+  screenOf(x, z) { const m = this.map; if (!m || !this.g) return null; const r = this.canvas.getBoundingClientRect(); return [r.left + m.ox + (x + 0.5) * m.T, r.top + m.oy + (z + 0.5) * m.T]; }
   frame(dt) {
     this.an += dt; const c = this.canvas, dpr = Math.min(2, window.devicePixelRatio || 1), w = this.stage.clientWidth, h = this.stage.clientHeight;
     if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
@@ -22,6 +23,7 @@ export class Renderer2D {
     if (!this.g) return;
     const g = this.g, top = this.insets.top, bot = this.insets.bottom, fh = h - top - bot, T = Math.floor(Math.min(w / g.W, fh / g.H)), ox = (w - T * g.W) / 2, oy = top + (fh - T * g.H) / 2;
     const px = c2 => ox + c2 * T, py = r2 => oy + r2 * T;
+    this.map = { ox, oy, T };
     for (let y = 0; y < g.H; y++) for (let xx = 0; xx < g.W; xx++) {
       const v = g.grid[y][xx], edge = xx === 0 || y === 0 || xx === g.W - 1 || y === g.H - 1;
       x.fillStyle = (xx + y) % 2 ? world.floorA : world.floorB; x.fillRect(px(xx), py(y), T, T);
@@ -39,6 +41,7 @@ export class Renderer2D {
       x.fillStyle = b.o && b.o.boss ? '#5a1a8a' : '#222'; x.beginPath(); x.arc(px(bx) + T / 2, py(by) + T / 2, T * 0.34, 0, 7); x.fill();
     }
     for (const f of g.flames) { x.fillStyle = '#ff9a2e'; x.fillRect(px(f.x) + 2, py(f.y) + 2, T - 4, T - 4); }
+    if (this.fx) { x.fillStyle = '#1c1410'; for (const m of this.fx.scorch.values()) { if (g.grid[m.z][m.x] !== 0) continue; x.globalAlpha = Math.min(0.5, m.t / 3); x.beginPath(); x.arc(px(m.x) + T / 2, py(m.z) + T / 2, T * 0.36, 0, 7); x.fill(); } x.globalAlpha = 1; }
     if (g.core) { x.fillStyle = '#5ae0ff'; x.beginPath(); x.moveTo(px(g.core.x) + T / 2, py(g.core.y) + 2); x.lineTo(px(g.core.x) + T - 3, py(g.core.y) + T / 2); x.lineTo(px(g.core.x) + T / 2, py(g.core.y) + T - 2); x.lineTo(px(g.core.x) + 3, py(g.core.y) + T / 2); x.fill(); }
     if (g.decoy) { x.strokeStyle = '#e879f9'; x.lineWidth = 3; x.beginPath(); x.arc(px(g.decoy.cx) + T / 2, py(g.decoy.cy) + T / 2, T * 0.34, 0, 7); x.stroke(); }
     for (const p of g.ps) {

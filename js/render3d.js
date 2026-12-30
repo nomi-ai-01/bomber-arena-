@@ -1,4 +1,5 @@
 /* Three.js renderer: game scene + hero showcase scene (menus). Reads game state, never mutates it. */
+import { trailShapes, Scorch, Weather } from './wx3d.js';
 import { loadScenery, sceneryMaker, sceneryReady, crate, coinShape, tile, piece, paintFactor } from './scenery.js';
 import { buildLandmarks, buildDiorama } from './location.js';
 import { islandScenery, stagePads, islandPos } from './map3d.js';
@@ -139,6 +140,8 @@ export class Renderer3D {
     this.pts = batch(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ toneMapped: false }));
     this.smoke = batch(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.6, depthWrite: false }));
     this.pDummy = new THREE.Object3D(); this.pColor = new THREE.Color();
+    const shMat = new THREE.MeshBasicMaterial({ toneMapped: false, vertexColors: true });
+    this.shaped = new Map(Object.entries(trailShapes()).map(([k, geo]) => { const m = new THREE.InstancedMesh(geo, shMat, 90); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.visible = false; m.frustumCulled = false; this.sc.add(m); return [k, m]; }));
     this.colCache = new Map();
     // shockwave rings
     this.ringPool = []; this.ringMat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -152,6 +155,7 @@ export class Renderer3D {
     this.ambShapes = ambientShapes(); this.ambDummy = new THREE.Object3D();
     this.amb = new THREE.InstancedMesh(this.ambShapes.pollen, this.ambMat, this.ambN); this.amb.frustumCulled = false; this.amb.count = 0; this.worldG.add(this.amb);
     this.starPts = null;
+    this.scorch = new Scorch(this.gameG); this.wx = new Weather(this.worldG);
   }
   makeOverlay() {
     const d = document.createElement('div'); d.id = 'fxl'; this.stage.appendChild(d); this.overlay = d;
@@ -384,6 +388,7 @@ export class Renderer3D {
     this.sc.background = r.sky;
     const fogC = new THREE.Color(w.sky[1]).multiplyScalar(wi === 3 || wi === 5 || wi === 6 ? 0.6 : 0.95);
     this.sc.fog.color.copy(fogC);
+    this.wx.endFlash();
     this.hemi.color.set(w.sky[0]); this.hemi.groundColor.set(w.floorB); this.hemi.intensity = LIGHT[w.id];
     this.sun.intensity = wi === 3 || wi === 6 || wi === 5 ? 1.5 : 1.7; this.sun.color.set(wi === 3 ? '#ffb070' : wi === 5 ? '#b0a0ff' : '#fff4e0');
     const cx = (W - 1) / 2, cz = (H - 1) / 2;
@@ -463,6 +468,7 @@ export class Renderer3D {
       this.ambVel[i * 3] = v[0] * (0.5 + R()); this.ambVel[i * 3 + 1] = v[1] * (0.5 + R()); this.ambVel[i * 3 + 2] = v[2] * (0.5 + R());
     }
     this.placeAmbient();
+    this.wx.setup(w.id, W, H, this.wxLevel());
   }
   placeAmbient() {
     const d = this.ambDummy, p = this.ambPos, t = this.an, twinkle = this.ambType === 'fireflies' || this.ambType === 'stars';
@@ -473,7 +479,11 @@ export class Renderer3D {
     }
     this.amb.instanceMatrix.needsUpdate = true;
   }
+  wxLevel() { return !this.opt.weather || this.rm || this.lean || this.q === 0 ? 0 : this.q === 1 ? 1 : 2; }
   updateAmbient(dt) {
+    if (this.wx.mesh) this.wx.mesh.visible = !this.rm;
+    const live = this.mode === 'game';
+    if (!this.mapG.visible && !this.rm) this.wx.update(dt, this.an, live ? this.fx : null, this.hemi, live ? { thunder: this.onThunder, bolt: this.onBolt } : {}, this.viewPoint());
     if (!this.ambActive || this.rm) return;
     const b = this.ambBox, p = this.ambPos, v = this.ambVel, t = this.an;
     for (let i = 0; i < this.ambActive; i++) {
@@ -487,6 +497,7 @@ export class Renderer3D {
 
   /* ---------- game scene ---------- */
   startGame(g, fx) {
+    this.wx.endFlash(); this.scorch.clear();
     this.hideMap();
     this.g = g; this.fx = fx; this.mode = 'game'; if (fx) { fx.density = (this.q === 0 ? 0.5 : this.q === 1 ? 0.8 : 1) * (this.opt.fx || 1); fx.theme.brick = WORLDS[g.worldIdx].id === 'space' ? WORLDS[g.worldIdx].brick : '#b0773f'; }
     this.buildWorld(g.worldIdx, g.W, g.H);
@@ -737,6 +748,7 @@ export class Renderer3D {
 
   /* ---------- campaign world map ---------- */
   showMap(worldIdx, o) {
+    this.wx.endFlash();
     this.mapArgs = o;
     if (this.world < 0 || this.W !== SW) this.buildWorld(worldIdx, SW, SH);
     this.mode = 'map'; this.gameG.visible = false; this.showG.visible = false; this.worldG.visible = false; this.mapG.visible = true;
@@ -812,8 +824,15 @@ export class Renderer3D {
     if (next !== this.pixRatio && now - this.lastAdapt > 4000) { this.pixRatio = next; this.ren.setPixelRatio(next); this.lastAdapt = now; }
   }
   goLean() {
-    this.lean = true; this.ambActive = 0; this.amb.count = 0; if (this.fx) this.fx.density = 0.5;
+    this.lean = true; this.ambActive = 0; this.amb.count = 0; this.wx.dispose(); if (this.fx) this.fx.density = 0.5;
     if (this.ren.shadowMap.enabled) { this.ren.shadowMap.enabled = false; this.sun.castShadow = false; this.sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }
+  }
+  /* where the middle of the screen meets the ground */
+  viewPoint() { const d = this.cam.getWorldDirection(this.tmpV); if (d.y > -0.05) return null; const k = this.cam.position.y / -d.y; return { x: this.cam.position.x + d.x * k, z: this.cam.position.z + d.z * k }; }
+  punchNow() { this.punchAt = performance.now(); }
+  screenOf(x, z, y = 0) {
+    const v = this.tmpV.set(x, y, z).project(this.cam), r = this.canvas.getBoundingClientRect();
+    return v.z > 1 ? null : [r.left + (v.x * 0.5 + 0.5) * r.width, r.top + (-v.y * 0.5 + 0.5) * r.height];
   }
   frame(dt, raw) {
     if (this.lost) return;
@@ -823,8 +842,11 @@ export class Renderer3D {
     if (this.mode === 'game' && this.g) this.frameGame(dt); else if (this.mode === 'map') this.frameMap(dt); else this.frameShow(dt);
     this.placeCamera(dt);
     this.updateAmbient(dt);
+    const k = (performance.now() - (this.punchAt || -1e4)) / 700, punch = k < 1 && this.mode === 'game' && !this.rm ? 1 + 0.09 * Math.sin(Math.PI * k) : 1;
+    if (punch !== this.cam.zoom) { this.cam.zoom = punch; this.cam.updateProjectionMatrix(); }
     this.ren.render(this.sc, this.cam);
     this.updateOverlay();
+    if (punch !== 1) { this.cam.zoom = 1; this.cam.updateProjectionMatrix(); this.cam.zoom = 1; }
   }
 
   frameGame(dt) {
@@ -907,10 +929,14 @@ export class Renderer3D {
       }
       const [x, y] = g.pos(p), lift = (p.hover || p.flying) ? 0.28 + Math.sin(an * 5 + p.id) * 0.05 : 0;
       let hopY = 0, sq = 1;
+      const party = won && p.human >= 0 && p.alive && !this.rm;
+      e.vt = party ? (e.vt || 0) + dt : 0;
+      if (party) { hopY = Math.abs(Math.sin(e.vt * 6.5)) * 0.3; sq = 1 + (hopY < 0.06 ? -0.1 : 0.05); }
       if (e.hop > 0) { e.hop = Math.max(0, e.hop - dt); const q = Math.sin((1 - e.hop / 0.32) * Math.PI); hopY = q * 0.35; sq = 1 + q * 0.14; }
       e.grp.position.set(x, lift + hopY, y); e.grp.scale.set(2 - sq, sq, 2 - sq);
       const dv = (this.focusHero && p === g.ps[g.local || 0]) || p === this.introP ? [0, 1] : [[0, -1], [1, 0], [0, 1], [-1, 0]][p.dir] || [0, 1]; // on the result screen: face the camera
-      let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13); e.grp.rotation.y = e.ang;
+      let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13);
+      const turn = party ? e.vt % 1.9 : 0; e.grp.rotation.y = e.ang + (turn > 1.15 ? (turn - 1.15) / 0.75 * Math.PI * 2 : 0);
       const dying = !p.alive;
       if (p.alive && e.root && !this.findAnim(e, 'death')) e.root.scale.setScalar(e.base);
       const star = this.focusHero && p === g.ps[g.local || 0]; // the result screen looks at the hero
@@ -930,6 +956,7 @@ export class Renderer3D {
     }
     for (const [k, e] of this.pm) if (!keep.has(k)) { this.disposeChar(e); this.pm.delete(k); }
     this.syncDecoy(g, dt);
+    this.scorch.sync(this.fx ? this.fx.scorch : new Map(), g, this.q > 0);
     this.updateParticles();
   }
   syncDecoy(g, dt) {
@@ -947,12 +974,21 @@ export class Renderer3D {
   rgb(c) { let v = this.colCache.get(c); if (!v) { const k = new THREE.Color(c); v = [k.r, k.g, k.b]; this.colCache.set(c, v); } return v; }
   updateParticles() {
     const a = this.fx ? this.fx.parts : [], o = this.pDummy, col = this.pColor; let n = 0, ns = 0;
+    for (const m of this.shaped.values()) m.count = 0;
     for (let i = 0; i < a.length && i < MAX_P; i++) {
-      const p = a[i], f = Math.max(0, Math.min(1, p.t / (p.m || 1))), puff = p.g < 0, mesh = puff ? this.smoke : this.pts, k = puff ? ns++ : n++;
+      const p = a[i], f = Math.max(0, Math.min(1, p.t / (p.m || 1))), special = p.sh && this.shaped.get(p.sh);
+      if (special) { // shaped pieces keep their face towards the camera and only rock a little
+        if (special.count >= 90) continue;
+        o.position.set(p.wx, p.wy, p.wz); o.rotation.set(-0.85, Math.sin(this.an * 4 + p.m * 9 + p.wx * 3) * 0.6, Math.sin(p.wx * 7 + p.wz * 5) * 0.5);
+        o.scale.setScalar(0.062 * p.s * Math.min(1, f * 2.5)); o.updateMatrix(); special.setColorAt(special.count, col.set(p.c || '#fff')); special.setMatrixAt(special.count++, o.matrix);
+        continue;
+      }
+      const puff = p.g < 0, mesh = puff ? this.smoke : this.pts, k = puff ? ns++ : n++;
       o.position.set(p.wx, p.wy, p.wz); o.rotation.set(i + this.an * 4, i * 2 + this.an * 3, 0);
       o.scale.setScalar(puff ? 0.09 * p.s * (1.7 - f) * Math.min(1, f * 4) : 0.065 * p.s * (0.35 + f)); o.updateMatrix();
       mesh.setMatrixAt(k, o.matrix); mesh.setColorAt(k, col.set(p.c || '#fff'));
     }
+    for (const m of this.shaped.values()) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
     for (const [m, c] of [[this.pts, n], [this.smoke, ns]]) { m.count = c; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   /* explosion flame: a burst of crystal shards, orange outside and yellow inside */
@@ -1000,6 +1036,7 @@ export class Renderer3D {
   /* ---------- showcase (menus) ---------- */
   setShowcase(spec, worldIdx, o = {}) {
     this.hideMap();
+    this.wx.endFlash();
     this.focusHero = false; this.look = null;
     this.mode = 'showcase'; this.gameG.visible = false; this.showG.visible = true;
     this.shiftX = o.shiftX || 0; this.showSpin = o.spin !== false; this.cw = 0;
@@ -1038,6 +1075,9 @@ export class Renderer3D {
       if (this.showChar.spec.hover) this.showChar.grp.position.y = 0.7 + Math.sin(this.an * 2) * 0.06;
     }
     if (this.pedRing) this.pedRing.scale.setScalar(1 + 0.05 * Math.sin(this.an * 2));
+    if (this.showChar && !this.showHidden && !this.rm && this.fx && (this.trailT = (this.trailT || 0) + dt) > 0.13) {
+      this.trailT = 0; const a = this.an * 2.1; this.fx.trail(this.showChar.spec.model, SCX + Math.cos(a) * 0.85, SCZ + Math.sin(a) * 0.55);
+    }
     this.updateParticles();
     for (let i = 0; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';
     for (const d of this.dots || []) d.style.display = 'none';

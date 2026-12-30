@@ -36,6 +36,8 @@ const PICK = { B: ['power', 1], F: ['power', 0.85], S: ['power', 1.2], H: ['powe
 
 export const SFX = {
   click() { fx('click', 0.6); },
+  combo(n = 2) { fx('star', 0.9, 0.85 + Math.min(n, 5) * 0.12); fx('power', 0.6, 0.9 + Math.min(n, 5) * 0.12, 0.08); if (n > 2) fx('win', 0.35, 1.5, 0.16); },
+  thunder() { fx('explode1', 0.4, 0.42); fx('boom', 0.35, 0.5, 0.18); },
   place() { fx('place', 0.8, vary()); },
   explode() { fx('explode' + (1 + (Math.random() * 3 | 0)), 0.9, vary()); fx('boom', 0.55, vary()); },
   brick() { fx('brick', 0.55, vary()); },

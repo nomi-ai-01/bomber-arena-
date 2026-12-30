@@ -611,3 +611,19 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 /* 5.7: keep the whole hero (head too) visible above the Heroes / Shop panel, and the home badge off the hero */
 .home .logo .l3{display:none}
 @media (orientation:portrait){.screen.hs>.glass{max-height:50%;overflow-y:auto;touch-action:pan-y}}
+/* ---------- 5.5: big words, slow motion, lightning, flying coins ---------- */
+#combo{position:fixed;left:0;right:0;top:30%;z-index:40;display:flex;justify-content:center;pointer-events:none;perspective:600px}
+#combo b{position:relative;font:900 clamp(30px,10vw,66px)/1 var(--fh,system-ui,sans-serif);font-style:italic;letter-spacing:1px;white-space:nowrap;padding:0 12px;color:var(--c1);
+  -webkit-text-stroke:2px #2a0f3d;paint-order:stroke fill;text-shadow:0 1px 0 var(--c2),0 2px 0 var(--c2),0 3px 0 var(--c2),0 4px 0 var(--c3),0 5px 0 var(--c3),0 6px 0 var(--c3),0 7px 0 #2a0f3d,0 12px 14px rgba(0,0,0,.55);animation:comboIn 1.4s cubic-bezier(.2,1.5,.4,1) both}
+#combo b::before{content:attr(data-t);position:absolute;left:12px;top:0;text-shadow:none;-webkit-text-stroke:0;color:transparent;background:linear-gradient(180deg,#fff 8%,var(--c1) 52%,var(--c2) 96%);-webkit-background-clip:text;background-clip:text}
+#combo.c2{--c1:#ffd23d;--c2:#f59a00;--c3:#b45f00}
+#combo.c3{--c1:#ff9d2e;--c2:#f2541b;--c3:#a92c0c}
+#combo.c4{--c1:#ff6fae;--c2:#e0246f;--c3:#96104a}
+#combo.c5{--c1:#c58bff;--c2:#7d3cf0;--c3:#4a1a9e}
+#combo.c3 b,#combo.c4 b{animation-duration:1.6s}
+@keyframes comboIn{0%{opacity:0;transform:scale(2.6) rotateX(50deg) rotate(-8deg)}16%{opacity:1;transform:scale(.92) rotate(-3deg)}26%{transform:scale(1.06) rotate(-3deg)}80%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:translateY(-34px) scale(.9) rotate(-3deg)}}
+#flash.slow{box-shadow:inset 0 0 120px 40px rgba(30,20,90,.75);animation:flashA 1.3s ease-in}
+#flash.bolt{background:rgba(200,220,255,.28);animation:flashA .3s steps(3,end)}
+.flycoin{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;z-index:98;pointer-events:none;will-change:transform}
+.flycoin .ic{width:26px;height:26px;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+#combo.high{top:17%}
