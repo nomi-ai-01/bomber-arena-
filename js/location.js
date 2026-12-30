@@ -39,6 +39,7 @@ const PLACES = {
     far: [[M + 'mountain_C', 4.5, 8], [M + 'building_destroyed', 2.4, 4], [M + 'mountain_B', 5, 8]],
     front: [[H + 'fence', 0.6, 2], [H + 'grave_A', 0.7, 1], [H + 'skull', 0.35, 0.8], [H + 'gravestone', 0.7, 1], [H + 'fence', 0.6, 2]] }
 };
+PLACES.candy = PLACES.grass;
 
 const put = (group, o, x, y, z, ry = 0) => { if (o) { o.position.set(x, y, z); o.rotation.y = ry; group.add(o); } return o; };
 

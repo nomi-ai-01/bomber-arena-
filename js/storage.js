@@ -45,6 +45,7 @@ export function load() {
   if (!save.v35) { if (!save.ownHeroes.includes('rogue')) save.ownHeroes.push('rogue'); if (save.hero === 'panda') save.hero = 'rogue'; if (save.cfg.ctrl === 'joy') save.cfg.ctrl = 'dpad'; save.v35 = true; }
   // 3.6: players who had finished the old last stage get the new city world
   if (save.unlocked === 28 && save.stages[27] && save.stages[27].stars) save.unlocked = 29;
+  if (save.unlocked === 32 && save.stages[31] && save.stages[31].stars) save.unlocked = 33;
   if (!save.ownHeroes.includes(save.hero)) save.hero = save.ownHeroes[0];
   if (!HEROES.find(h => h.id === save.hero)) save.hero = 'panda';
   return save;

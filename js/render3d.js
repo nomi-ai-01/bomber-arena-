@@ -12,6 +12,7 @@ import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleC
 import { mulberry } from './stages.js';
 
 const LIGHT = { grass: 1.8, desert: 1.9, ice: 1.9, lava: 3.2, ocean: 1.8, space: 2.6, haunt: 2.4, city: 1.9 };
+LIGHT.candy = LIGHT.grass;
 const ANIMS = { idle: ['idle', 'flying_idle'], walk: ['walk', 'run', 'fast_flying', 'flying', 'running_a', 'walking_a'], death: ['death', 'death_a'], dance: ['dance', 'wave', 'yes', 'cheer'] };
 const TELE_COL = ['#d27aff', '#5ae0ff', '#ffd23d'];
 const MAX_P = 600;
@@ -46,6 +47,7 @@ function vertexColoredBox() {
 
 /* downloaded models used for the game pieces */
 const FLOOR_TILE = { grass: 'd__floor_tile_small', desert: 'h__floor_dirt', ice: 'd__floor_tile_small', city: 'd__floor_tile_large', lava: 'd__floor_tile_small_broken_A', ocean: 'd__floor_wood_small', space: 'd__floor_tile_large', haunt: 'h__floor_dirt' };
+FLOOR_TILE.candy = FLOOR_TILE.grass;
 /* weather pieces: each a small solid 3D shape with its own silhouette */
 function ambientShapes() {
   const flat = (g, x, y, z) => { g.scale(x, y, z); return g; };
@@ -246,6 +248,34 @@ export class Renderer3D {
   phMat(c) { if (!this.phMats.has(c)) this.phMats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); return this.phMats.get(c); }
   spriteMat(key, make) { if (!this.iconTex.has(key)) this.iconTex.set(key, new THREE.SpriteMaterial({ map: toTex(make()), transparent: true, depthTest: false, toneMapped: false })); return this.iconTex.get(key); }
 
+  loadCandyCoin() {
+    if (this.coinWait) return;
+    this.coinWait = this.loadModel('CandyCoin').then(m => {
+      if (!m) return;
+      let mesh = null; m.scene.updateMatrixWorld(true); m.scene.traverse(c => { if (c.isMesh && !mesh) mesh = c; });
+      const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+      const s = geo.boundingBox.getSize(new THREE.Vector3()), c = geo.boundingBox.getCenter(new THREE.Vector3()), k = 0.6 / Math.max(s.x, s.y, s.z);
+      geo.translate(-c.x, -c.y, -c.z).scale(k, k, k);
+      this.candyCoin = { geo, mat: mesh.material };
+    });
+  }
+
+  /* chocolate crates and striped candy walls for the candy world, scaled to one tile */
+  loadCandy() {
+    if (this.candyWait) return;
+    this.candyWait = Promise.all(['CandyBrick', 'CandyWall'].map(n => this.loadModel(n))).then(list => {
+      if (list.some(m => !m)) return;
+      this.candyKit = list.map(m => {
+        let mesh = null; m.scene.updateMatrixWorld(true); m.scene.traverse(c => { if (c.isMesh && !mesh) mesh = c; });
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+        const b = geo.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+        geo.translate(-c.x, -c.y, -c.z).scale(1 / s.x, 1 / s.y, 1 / s.z);
+        return { geo, mat: mesh.material };
+      });
+      this.inst = null; this.cellHash = null; // rebuild the arena with the new blocks
+    });
+  }
+
   /* builds a character (hero, enemy or boss) */
   buildChar(spec, opts = {}) {
     const grp = new THREE.Group();
@@ -327,7 +357,7 @@ export class Renderer3D {
     this.wres.set(wi, r); return r;
   }
   groundMat(w) {
-    const base = { grass: '#57a843', desert: '#d8b264', ice: '#c3dfee', lava: '#35201f', ocean: '#2b86bd', space: '#171a46', haunt: '#35462f' }[w.id];
+    const base = { grass: '#57a843', desert: '#d8b264', ice: '#c3dfee', lava: '#35201f', ocean: '#2b86bd', space: '#171a46', haunt: '#35462f', candy: '#f29ac8' }[w.id];
     const map = toTex(groundCanvas(w.id, base), true); map.repeat.set(30, 30); map.anisotropy = 4;
     return new THREE.MeshLambertMaterial({ map, emissive: w.id === 'lava' || w.id === 'space' ? '#ffffff' : '#000000', emissiveMap: map, emissiveIntensity: 0.35 });
   }
@@ -404,7 +434,7 @@ export class Renderer3D {
     const P = r.props; const cache = (k, f) => P[k] || (P[k] = f());
     const sprite = c => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); return s; };
     switch (w.id) {
-      case 'grass': return R => { const o = new THREE.Group(), s = 0.8 + R() * 0.7; const tr = cache('tr', () => new THREE.CylinderGeometry(0.12, 0.18, 0.8, 6)), co = cache('co', () => new THREE.ConeGeometry(0.7, 1.2, 8)); const m1 = cache('m1', () => std('#6b4a2a')), m2 = cache('m2', () => std('#2f9e4a')), m3 = cache('m3', () => std('#3fb85a'));
+      case 'candy': case 'grass': return R => { const o = new THREE.Group(), s = 0.8 + R() * 0.7; const tr = cache('tr', () => new THREE.CylinderGeometry(0.12, 0.18, 0.8, 6)), co = cache('co', () => new THREE.ConeGeometry(0.7, 1.2, 8)); const m1 = cache('m1', () => std('#6b4a2a')), m2 = cache('m2', () => std('#2f9e4a')), m3 = cache('m3', () => std('#3fb85a'));
         const t = new THREE.Mesh(tr, m1); t.position.y = 0.4; const a = new THREE.Mesh(co, m2); a.position.y = 1.2; const b = new THREE.Mesh(co, m3); b.position.y = 1.8; b.scale.setScalar(0.72); o.add(t, a, b); o.scale.setScalar(s); return o; };
       case 'desert': return R => { const o = new THREE.Group(), s = 0.8 + R() * 0.8; const bd = cache('bd', () => new THREE.CylinderGeometry(0.22, 0.26, 1.5, 8)), ar = cache('ar', () => new THREE.CylinderGeometry(0.13, 0.15, 0.7, 8)), m = cache('m', () => std('#3f9a4a'));
         const b = new THREE.Mesh(bd, m); b.position.y = 0.75; const a1 = new THREE.Mesh(ar, m); a1.position.set(0.32, 0.9, 0); const a2 = new THREE.Mesh(ar, m); a2.position.set(-0.3, 1.15, 0); o.add(b, a1, a2); o.scale.setScalar(s); return o; };
@@ -538,9 +568,12 @@ export class Renderer3D {
     const R = this.worldRes(g.worldIdx);
     if (!this.inst || this.inst[0].instanceMatrix.count < g.W * g.H) {
       this.disposeCells();
-      const box = crate(WORLDS[g.worldIdx].id);
+      const candy = WORLDS[g.worldIdx].id === 'candy';
+      if (candy && !this.candyKit) this.loadCandy();
+      this.inCandy = candy; if (candy) this.loadCandyCoin();
+      const box = (candy && this.candyKit && this.candyKit[0]) || crate(WORLDS[g.worldIdx].id);
       const w = WORLDS[g.worldIdx], stone = tile('d__floor_foundation_allsides'), paint = c => this.paint('d__floor_foundation_allsides', c, stone.map, String(BOOST[w.id] || 1.001));
-      this.inst = [R.edge, R.wall, R.brick, R.closed].map((mat, i) => { const kit = i === 2 ? box : stone && { geo: stone.geo, mat: paint([w.edge, w.wall, null, '#d0493a'][i]) }; const m = new THREE.InstancedMesh(kit ? kit.geo : this.boxV, kit ? kit.mat : mat, g.W * g.H); m.frustumCulled = false; this.gameG.add(m); return m; });
+      this.inst = [R.edge, R.wall, R.brick, R.closed].map((mat, i) => { const kit = i === 2 ? box : i === 1 && candy && this.candyKit ? this.candyKit[1] : stone && { geo: stone.geo, mat: paint([w.edge, w.wall, null, '#d0493a'][i]) }; const m = new THREE.InstancedMesh(kit ? kit.geo : this.boxV, kit ? kit.mat : mat, g.W * g.H); m.frustumCulled = false; this.gameG.add(m); return m; });
       const ct = tile('d__floor_tile_small', true);
       if (ct) {
         const lift = c => paintFactor('d__floor_tile_small', '#' + new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.26).getHexString());
@@ -575,7 +608,7 @@ export class Renderer3D {
     if (this.itemDefs[k]) return this.itemDefs[k];
     const it = ITEMS[k], col = it.color, bad = !!it.bad;
     const geos = { B: new THREE.SphereGeometry(0.22, 14, 10), F: new THREE.ConeGeometry(0.2, 0.46, 10), S: new THREE.OctahedronGeometry(0.27, 0), H: new THREE.IcosahedronGeometry(0.25, 0), K: new THREE.BoxGeometry(0.34, 0.34, 0.34), C: new THREE.CylinderGeometry(0.24, 0.24, 0.06, 18).rotateX(Math.PI / 2) };
-    let model = k === 'C' ? coinShape() : null;
+    let model = k === 'C' ? (this.inCandy && this.candyCoin) || coinShape() : null;
     if (!model && ITEM_MODEL[k]) {
       const p = piece(ITEM_MODEL[k], 0.58);
       if (p) { const m = new THREE.MeshLambertMaterial({ map: p.map, color: p.color, emissive: col, emissiveIntensity: 0.14 }); if (ITEM_PAINT[k]) m.color.copy(paintFactor(ITEM_MODEL[k], ITEM_PAINT[k])); model = { geo: p.geo, mat: m }; }

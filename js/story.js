@@ -20,7 +20,9 @@ const TALK = {
   haunt: [[[WIZ, 'The Haunted Mire is the Demon Lord\'s home. Poison turns your controls around.', 'Haunted Mire Demon Lord ka ghar hai. Zeher se controls ulte ho jate hain.'], [HERO, 'I am not scared. Much.', 'Main darta nahi. Zyada.']],
     [[BOSS, 'Seven cores for my great machine. You are too late, little bomber.', 'Meri bari machine ke liye saat core. Tum der se aaye, chhote bomber.'], [HERO, 'Late, but loud.', 'Der se sahi, dhamake se aaya hun.']]],
   city: [[[WIZ, 'The Demon Lord fell, but his machine is awake. It walks in Neon City!', 'Demon Lord gir gaya, magar uski machine jaag gayi. Wo Neon City mein chal rahi hai!'], [HERO, 'One last fight for the last core.', 'Aakhri core ke liye aakhri larai.']],
-    [[BOSS, 'MECHA TITAN ONLINE. TARGET: ONE VERY SMALL HERO.', 'MECHA TITAN CHALU. NISHANA: EK BAHUT CHHOTA HERO.'], [HERO, 'Small hero. Big bomb.', 'Chhota hero. Bara bomb.'], [WIZ, 'For all eight worlds!', 'Aathon duniyaon ke liye!']]]
+    [[BOSS, 'MECHA TITAN ONLINE. TARGET: ONE VERY SMALL HERO.', 'MECHA TITAN CHALU. NISHANA: EK BAHUT CHHOTA HERO.'], [HERO, 'Small hero. Big bomb.', 'Chhota hero. Bara bomb.'], [WIZ, 'For all eight worlds!', 'Aathon duniyaon ke liye!']]],
+  candy: [[[WIZ, 'The machine is broken, but the sweet kingdom is calling for help!', 'Machine toot gayi, magar meethi saltanat madad maang rahi hai!'], [HERO, 'Then let us go.', 'To chalo chalte hain.']],
+    [[BOSS, 'My candy! Nobody takes my crown!', 'Meri candy! Mera taaj koi nahi le sakta!'], [HERO, 'We will see about that.', 'Dekhte hain.']]]
 };
 
 /* which talk belongs to stage i, or null */

@@ -20,7 +20,19 @@ function setup(main) {
   ghost = new THREE.Group();
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), mat(0xbfe9ff, 0.45)), ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 24).rotateX(Math.PI / 2), mat(0x35e8ff, 0.8));
   body.position.y = 0.45; ring.position.y = 0.08; ghost.add(body, ring); ghost.visible = false; grp.add(ghost);
+  if (g.world.id === 'candy') decorate(main.R, grp, g.W, g.H);
   best = main.run && main.run.mode === 'timeattack' ? store.get('ba-ghost-' + g.cfg.stage) : null;
+}
+/* cupcakes and candy arches standing around the candy arena */
+function decorate(R, into, W, H) {
+  const place = (name, size, spots) => R.loadModel(name).then(m => {
+    if (!m) return;
+    const box = new THREE.Box3().setFromObject(m.scene), k = size / Math.max(...box.getSize(new THREE.Vector3()).toArray());
+    for (const [x, z, turn] of spots) { const o = m.scene.clone(true); o.scale.setScalar(k); o.position.set(x, -0.45 - box.min.y * k, z); o.rotation.y = turn; into.add(o); }
+  });
+  place('LollyTree', 2.4, [[-2, -1.5, 0], [W + 1, -1.5, 0], [-2, H + 0.5, 0], [W + 1, H + 0.5, 0]]);
+  place('CandyArch', 3, [[(W - 1) / 2, -2.2, 0], [(W - 1) / 2, H + 1.8, 0]]);
+  place('Cupcake', 1.5, [[1, -1.8, 0.3], [W - 2, -1.8, -0.3], [-1.8, H / 3, 0.6], [-1.8, H * 0.8, 0.9], [W + 0.8, H / 3, -0.6], [W + 0.8, H * 0.8, -0.9]]);
 }
 export function tick(main, muted) {
   if (edit && main.state !== 'pause') stopEdit();

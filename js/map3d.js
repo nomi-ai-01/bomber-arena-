@@ -23,6 +23,7 @@ const LAND = {
   haunt: [[H + 'crypt', 0, -1.6, 2.4, 3], [H + 'tree_dead_large', -3.1, -0.8, 2.8, 2.2], [H + 'arch', 3, -0.5, 2.3, 2.4, -0.4], [H + 'grave_A', -3.4, 1.2, 0.8, 1], [H + 'gravestone', 3.5, 1.3, 0.8, 1], [H + 'pumpkin_orange_jackolantern', 1.7, 0.2, 0.7, 1], [H + 'lantern_standing', -1.8, 0.2, 1, 1]],
   city: [[C + 'building_H', 0, -1.8, 4, 2.8], [C + 'building_B', -2.9, -1, 3, 2.4, 0.3], [C + 'building_E', 2.9, -1, 2.8, 2.4, -0.3], [C + 'car_taxi', -3.3, 1.2, 0.7, 1.7, 0.6], [C + 'streetlight', 3.6, 1.2, 2, 1], [C + 'bench', 1.7, 0.2, 0.5, 1.2]]
 };
+LAND.candy = LAND.grass;
 
 /* one island's static parts as a plain group (the caller merges it); `open` = world unlocked */
 export function islandScenery(i, open) {

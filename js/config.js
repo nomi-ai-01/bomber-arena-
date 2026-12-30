@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '5.6.0';
+export const VERSION = '6.1.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -12,7 +12,8 @@ export const WORLDS = [
   { id: 'ocean', name: 'Pirate Bay', sky: ['#5fc8ff', '#2a86c0'], floorA: '#c9a56a', floorB: '#b8934f', wall: '#6a4a2a', top: '#93703f', brick: '#d09a3e', edge: '#2f5a78', accent: '#38d1d9', gim: 'current', props: 'barrels', amb: 'bubbles', music: 4, blurb: 'Water currents push you along.' },
   { id: 'space', name: 'Neon Orbit', sky: ['#04051a', '#221a6a'], floorA: '#38408c', floorB: '#2e3678', wall: '#8088dc', top: '#8a92f0', brick: '#a45cf2', edge: '#474c9c', accent: '#ff4fd8', gim: 'tele', props: 'pylons', amb: 'stars', music: 5, blurb: 'Teleporter pairs link far-away tiles.' },
   { id: 'haunt', name: 'Haunted Mire', sky: ['#0f1a14', '#34452f'], floorA: '#506448', floorB: '#445639', wall: '#9a9ab0', top: '#9a9aae', brick: '#8f6248', edge: '#56685a', accent: '#9bff4f', gim: 'poison', props: 'lanterns', amb: 'fireflies', music: 6, blurb: 'Poison puddles reverse your controls.' },
-  { id: 'city', name: 'Neon City', sky: ['#8fc4f4', '#f3e3c8'], floorA: '#7c8290', floorB: '#6c7280', wall: '#9aa6bc', top: '#c3cbdb', brick: '#d08a3e', edge: '#46506a', accent: '#ffd23d', gim: 'current', props: 'barrels', amb: 'dust', music: 7, blurb: 'Big city streets: moving walkways, traps and portals.' }
+  { id: 'city', name: 'Neon City', sky: ['#8fc4f4', '#f3e3c8'], floorA: '#7c8290', floorB: '#6c7280', wall: '#9aa6bc', top: '#c3cbdb', brick: '#d08a3e', edge: '#46506a', accent: '#ffd23d', gim: 'current', props: 'barrels', amb: 'dust', music: 7, blurb: 'Big city streets: moving walkways, traps and portals.' },
+  { id: 'candy', name: 'Candy Kingdom', sky: ['#ff9fd6', '#ffe3f4'], floorA: '#ffc4e1', floorB: '#f7a9d2', wall: '#b96ad9', top: '#d998f0', brick: '#ff7eb6', edge: '#8a4fb0', accent: '#5ff0d0', gim: 'ice', props: 'barrels', amb: 'dust', music: 1, blurb: 'Slippery sugar floors in a sweet kingdom.' }
 ];
 
 /* ---------------- enemy types ---------------- */
@@ -34,7 +35,8 @@ export const BOSSES = {
   ocean: { name: 'Kraken Fish', model: 'Fish_Boss', hp: 5, pattern: 'summon', color: '#4fd8e0', scale: 1.5 },
   space: { name: 'Alien Overlord', model: 'Alien_Boss', hp: 6, pattern: 'teleport', color: '#ff6ae0', scale: 1.5 },
   haunt: { name: 'Demon Lord', model: 'Demon_Boss', hp: 7, pattern: 'rain', color: '#b0ff5a', scale: 1.6 },
-  city: { name: 'Mecha Titan', model: 'Mech_Boss', hp: 8, pattern: 'beam', color: '#ffb02e', scale: 1.95 }
+  city: { name: 'Mecha Titan', model: 'Mech_Boss', hp: 8, pattern: 'beam', color: '#ffb02e', scale: 1.95 },
+  candy: { name: 'Sugar King', model: 'CandyKing', hp: 9, pattern: 'rain', color: '#ff7eb6', scale: 1.9 }
 };
 
 /* ---------------- stages (32 = 8 worlds x 4, every 4th is a boss) ----------------
@@ -82,7 +84,12 @@ export const STAGES = [
   st(7, 'Main Street', { w: 15, h: 11, pat: 'lanes', dens: 0.72, n: 4, types: ['chaser', 'bomber', 'charger'], spd: 5.0, shr: 45, par: 115, gim: [{ t: 'current', n: 3 }] }),
   st(7, 'Rush Hour', { w: 15, h: 13, pat: 'zig', dens: 0.74, n: 4, types: ['charger', 'flyer', 'trapper', 'bomber'], spd: 5.1, mission: 'coins', goal: 16, limit: 120, shr: 0, par: 95, gim: [{ t: 'tele', n: 2 }] }),
   st(7, 'City Siege', { w: 15, h: 13, pat: 'diamond', dens: 0.56, n: 4, types: ['chaser', 'flyer', 'bomber'], spd: 4.6, mission: 'defend', limit: 80, shr: 0, par: 80, goalKills: 8, gim: [{ t: 'gate', n: 4 }] }),
-  st(7, 'Mecha Titan', { w: 15, h: 13, pat: 'rings', dens: 0.62, n: 3, types: ['bomber', 'charger', 'flyer'], spd: 5.1, shr: 0, boss: true, par: 180, gim: [{ t: 'tele', n: 2 }] })
+  st(7, 'Mecha Titan', { w: 15, h: 13, pat: 'rings', dens: 0.62, n: 3, types: ['bomber', 'charger', 'flyer'], spd: 5.1, shr: 0, boss: true, par: 180, gim: [{ t: 'tele', n: 2 }] }),
+  // 9 Candy Kingdom
+  st(8, 'Sugar Path', { pat: 'zig', dens: 0.68, n: 3, types: ['chaser', 'coward', 'flyer'], spd: 4.7, shr: 48, par: 105, gim: [{ t: 'ice', n: 4 }] }),
+  st(8, 'Lollipop Loop', { w: 15, h: 13, shape: 'donut', pat: 'rings', dens: 0.7, n: 4, types: ['charger', 'trapper', 'flyer', 'chaser'], spd: 4.8, shr: 48, par: 125, gim: [{ t: 'tele', n: 2 }] }),
+  st(8, 'Candy Coins', { w: 15, h: 11, pat: 'lanes', dens: 0.64, n: 3, types: ['coward', 'charger', 'bomber'], spd: 4.9, mission: 'coins', goal: 15, limit: 110, shr: 0, par: 90, gim: [{ t: 'ice', n: 5 }] }),
+  st(8, 'Sugar King', { w: 15, h: 13, pat: 'diamond', dens: 0.58, n: 3, types: ['bomber', 'flyer', 'charger'], spd: 5.1, shr: 0, boss: true, par: 190, gim: [{ t: 'ice', n: 3 }] })
 ];
 export const NS = STAGES.length;
 export const stageWorld = i => WORLDS[STAGES[i].world];
@@ -100,6 +107,8 @@ export const HEROES = [
   h('yeti', 'Yeti', 'Yeti', 'common', { t: 'coins', n: 120 }, { color: '#44d17a', shield: 1, passive: 'Thick fur: starts with a shield' }),
   h('deer', 'Deer', 'Deer', 'common', { t: 'coins', n: 120 }, { color: '#ffb36b', spd: 0.7, passive: 'Swift: +0.7 speed' }),
   h('crab', 'Crab', 'Crab', 'common', { t: 'coins', n: 150 }, { color: '#ff5d73', kick: true, passive: 'Strong claws: can kick bombs' }),
+  h('fox', 'Fox', 'Fox', 'rare', { t: 'coins', n: 400 }, { color: '#ff8a3d', spd: 0.6, passive: 'Quick: +0.6 speed' }),
+  h('golem', 'Golem', 'Golem', 'rare', { t: 'coins', n: 600 }, { color: '#a45cff', shield: 1, passive: 'Tough: starts with a shield' }),
   h('cat', 'Cat', 'Cat', 'common', { t: 'coins', n: 150 }, { color: '#ffa94d', spd: 0.5, coin: 10, passive: 'Nimble: +0.5 speed, +10% coins' }),
   h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', spd: 0.3, immune: ['sand', 'poison'], passive: 'Swamp skin: ignores sand and poison' }),
   h('bunny', 'Bunny', 'Bunny', 'common', { t: 'coins', n: 180 }, { color: '#ffc2e0', spd: 0.6, passive: 'Hop hop: +0.6 speed' }),

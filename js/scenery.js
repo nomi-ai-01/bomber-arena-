@@ -62,6 +62,7 @@ const SETS = {
   city: { tint: '#ffffff', list: [['c__streetlight', 1.9, 4, '#ffe9a0'], ['c__bush', 0.6, 4], ['c__bench', 0.5, 2], ['c__dumpster', 0.7, 2], ['c__firehydrant', 0.5, 2], ['c__car_taxi', 0.7, 2], ['c__car_sedan', 0.7, 2], ['c__trafficlight_A', 1.7, 1]] },
   haunt: { tint: '#d0d0e8', list: [['h__grave_A', 0.9, 3], ['h__grave_B', 0.9, 3], ['h__gravestone', 0.8, 2], ['h__tree_dead_large', 2.2, 3], ['h__tree_dead_medium', 1.7, 2], ['h__pumpkin_orange_jackolantern', 0.6, 3, '#ffa23a'], ['h__lantern_standing', 0.8, 2, '#9bff4f'], ['h__post_skull', 1.3, 2], ['h__coffin', 0.5, 1]] }
 };
+SETS.candy = SETS.grass;
 
 /* returns a function (random, scale) -> Object3D for one prop, or null if the models are not there yet */
 export function sceneryMaker(worldId, builtIn, sprite) {
@@ -87,6 +88,7 @@ const CRATES = {
   city: ['c__box_A', '#ffffff'], grass: ['m__crate_A_big', '#ffffff'], desert: ['d__barrel_large', '#ffffff'], ice: ['m__crate_A_big', '#ffffff'],
   lava: ['m__crate_A_big', '#ff9a70'], ocean: ['d__barrel_large', '#ffffff'], space: ['s__cargo_A', '#e0a8ff'], haunt: ['m__crate_A_big', '#d8b890']
 };
+CRATES.candy = CRATES.grass;
 const unit = new Map();
 export function crate(worldId) {
   const c = CRATES[worldId];
