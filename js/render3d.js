@@ -292,7 +292,7 @@ export class Renderer3D {
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
       const o = clone(m.scene), sf = m.k * 1.12 * e.scale;
-      o.scale.setScalar(sf); o.position.y = -m.min * sf; e.base = sf;
+      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; // Goleling's wings dip below its resting pose
       const tint = spec.tint ? new THREE.Color(spec.tint) : null;
       o.traverse(c => {
         c.frustumCulled = false;

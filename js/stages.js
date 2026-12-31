@@ -164,6 +164,12 @@ export function buildStage(def, salt = 0, opts = {}) {
   if (def.mission === 'coins') {
     const c = candidates().filter(([x, y]) => grid[y][x] === 0 && (!gim[y][x] || gim[y][x].t !== 'lava'));
     for (let i = 0; i < (def.goal || 8) && c.length; i++) coinCells.push(c.splice(Math.floor(rng() * c.length), 1)[0]);
+    // some layouts are too crowded: use open floor nearer the start so the promised number of coins is always there
+    for (let near = 2; coinCells.length < (def.goal || 8) && near >= 1; near--) {
+      const more = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (grid[y][x] === 0 && (!gim[y][x] || gim[y][x].t !== 'lava') && !nearSpawn(x, y, near) && !coinCells.some(([a, b]) => a === x && b === y)) more.push([x, y]);
+      while (coinCells.length < (def.goal || 8) && more.length) coinCells.push(more.splice(Math.floor(rng() * more.length), 1)[0]);
+    }
   }
 
   /* guarantee a healthy number of bricks (gimmicks and carving can remove some) */

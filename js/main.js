@@ -474,7 +474,7 @@ const app = {
   netQuit() { stopGame(); UI.closeModal(); loaderOff(); UI.clear(); audio.resumeMusic(); audio.music('menu'); main.run = null; main.netWait = false; main.state = 'menu'; },
   cfgChanged(k) { applyCfg(); if (k === 'lang' || k === 'all') { UI.refresh(); } if (k === 'quality') layout(); },
   showHero(h, tintId) {
-    const land = innerWidth > innerHeight * 1.15; let sy = 0;
+    const land = innerWidth > innerHeight * 1.15 && innerWidth >= 560; let sy = 0;
     if (!land) { const panel = document.querySelector('.screen.hs:not(.out) > .glass'); if (panel) sy = Math.max(0, 0.56 - ((panel.offsetTop + 60) / 2) / innerHeight); }
     showcase(h, tintId, { shift: land ? 0.24 : 0, shiftY: sy });
   },
