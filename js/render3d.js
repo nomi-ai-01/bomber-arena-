@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF } from './config.js';
+import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, MASCOTS } from './config.js';
 import { GATE, BRICK, CLOSED, WALL } from './stages.js';
 import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
@@ -232,7 +232,7 @@ export class Renderer3D {
       g.scene.traverse(c => { if (c.isSkinnedMesh && c.skeleton) { c.skeleton.update(); c.boundingBox = null; if (c.computeBoundingBox) c.computeBoundingBox(); } });
       const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
       const mx = Math.max(s.x, s.y, s.z);
-      const k = name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
+      const k = MASCOTS.has(name) && s.y > 1e-6 ? (name === 'Bunny' ? 0.95 : 0.88) / s.y : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
       res({ name, scene: g.scene, anims: g.animations || [], k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
     };
     const p = new Promise(res => {
@@ -1076,7 +1076,7 @@ export class Renderer3D {
     }
     if (this.pedRing) this.pedRing.scale.setScalar(1 + 0.05 * Math.sin(this.an * 2));
     if (this.showChar && !this.showHidden && !this.rm && this.fx && (this.trailT = (this.trailT || 0) + dt) > 0.13) {
-      this.trailT = 0; const a = this.an * 2.1; this.fx.trail(this.showChar.spec.model, SCX + Math.cos(a) * 0.85, SCZ + Math.sin(a) * 0.55);
+      this.trailT = 0; const a = this.an * 2.1; this.fx.trail(this.showChar.spec.model, SCX + Math.cos(a) * 1.1, SCZ - 0.75 + Math.sin(a) * 0.3); // behind the hero, never over its feet
     }
     this.updateParticles();
     for (let i = 0; i < this.noteDom.length; i++) this.noteDom[i].style.display = 'none';

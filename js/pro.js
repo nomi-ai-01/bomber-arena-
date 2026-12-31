@@ -36,7 +36,7 @@ function decorate(R, into, W, H) {
 }
 export function tick(main, muted) {
   if (edit && main.state !== 'pause') stopEdit();
-  if (!main.g || !main.R) return;
+  if (!main.g || !main.R || !main.R.gameG) return; // the flat (no-WebGL) renderer has no 3D scene to add to
   if (main.g !== g) setup(main);
   if (grp.parent !== main.R.gameG) main.R.gameG.add(grp);
   if (g.phaseUp) { g.phaseUp = false; roar(muted); }

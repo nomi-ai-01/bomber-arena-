@@ -28,7 +28,7 @@ export const ENEMY_TYPES = {
 
 /* ---------------- bosses (one per world) ---------------- */
 export const BOSSES = {
-  grass: { name: 'Mushroom King', model: 'Mushroom_King', hp: 3, pattern: 'lob', color: '#ff7a7a', scale: 1.5 },
+  grass: { name: 'Lollipop King', model: 'LolliKing', hp: 3, pattern: 'lob', color: '#ff7a7a', scale: 1.5 },
   desert: { name: 'Cactus Colossus', model: 'Cactoro_Boss', hp: 4, pattern: 'charge', color: '#8bd450', scale: 1.5 },
   ice: { name: 'Frost Yeti', model: 'Yeti_Boss', hp: 4, pattern: 'ring', color: '#9fe4ff', scale: 1.55 },
   lava: { name: 'Magma Dragon', model: 'Dragon_Evolved', hp: 5, pattern: 'beam', color: '#ff7a3a', scale: 1.6 },
@@ -49,7 +49,7 @@ export const STAGES = [
   st(0, 'Sunny Start', { w: 11, h: 9, pat: 'classic', dens: 0.55, n: 1, types: ['chaser'], spd: 2.8, shr: 70, par: 70 }),
   st(0, 'Meadow Maze', { pat: 'lanes', dens: 0.62, n: 2, types: ['chaser', 'coward'], spd: 3.0, shr: 60, mission: 'coins', goal: 8, par: 80 }),
   st(0, 'Garden Gates', { pat: 'rings', dens: 0.66, n: 2, types: ['chaser', 'trapper'], spd: 3.2, shr: 60, mission: 'timed', limit: 100, shr: 0, par: 70, gim: [{ t: 'gate', n: 4 }] }),
-  st(0, 'Mushroom King', { pat: 'classic', dens: 0.6, n: 2, types: ['coward', 'chaser'], spd: 3.3, shr: 0, boss: true, par: 110 }),
+  st(0, 'Lollipop King', { pat: 'classic', dens: 0.6, n: 2, types: ['coward', 'chaser'], spd: 3.3, shr: 0, boss: true, par: 110 }),
   // 2 Dusty Dunes
   st(1, 'Dune Run', { pat: 'zig', dens: 0.66, n: 2, types: ['chaser', 'coward'], spd: 3.4, shr: 55, par: 85, gim: [{ t: 'sand', n: 16 }] }),
   st(1, 'Cactus Canyon', { w: 15, h: 11, shape: 'cross', pat: 'lanes', dens: 0.7, n: 3, types: ['chaser', 'charger', 'coward'], spd: 3.5, shr: 55, par: 95, gim: [{ t: 'sand', n: 14 }] }),
@@ -88,7 +88,7 @@ export const STAGES = [
   // 9 Candy Kingdom
   st(8, 'Sugar Path', { pat: 'zig', dens: 0.68, n: 3, types: ['chaser', 'coward', 'flyer'], spd: 4.7, shr: 48, par: 105, gim: [{ t: 'ice', n: 4 }] }),
   st(8, 'Lollipop Loop', { w: 15, h: 13, shape: 'donut', pat: 'rings', dens: 0.7, n: 4, types: ['charger', 'trapper', 'flyer', 'chaser'], spd: 4.8, shr: 48, par: 125, gim: [{ t: 'tele', n: 2 }] }),
-  st(8, 'Candy Coins', { w: 15, h: 11, pat: 'lanes', dens: 0.64, n: 3, types: ['coward', 'charger', 'bomber'], spd: 4.9, mission: 'coins', goal: 15, limit: 110, shr: 0, par: 90, gim: [{ t: 'ice', n: 5 }] }),
+  st(8, 'Candy Coins', { w: 15, h: 13, pat: 'rings', dens: 0.74, n: 3, types: ['coward', 'charger', 'bomber'], spd: 4.9, mission: 'coins', goal: 15, limit: 110, shr: 0, par: 90, gim: [{ t: 'ice', n: 5 }] }),
   st(8, 'Sugar King', { w: 15, h: 13, pat: 'diamond', dens: 0.58, n: 3, types: ['bomber', 'flyer', 'charger'], spd: 5.1, shr: 0, boss: true, par: 190, gim: [{ t: 'ice', n: 3 }] })
 ];
 export const NS = STAGES.length;
@@ -245,5 +245,9 @@ export const TIPS = [
 
 /* model files: every model is a self-contained .glb. (OLD_GLTF: names that are still .gltf + _Texture.png) */
 export const OLD_GLTF = [];
-export const allModelNames = () => [...new Set([...HEROES.map(h => h.model), ...Object.values(ENEMY_TYPES).flatMap(e => e.models), ...Object.values(BOSSES).map(b => b.model)])];
+/* our own rigged mascots: every one is sized by its height, so they all stand equally tall */
+export const MASCOTS = new Set(['Bunny', 'Penguin', 'Cat', 'Deer', 'Fox', 'Golem', 'CandyImp', 'CandyDrop', 'CandyKing', 'LolliKing']);
+/* pieces only the candy world asks for (listed so that "download for offline" gets them too) */
+const CANDY_PIECES = ['CandyDrop', 'CandyImp', 'CandyBrick', 'CandyWall', 'CandyCoin', 'CandyArch', 'Cupcake', 'LollyTree'];
+export const allModelNames = () => [...new Set([...CANDY_PIECES, ...HEROES.map(h => h.model), ...Object.values(ENEMY_TYPES).flatMap(e => e.models), ...Object.values(BOSSES).map(b => b.model)])];
 export const modelFiles = n => OLD_GLTF.includes(n) ? ['models/' + n + '.gltf', 'models/' + n + '_Texture.png'] : ['models/' + n + '.glb'];
