@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.3.0';
+export const VERSION = '6.4.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -100,45 +100,38 @@ export const stageInWorld = i => i - STAGES.findIndex(s => s.world === STAGES[i]
 const h = (id, name, model, rar, unlock, o) => ({ id, name, model, rar, unlock, color: '#ffffff', spd: 0, bomb: 0, range: 0, shield: 0, fuse: 0, coin: 0, kick: false, hover: false, immune: [], remote: 0, passive: 'Balanced fighter', ...o });
 /* what each hero leaves behind while running: [shape, colour, second colour, rises] */
 export const TRAILS = {
-  panda: ['leaf', '#d6ff5a', '#ffffff'], penguin: ['snow', '#e8fbff', '#8fdcff'], pig: ['heart', '#ff7ab0', '#ffc2dc'], chicken: ['star', '#ffd23d', '#fff2a0'],
-  mushroom: ['flower', '#ff6a6a', '#fff0d0'], yeti: ['snow', '#bff5d0', '#ffffff'], deer: ['leaf', '#ffb36b', '#ffd9a0'], crab: ['bubble', '#ff8a8a', '#ffd0d0', 1],
-  cat: ['heart', '#ffa94d', '#ffe0b0'], frog: ['leaf', '#c2ff3a', '#f4ffd0'], bunny: ['flower', '#ff9ad0', '#ffffff'], birb: ['note', '#6ab7ff', '#cfe6ff', 1],
+  shiba: ['heart', '#ff9a5c', '#ffd9b0'], fox: ['leaf', '#ffa94d', '#ffe0b0'], wolf: ['snow', '#e8fbff', '#9fb4d8'], stag: ['leaf', '#9be06a', '#ffd9a0'],
+  mushroom: ['flower', '#ff6a6a', '#fff0d0'], frog: ['leaf', '#c2ff3a', '#f4ffd0'], birb: ['note', '#6ab7ff', '#cfe6ff', 1],
   pigeon: ['flower', '#b8c2e0', '#ffffff'], pinkblob: ['bubble', '#ff8ad0', '#ffd6f0', 1], ninja: ['star', '#8f9ad0', '#d8deff'], wizard: ['star', '#c08cff', '#ffd23d', 1],
   dino: ['flame', '#8cf04a', '#eaff7a', 1], cactoro: ['flower', '#ff6ab0', '#7be04a'], monkroose: ['star', '#ffcf3a', '#ffb07a'], alpaking: ['star', '#ffe07a', '#ffffff', 1],
   armabee: ['flower', '#ffd23d', '#ffffff'], glub: ['bubble', '#6fd3ff', '#d8f4ff', 1], squidle: ['bubble', '#c06aff', '#ff9ad0', 1], rogue: ['leaf', '#e8ff5a', '#ffffff'],
   barbarian: ['flame', '#ff7a2a', '#ffd23d', 1], knight: ['bolt', '#8fd0ff', '#ffffff'], mage: ['flame', '#a78bfa', '#6fd3ff', 1], shadow: ['flame', '#5a5f80', '#a45cff', 1], hywirl: ['bolt', '#c08cff', '#7dfff0', 1]
 };
 export const HEROES = [
-  h('panda', 'Panda', 'Panda', 'common', { t: 'free' }, { color: '#e8e8ee', passive: 'Balanced fighter' }),
-  h('penguin', 'Penguin', 'Penguin', 'common', { t: 'free' }, { color: '#59c8ff', spd: 0.4, passive: 'Slick: +0.4 speed' }),
-  h('pig', 'Pig', 'Pig', 'common', { t: 'free' }, { color: '#ff9ab0', coin: 15, passive: 'Lucky snout: +15% coins' }),
-  h('chicken', 'Chicken', 'Chicken', 'common', { t: 'free' }, { color: '#ffd23d', fuse: 0.3, passive: 'Hot beak: bombs explode 0.3s sooner' }),
-  h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', range: 1, passive: 'Spore blast: +1 blast range' }),
-  h('yeti', 'Polar Bear', 'Yeti', 'common', { t: 'coins', n: 120 }, { color: '#44d17a', shield: 1, passive: 'Thick fur: starts with a shield' }),
-  h('deer', 'Deer', 'Deer', 'common', { t: 'coins', n: 120 }, { color: '#ffb36b', spd: 0.7, passive: 'Swift: +0.7 speed' }),
-  h('crab', 'Crab', 'Crab', 'common', { t: 'coins', n: 150 }, { color: '#ff5d73', kick: true, passive: 'Strong claws: can kick bombs' }),
-  h('fox', 'Fox', 'Fox', 'rare', { t: 'coins', n: 400 }, { color: '#ff8a3d', spd: 0.6, passive: 'Quick: +0.6 speed' }),
-  h('cat', 'Cat', 'Cat', 'common', { t: 'coins', n: 150 }, { color: '#ffa94d', spd: 0.5, coin: 10, passive: 'Nimble: +0.5 speed, +10% coins' }),
-  h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', spd: 0.3, immune: ['sand', 'poison'], passive: 'Swamp skin: ignores sand and poison' }),
-  h('bunny', 'Bunny', 'Bunny', 'common', { t: 'coins', n: 180 }, { color: '#ffc2e0', spd: 0.6, passive: 'Hop hop: +0.6 speed' }),
-  h('birb', 'Birb', 'Birb', 'common', { t: 'coins', n: 200 }, { color: '#6ab7ff', range: 1, fuse: 0.2, passive: '+1 range, bombs 0.2s sooner' }),
-  h('pigeon', 'Pigeon', 'Pigeon', 'common', { t: 'coins', n: 200 }, { color: '#a7b0c8', spd: 0.2, immune: ['ice'], passive: 'Sure-footed: never slides on ice' }),
-  h('pinkblob', 'Pink Blob', 'Pink_Blob', 'common', { t: 'coins', n: 220 }, { color: '#ff8ad0', shield: 1, passive: 'Squishy: starts with a shield' }),
-  h('ninja', 'Ninja', 'Ninja', 'rare', { t: 'coins', n: 300 }, { color: '#4a4f66', spd: 0.6, fuse: 0.3, passive: '+0.6 speed, bombs 0.3s sooner' }),
-  h('wizard', 'Wizard', 'Wizard', 'rare', { t: 'coins', n: 320 }, { color: '#a45cff', range: 1, remote: 12, passive: '+1 range, remote bombs for 12s at start' }),
-  h('dino', 'Dino', 'Dino', 'rare', { t: 'coins', n: 350 }, { color: '#7be04a', bomb: 1, passive: 'Big lungs: +1 bomb capacity' }),
-  h('cactoro', 'Cactoro', 'Cactoro', 'rare', { t: 'coins', n: 380 }, { color: '#59c26a', shield: 1, immune: ['lava'], passive: 'Thorny: shield + immune to lava' }),
-  h('monkroose', 'Monkroose', 'Monkroose', 'rare', { t: 'coins', n: 400 }, { color: '#ffb07a', coin: 30, spd: 0.3, passive: 'Treasure hunter: +30% coins, +0.3 speed' }),
-  h('alpaking', 'Alpaking', 'Alpaking', 'epic', { t: 'coins', n: 600 }, { color: '#ffd9a0', hover: true, bomb: 1, spd: 0.5, passive: 'Royal: +1 bomb, +0.5 speed' }),
-  h('armabee', 'Armabee', 'Armabee', 'epic', { t: 'stars', n: 20 }, { color: '#ffd23d', hover: true, spd: 0.8, shield: 1, passive: 'Armoured: +0.8 speed and a shield' }),
-  h('glub', 'Glub', 'Glub', 'epic', { t: 'coins', n: 700 }, { color: '#6fd3ff', hover: true, range: 1, shield: 1, passive: 'Bubble guard: +1 range, shield' }),
-  h('squidle', 'Squidle', 'Squidle', 'epic', { t: 'stars', n: 35 }, { color: '#ff7ab0', hover: true, bomb: 1, range: 1, passive: 'Ink burst: +1 bomb, +1 range' }),
-  h('rogue', 'Rogue', 'KK_Rogue', 'common', { t: 'free' }, { color: '#4cc38a', spd: 0.7, coin: 10, passive: 'Sneaky: +0.7 speed, +10% coins' }),
-  h('barbarian', 'Barbarian', 'KK_Barbarian', 'rare', { t: 'coins', n: 450 }, { color: '#e07a3f', range: 1, shield: 1, passive: 'Brute: +1 range and a shield' }),
-  h('knight', 'Knight', 'KK_Knight', 'epic', { t: 'coins', n: 650 }, { color: '#8fb4ff', shield: 2, kick: true, passive: 'Armoured: two shields, can kick bombs' }),
-  h('mage', 'Mage', 'KK_Mage', 'epic', { t: 'coins', n: 750 }, { color: '#a78bfa', range: 2, remote: 12, passive: 'Arcane: +2 range, remote bombs for 12s' }),
-  h('shadow', 'Shadow', 'KK_Rogue_Hooded', 'legend', { t: 'stars', n: 50 }, { color: '#64748b', spd: 0.8, bomb: 1, fuse: 0.3, passive: 'Assassin: fast, +1 bomb, quick fuse' }),
-  h('hywirl', 'Hywirl', 'Hywirl', 'legend', { t: 'ach', id: 'allbosses' }, { color: '#c08cff', hover: true, spd: 0.6, bomb: 1, range: 1, shield: 1, kick: true, passive: 'Whirlwind: everything +, can kick bombs' })
+  h('shiba', 'Shiba', 'Shiba', 'common', { t: 'free' }, { color: '#ffb35c', passive: 'No special skill: make it stronger with power dots' }),
+  h('fox', 'Fox', 'Fox', 'common', { t: 'free' }, { color: '#ff7a3d', passive: 'No special skill: make it stronger with power dots' }),
+  h('wolf', 'Wolf', 'Wolf', 'rare', { t: 'coins', n: 300 }, { color: '#9fb4d8', passive: 'No special skill: make it stronger with power dots' }),
+  h('stag', 'Stag', 'Stag', 'rare', { t: 'coins', n: 400 }, { color: '#d9a066', passive: 'No special skill: make it stronger with power dots' }),
+  h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', passive: 'No special skill: make it stronger with power dots' }),
+  h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', immune: ['sand', 'poison'], passive: 'Special skill: ignores sand and poison' }),
+  h('birb', 'Birb', 'Birb', 'common', { t: 'coins', n: 200 }, { color: '#6ab7ff', passive: 'No special skill: make it stronger with power dots' }),
+  h('pigeon', 'Pigeon', 'Pigeon', 'common', { t: 'coins', n: 200 }, { color: '#a7b0c8', immune: ['ice'], passive: 'Special skill: never slides on ice' }),
+  h('pinkblob', 'Pink Blob', 'Pink_Blob', 'common', { t: 'coins', n: 220 }, { color: '#ff8ad0', passive: 'No special skill: make it stronger with power dots' }),
+  h('ninja', 'Ninja', 'Ninja', 'rare', { t: 'coins', n: 300 }, { color: '#4a4f66', passive: 'No special skill: make it stronger with power dots' }),
+  h('wizard', 'Wizard', 'Wizard', 'rare', { t: 'coins', n: 320 }, { color: '#a45cff', remote: 12, passive: 'Special skill: remote bombs for 12s at start' }),
+  h('dino', 'Dino', 'Dino', 'rare', { t: 'coins', n: 350 }, { color: '#7be04a', passive: 'No special skill: make it stronger with power dots' }),
+  h('cactoro', 'Cactoro', 'Cactoro', 'rare', { t: 'coins', n: 380 }, { color: '#59c26a', immune: ['lava'], passive: 'Special skill: immune to lava' }),
+  h('monkroose', 'Monkroose', 'Monkroose', 'rare', { t: 'coins', n: 400 }, { color: '#ffb07a', passive: 'No special skill: make it stronger with power dots' }),
+  h('alpaking', 'Alpaking', 'Alpaking', 'epic', { t: 'coins', n: 600 }, { color: '#ffd9a0', hover: true, passive: 'Flies over sand and poison' }),
+  h('armabee', 'Armabee', 'Armabee', 'epic', { t: 'stars', n: 20 }, { color: '#ffd23d', hover: true, passive: 'Flies over sand and poison' }),
+  h('glub', 'Glub', 'Glub', 'epic', { t: 'coins', n: 700 }, { color: '#6fd3ff', hover: true, passive: 'Flies over sand and poison' }),
+  h('squidle', 'Squidle', 'Squidle', 'epic', { t: 'stars', n: 35 }, { color: '#ff7ab0', hover: true, passive: 'Flies over sand and poison' }),
+  h('rogue', 'Rogue', 'KK_Rogue', 'common', { t: 'free' }, { color: '#4cc38a', passive: 'No special skill: make it stronger with power dots' }),
+  h('barbarian', 'Barbarian', 'KK_Barbarian', 'rare', { t: 'coins', n: 450 }, { color: '#e07a3f', passive: 'No special skill: make it stronger with power dots' }),
+  h('knight', 'Knight', 'KK_Knight', 'epic', { t: 'coins', n: 650 }, { color: '#8fb4ff', kick: true, passive: 'Special skill: can kick bombs' }),
+  h('mage', 'Mage', 'KK_Mage', 'epic', { t: 'coins', n: 750 }, { color: '#a78bfa', remote: 12, passive: 'Special skill: remote bombs for 12s at start' }),
+  h('shadow', 'Shadow', 'KK_Rogue_Hooded', 'legend', { t: 'stars', n: 50 }, { color: '#64748b', passive: 'No special skill: make it stronger with power dots' }),
+  h('hywirl', 'Hywirl', 'Hywirl', 'legend', { t: 'ach', id: 'allbosses' }, { color: '#c08cff', hover: true, kick: true, passive: 'Can fly over sand and poison, and kick bombs' })
 ];
 export const RARITY = { common: { name: 'Common', color: '#9fb0d0' }, rare: { name: 'Rare', color: '#5aa8ff' }, epic: { name: 'Epic', color: '#c070ff' }, legend: { name: 'Legend', color: '#ffb02e' } };
 export const TINTS = [
@@ -164,21 +157,22 @@ export const AURAS = [
 ];
 
 /* ---------------- power upgrades (bought with coins, shown as dots) ---------------- */
-// base(h) = dots the hero starts with, max = most dots, step = what one bought dot adds to the hero stat `k`
+// every hero starts with 1 dot in every power; each bought dot adds `step` to the hero stat `k`
 export const POWERS = [
-  { k: 'spd', label: 'speed', max: 5, step: 0.2, base: h => 1 + Math.round(h.spd / 0.2) },
-  { k: 'bomb', label: 'bombs', max: 5, step: 1, base: h => 1 + h.bomb },
-  { k: 'range', label: 'range', max: 5, step: 1, base: h => 1 + h.range },
-  { k: 'shield', label: 'shield', max: 3, step: 1, base: h => h.shield },
-  { k: 'fuse', label: 'fuse', max: 5, step: 0.1, base: h => Math.round(h.fuse / 0.1) },
-  { k: 'coin', label: 'coinBonus', max: 5, step: 10, base: h => Math.round(h.coin / 10) }
+  { k: 'spd', label: 'speed', max: 5, step: 0.3, show: n => (4.2 + n).toFixed(1) },
+  { k: 'bomb', label: 'bombs', max: 5, step: 1, show: n => '' + (1 + n) },
+  { k: 'range', label: 'range', max: 5, step: 1, show: n => '' + (2 + n) },
+  { k: 'shield', label: 'shield', max: 3, step: 1, show: n => '' + n },
+  { k: 'fuse', label: 'fuse', max: 5, step: 0.2, show: n => (2.3 - n).toFixed(1) + 's' },
+  { k: 'coin', label: 'coinBonus', max: 5, step: 20, show: n => '+' + n + '%' }
 ];
 const POWER_PRICE = [60, 120, 200, 300, 450]; // by the dot being bought
-export const powerDots = (h, p, upg) => Math.min(p.max, p.base(h)) + Math.max(0, Math.min((upg && upg[p.k]) || 0, p.max - p.base(h)));
-export const powerPrice = dots => POWER_PRICE[Math.max(0, Math.min(POWER_PRICE.length - 1, dots))];
+export const powerDots = (p, upg) => 1 + Math.max(0, Math.min((upg && upg[p.k]) || 0, p.max - 1));
+export const powerPrice = dots => POWER_PRICE[Math.max(0, Math.min(POWER_PRICE.length - 1, dots - 1))];
+export const powerBonus = (p, upg) => Math.round((powerDots(p, upg) - 1) * p.step * 100) / 100;
 export const upgradedHero = (h, upg) => {
   const o = { ...h };
-  for (const p of POWERS) { const n = powerDots(h, p, upg) - Math.min(p.max, p.base(h)); if (n > 0) o[p.k] = Math.round((o[p.k] + n * p.step) * 100) / 100; }
+  for (const p of POWERS) o[p.k] = powerBonus(p, upg);
   return o;
 };
 
@@ -263,9 +257,8 @@ export const TIPS = [
 
 /* model files: every model is a self-contained .glb. (OLD_GLTF: names that are still .gltf + _Texture.png) */
 export const OLD_GLTF = [];
-/* Kenney Cube Pets: one artist, one unit size, so one scale keeps them all equal. They have no death clip. */
-export const PETS = new Set(['Panda', 'Penguin', 'Pig', 'Chicken', 'Deer', 'Crab', 'Fox', 'Cat', 'Bunny', 'Yeti']);
-export const PET_SCALE = 0.5;
+/* Quaternius animals: long four-legged bodies, so they are sized by height like the other heroes */
+export const ANIMALS = new Set(['Shiba', 'Fox', 'Wolf', 'Stag']);
 /* pieces only the candy world asks for (listed so that "download for offline" gets them too) */
 const CANDY_PIECES = ['CandyBrick', 'CandyWall', 'CandyCoin', 'CandyArch', 'Cupcake', 'LollyTree'];
 export const allModelNames = () => [...new Set([...CANDY_PIECES, ...HEROES.map(h => h.model), ...Object.values(ENEMY_TYPES).flatMap(e => e.models), ...Object.values(BOSSES).map(b => b.model)])];

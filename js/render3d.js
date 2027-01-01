@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, PETS, PET_SCALE } from './config.js';
+import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, ANIMALS } from './config.js';
 import { GATE, BRICK, CLOSED, WALL } from './stages.js';
 import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
@@ -234,9 +234,8 @@ export class Renderer3D {
       g.scene.traverse(c => { if (c.isSkinnedMesh && c.skeleton) { c.skeleton.update(); c.boundingBox = null; if (c.computeBoundingBox) c.computeBoundingBox(); } });
       const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
       const mx = Math.max(s.x, s.y, s.z);
-      const k = PETS.has(name) ? PET_SCALE : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
-      const body = g.scene.getObjectByName('body'), half = body ? new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).x / 2 : s.x / 2;
-      res({ name, scene: g.scene, anims: g.animations || [], k, half: Math.min(half, 0.63), high: s.y, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
+      const k = ANIMALS.has(name) && s.y > 1e-6 ? (name === 'Stag' ? 1.15 : 0.98) / s.y : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
+      res({ name, scene: g.scene, anims: g.animations || [], k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
     };
     const p = new Promise(res => {
       if (OLD_GLTF.includes(name)) {
@@ -295,7 +294,7 @@ export class Renderer3D {
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
       const o = clone(m.scene), sf = m.k * 1.12 * e.scale;
-      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; e.baseY = o.position.y; e.halfW = m.half * sf; e.highH = m.high * sf; e.flip = spec.model === 'Crab'; // Goleling's wings dip below its resting pose
+      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; e.baseY = o.position.y; // Goleling's wings dip below its resting pose
       const tint = spec.tint ? new THREE.Color(spec.tint) : null;
       o.traverse(c => {
         c.frustumCulled = false;
@@ -946,9 +945,8 @@ export class Renderer3D {
       e.down = dying ? Math.min(1, (e.down || 0) + dt / 0.45) : 0;
       // a hovering or flying character falls to the floor when it is knocked out
       if (dying) e.grp.position.y *= Math.max(0, 1 - e.down * 1.6);
-      const noFall = dying && !this.findAnim(e, 'death');
-      if (e.root) { if (noFall || !dying) this.layDown(e, noFall ? e.down : 0); else e.root.position.y = e.baseY + (DEATH_LIFT[e.spec.model] || 0) * e.scale * e.down; }
-      if (dying) { if (!noFall) this.playAnim(e, 'death', true); }
+      if (e.root) e.root.position.y = e.baseY + (dying ? (DEATH_LIFT[e.spec.model] || 0) * e.scale * e.down : 0);
+      if (dying) this.playAnim(e, 'death', true);
       else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');
       if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1 + 0.06 * Math.sin(an * 5)); }
@@ -959,19 +957,12 @@ export class Renderer3D {
       // status tint: frozen / flash
       const frozen = p.frozen > 0; e.flash = Math.max(0, e.flash - dt);
       if (e.mats.length) { const f = e.flash > 0 ? e.flash * 4 : 0; for (const m of e.mats) { if (frozen) { m.emissive.set('#69c8ff'); m.emissiveIntensity = 0.7; } else if (f > 0) { m.emissive.set('#ffffff'); m.emissiveIntensity = f; } else if (p.boss) { m.emissive.set('#440818'); m.emissiveIntensity = 0.3 + (p.rush ? 0.5 : 0); } else if (p.stun > 0) { m.emissive.set('#ffe27a'); m.emissiveIntensity = 0.4 * (0.5 + 0.5 * Math.sin(an * 20)); } else if (p.inv > 0 && p.alive) { m.emissive.set('#ffffff'); m.emissiveIntensity = 0.07 + 0.05 * Math.sin(an * 8); } else if (m.emissiveIntensity !== 0) { m.emissiveIntensity = 0; } } }
-      if (e.mixer) e.mixer.update(noFall || frozen || p.stun > 0 ? 0 : dt);
+      if (e.mixer) e.mixer.update(frozen || p.stun > 0 ? 0 : dt);
     }
     for (const [k, e] of this.pm) if (!keep.has(k)) { this.disposeChar(e); this.pm.delete(k); }
     this.syncDecoy(g, dt);
     this.scorch.sync(this.fx ? this.fx.scorch : new Map(), g, this.q > 0);
     this.updateParticles();
-  }
-  /* for models without a death animation: tip the whole body over until it rests on the floor (the crab lands on its back) */
-  layDown(e, t) {
-    const a = t * t * (e.flip ? Math.PI : Math.PI / 2);
-    e.root.rotation.z = a;
-    e.root.position.x = e.highH / 2 * Math.sin(a); // keep the fallen body over its own tile
-    e.root.position.y = a ? Math.max(e.baseY * Math.cos(a), 0) + e.halfW * Math.sin(a) + Math.max(0, -Math.cos(a)) * e.highH : e.baseY;
   }
   syncDecoy(g, dt) {
     const d = g.decoy;
@@ -1064,7 +1055,7 @@ export class Renderer3D {
       const key = spec.model + '|' + spec.tint + '|' + spec.color;
       if (this.showKey !== key) {
         this.showKey = key; this.showRot = 0; if (this.showChar) this.disposeChar(this.showChar);
-        const e = this.buildChar({ model: spec.model, color: spec.color, ring: spec.color, tint: spec.tint, hover: spec.hover, scale: 1.3 }, { noBlob: true, onLoad: (c) => { this.playAnim(c, 'idle'); } });
+        const e = this.buildChar({ model: spec.model, color: spec.color, ring: spec.color, tint: spec.tint, hover: spec.hover, scale: ANIMALS.has(spec.model) ? 1.0 : 1.3 }, { noBlob: true, onLoad: (c) => { this.playAnim(c, 'idle'); } });
         e.grp.position.set(SCX, 0.34 + (spec.hover ? 0.35 : 0), SCZ); this.showChar = e; this.showG.add(e.grp);
       }
     }

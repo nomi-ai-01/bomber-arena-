@@ -143,7 +143,7 @@ export class Game {
   }
   makeRival(i, sp) {
     const p = this.base(i, sp), hs = this.cfg.rivals || [];
-    const hero = hs[i - 1] || { model: 'Panda', color: '#ff5d73', id: 'panda' };
+    const hero = hs[i - 1] || { model: 'Shiba', color: '#ff5d73', id: 'shiba' };
     Object.assign(p, { ai: true, type: 'rival', etype: null, name: 'Bot ' + i, model: hero.model, color: hero.color, hover: hero.hover, spd: 3.8 * this.diff.spd, maxB: 2, range: 2, scale: 1 });
     return p;
   }

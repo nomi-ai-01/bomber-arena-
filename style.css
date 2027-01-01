@@ -646,3 +646,5 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 /* short landscape: hero cards come right under the button, power dots scroll below them */
 .hbody{display:flex;flex-direction:column}
 @media (orientation:landscape) and (max-height:460px){.hbody>.powers,.hbody>.pnote{order:2}.hbody>.powers{margin-top:6px}.hbody>.hrow{flex:none}}
+.pname b{color:#ffd23d;margin-left:3px}
+#testtag{position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:300;font:800 10px var(--fh);background:#c0392b;color:#fff;padding:1px 8px;border-radius:8px;pointer-events:none}

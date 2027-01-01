@@ -4,7 +4,7 @@ import {BRICK,GATE} from '../js/stages.js';
 let pass=0,fail=0;
 const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m)}};
 const hero=id=>({hero:HEROES.find(h=>h.id===id)});
-const mk=(o={})=>{const g=new Game({mode:'campaign',stage:0,heroes:[hero('panda')],diff:1,salt:1,...o});return g};
+const mk=(o={})=>{const g=new Game({mode:'campaign',stage:0,heroes:[hero('shiba')],diff:1,salt:1,...o});return g};
 const clearAll=g=>{for(let y=1;y<g.H-1;y++)for(let x=1;x<g.W-1;x++)if(g.grid[y][x]===BRICK)g.grid[y][x]=0;};
 const run=(g,sec,fn)=>{for(let i=0;i<sec*30;i++){fn&&fn(i);g.update(1/30);}};
 const solo=g=>{g.ps=g.ps.filter(p=>p.human>=0);return g.ps[0]};

@@ -1,12 +1,13 @@
 /* Save data (one JSON object), migration from v1/v2 keys, daily helpers and the leaderboard client. */
-import { NS, HEROES, DAILY_MISSIONS, ACHIEVEMENTS } from './config.js';
+import { NS, HEROES, DAILY_MISSIONS, ACHIEVEMENTS, powerPrice } from './config.js';
 
-const KEY = 'bomber-save-v3';
+export const TEST = typeof location !== 'undefined' && /[?&]test\b/.test(location.search);
+const KEY = TEST ? 'bomber-save-test' : 'bomber-save-v3';
 export const dayKey = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 export const weekKey = (d = new Date()) => { const day = dayKey(d); return 'w' + Math.floor((day + 3) / 7); };
 
 const defaults = () => ({
-  v: 3, coins: 0, hero: 'rogue', hero2: 'penguin', ownHeroes: ['rogue', 'panda', 'penguin', 'pig', 'chicken'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero', upg: {}, // heroId -> {spd, bomb, ...} bought power dots
+  v: 3, coins: 0, hero: 'rogue', hero2: 'shiba', ownHeroes: ['rogue', 'shiba', 'fox'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero', upg: {}, // heroId -> {spd, bomb, ...} bought power dots
   stages: {}, // index -> {stars, best, bestTime}
   unlocked: 1, lives: 3, best: 0, survivalBest: 0, tutorialDone: false,
   stats: { wins: 0, bricks: 0, kills: 0, items: 0, maxCombo: 0, bossWins: 0, coinsEarned: 0, noHit: 0, speedStars: 0, dailyWins: 0, bestStreak: 0, waveBest: 0, battleWins: 0, coopWins: 0, teleUses: 0, purchases: 0, plays: 0, coinPick: 0 },
@@ -32,18 +33,30 @@ function migrate() {
   return old;
 }
 
-/* 6.3: Golem was removed, give its price back */
+/* removed heroes: give back what was paid for them and for their power dots */
+const GONE = { golem: 600, panda: 0, penguin: 0, pig: 0, chicken: 0, yeti: 120, deer: 120, crab: 150, cat: 150, bunny: 180 };
 function dropRemoved(s) {
-  if (s.ownHeroes.includes('golem')) { s.ownHeroes = s.ownHeroes.filter(h => h !== 'golem'); s.coins += 600; }
-  if (s.hero === 'golem') s.hero = 'rogue';
-  if (s.hero2 === 'golem') s.hero2 = 'penguin';
+  for (const id of s.ownHeroes.filter(h => h in GONE)) {
+    s.coins += GONE[id];
+    for (const n of Object.values((s.upg && s.upg[id]) || {})) for (let i = 1; i <= n; i++) s.coins += powerPrice(i);
+    if (s.upg) delete s.upg[id];
+  }
+  s.ownHeroes = s.ownHeroes.filter(h => !(h in GONE));
+  for (const id of ['shiba', 'fox']) if (!s.ownHeroes.includes(id)) s.ownHeroes.push(id);
+  if (s.hero in GONE) s.hero = 'shiba';
+  if (s.hero2 in GONE) s.hero2 = 'shiba';
+}
+/* tester mode (?test in the address): its own save, every coin and stage, no leaderboard */
+function testKit(s) {
+  s.coins = 999999; s.unlocked = NS; s.tutorialDone = true;
+  for (const h of HEROES) if ((h.unlock.t === 'stars' || h.unlock.t === 'ach') && !s.ownHeroes.includes(h.id)) s.ownHeroes.push(h.id);
 }
 export function load() {
   save = defaults();
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) merge(save, JSON.parse(raw));
-    else merge(save, migrate());
+    else if (!TEST) merge(save, migrate());
   } catch (e) { /* private mode: keep defaults */ }
   // players coming from 3.0 get the new zoomed camera once
   if (!save.cam31) { if (save.cfg.cam === 'angled') save.cfg.cam = 'auto'; save.cam31 = true; }
@@ -54,7 +67,8 @@ export function load() {
   if (save.unlocked === 32 && save.stages[31] && save.stages[31].stars) save.unlocked = 33;
   dropRemoved(save);
   if (!save.ownHeroes.includes(save.hero)) save.hero = save.ownHeroes[0];
-  if (!HEROES.find(h => h.id === save.hero)) save.hero = 'panda';
+  if (!HEROES.find(h => h.id === save.hero)) save.hero = 'rogue';
+  if (TEST) testKit(save);
   return save;
 }
 let timer = 0;
@@ -64,7 +78,7 @@ export function persist(now) {
 }
 export const S = () => save;
 export function resetCfg() { const lang = save.cfg.lang; save.cfg = defaults().cfg; save.cfg.lang = lang; persist(true); }
-export function reset() { save = defaults(); persist(true); return save; }
+export function reset() { save = defaults(); if (TEST) testKit(save); persist(true); return save; }
 
 export function exportCode() { try { return btoa(unescape(encodeURIComponent(JSON.stringify(save)))); } catch (e) { return ''; } }
 export function importCode(code) {
@@ -150,7 +164,7 @@ addEventListener('online', () => flushQueue());
 setTimeout(flushQueue, 4000);
 /* returns 'ok' | 'skipped' | 'needName' */
 export async function submitScore(score) {
-  if (score <= 0 || score > LB_MAX) return 'skipped';
+  if (TEST || score <= 0 || score > LB_MAX) return 'skipped';
   let last = 0, cnt = 0, day = '';
   try { last = +localStorage.getItem('bomber-lsub3') || 0; [day, cnt] = (localStorage.getItem('bomber-lday3') || '').split('|'); cnt = +cnt || 0; } catch (e) { /* ignore */ }
   const today = new Date().toDateString(); if (day !== today) cnt = 0;

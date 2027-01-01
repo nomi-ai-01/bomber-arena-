@@ -21,7 +21,7 @@ const t0=Date.now();
 for(let i=0;i<NS;i++){
   for(const diff of [1]){
     try{
-      const g=run({mode:"campaign",stage:i,heroes:[hero("panda")],diff,salt:i*7+3},300);
+      const g=run({mode:"campaign",stage:i,heroes:[hero("shiba")],diff,salt:i*7+3},300);
       const r=g.result||'none';out[r]++;
       console.log(String(i+1).padStart(2),STAGES[i].name.padEnd(16),STAGES[i].mission.padEnd(8),r.padEnd(5),'t='+g.time.toFixed(0).padStart(3),'score',g.score,'kills',g.kills,'bricks',g.bricksBroken,'coins',g.coinGot);
     }catch(e){errs++;console.log('ERR stage',i+1,e.stack.split('\n').slice(0,4).join(' | '))}
@@ -29,7 +29,7 @@ for(let i=0;i<NS;i++){
 }
 for(const mode of ['survival','battle','coop','daily']){
   try{
-    const cfg={mode,stage:4,world:3,heroes:[hero('panda'),hero('cat')],diff:1,salt:5,daily:mode==='daily'?{world:2,mod:'rain',salt:3}:null};
+    const cfg={mode,stage:4,world:3,heroes:[hero('shiba'),hero('wolf')],diff:1,salt:5,daily:mode==='daily'?{world:2,mod:'rain',salt:3}:null};
     const g=run(cfg,120);console.log(mode.padEnd(9),(g.result||'none').padEnd(5),'t='+g.time.toFixed(0),'wave',g.wave,'score',g.score,'ps',g.ps.length);
   }catch(e){errs++;console.log('ERR mode',mode,e.stack.split('\n').slice(0,4).join(' | '))}
 }

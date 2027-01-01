@@ -10,6 +10,7 @@ import { storyFor, playStory } from './story.js';
 import { watch as watchText3d } from './text3d.js';
 import { setLang, t, getLang, watchText } from './i18n.js';
 import * as store from './storage.js';
+import { TEST } from './storage.js';
 import { icons_ok } from './selftest.js';
 import { svg } from './icons.js';
 import { openShared } from './extras.js';
@@ -58,10 +59,11 @@ const heroSpec = (h, tintId, auraId) => {
   return { hero: upgradedHero(h, S().upg[h.id]), tint: tint && tint.color, aura: aura && aura.color };
 };
 const slotSpec = i => heroSpec(HEROES.find(h => h.id === (i ? S().hero2 : S().hero)) || HEROES[0], S().tint, S().aura);
+if (TEST) document.body.insertAdjacentHTML('beforeend', '<div id="testtag">TEST MODE</div>');
 function shiftFor() { return innerWidth > innerHeight * 1.15 ? (innerHeight <= 560 ? -0.25 : 0.22) : 0; }
 function showcase(h, tintId, o = {}) {
   const hh = h || HEROES.find(x => x.id === S().hero) || HEROES[0], tint = TINTS.find(x => x.id === (tintId || S().tint));
-  main.R.setShowcase({ model: hh.model, color: o.color || hh.color, tint: tint && tint.color, hover: hh.hover }, S().lastWorld, { shiftX: o.shift != null ? o.shift : shiftFor(), shiftY: o.shiftY || 0, hide: !!o.hide });
+  main.R.setShowcase({ model: hh.model, color: o.color || (AURAS.find(x => x.id === S().aura) || {}).color || hh.color, tint: tint && tint.color, hover: hh.hover }, S().lastWorld, { shiftX: o.shift != null ? o.shift : shiftFor(), shiftY: o.shiftY || 0, hide: !!o.hide });
 }
 
 /* ---------- loader ---------- */
@@ -480,6 +482,7 @@ const app = {
     showcase(h, tintId, { shift: land ? 0.24 : 0, shiftY: sy, color: aura && aura.color });
   },
   cheer() { main.R.cheer(); },
+  equipped() { app.toHome(); setTimeout(() => main.R.cheer(), 450); },
   spin(dx) { main.R.spin(dx); },
   preview(w) { S().lastWorld = w; showcase(null, null, { shift: 0, hide: true }); audio.music(WORLDS[w].music); },
   onScreen(name) {

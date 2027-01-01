@@ -2,7 +2,7 @@
 import * as juice from './juice.js';
 import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
-import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice } from './config.js';
+import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice, powerBonus } from './config.js';
 import { S, persist, totalStars, rollDaily, streakStatus, cleanName, fetchTop, dayKey } from './storage.js';
 import { } from './stages.js';
 import { tierReached, claimable, TIERS } from './season.js';
@@ -157,10 +157,10 @@ function worldUnlocked(w) { return w * 4 < S().unlocked; }
 function powerRows(h, owned) {
   const upg = S().upg[h.id];
   return '<div class="powers">' + POWERS.map(p => {
-    const n = powerDots(h, p, upg), price = powerPrice(n);
+    const n = powerDots(p, upg), price = powerPrice(n);
     const dots = '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(p.max - n);
     const btn = !owned ? '' : n >= p.max ? '<span class="pmax">' + L('MAX', 'FULL') + '</span>' : `<button class="btn gold sm ${S().coins >= price ? '' : 'dis'}" data-a="power" data-k="${p.k}" aria-label="${t(p.label)} +1">+ ${svg('coin')}${price}</button>`;
-    return `<div class="pow"><span class="pname">${t(p.label)}</span><span class="pline"><span class="dots">${dots}</span>${btn}</span></div>`;
+    return `<div class="pow"><span class="pname">${t(p.label)} <b>${p.show(powerBonus(p, upg))}</b></span><span class="pline"><span class="dots">${dots}</span>${btn}</span></div>`;
   }).join('') + '</div>' + (owned ? '<p class="mut small pnote">' + L('Each dot you buy makes this hero stronger. Online matches use base power.', 'Har kharida hua dot hero ko taqatwar banata hai. Online match mein asal power chalti hai.') + '</p>' : '');
 }
 /* redraw the heroes / shop screen without jumping back to the top of the panel */
@@ -407,13 +407,13 @@ const A = {
   tab(a, p) { UI.screen('shop', { ...p, tab: a.dataset.t }, { replace: true, noPush: true }); },
   slot(a, p) { UI.screen('heroes', { slot: +a.dataset.s }, { replace: true, noPush: true }); },
   pick(a, p) { UI.screen(UI.curName, { ...p, sel: a.dataset.h }, { replace: true, noPush: true }); },
-  equip(a, p) { const sel = p.sel || (p.slot ? S().hero2 : S().hero); if (p.slot) S().hero2 = sel; else S().hero = sel; persist(); UI.app.cheer(); sfx('buy'); UI.refresh(); },
+  equip(a, p) { const sel = p.sel || (p.slot ? S().hero2 : S().hero); if (p.slot) S().hero2 = sel; else S().hero = sel; persist(); sfx('buy'); UI.app.equipped(); },
   buyHero(a, p) { const h = hero(p.sel || S().hero); if (S().coins < h.unlock.n) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; } S().coins -= h.unlock.n; S().ownHeroes.push(h.id); S().stats.purchases++; persist(true); sfx('buy'); UI.app.cheer(); UI.toast(h.name + ' ' + t('owned'), 'gold', 'check'); UI.app.afterBuy(); UI.refresh(); },
   item(a, p) { const tab = p.tab; keepScroll(() => UI.screen('shop', { ...p, pv: { ...p.pv, [tab]: a.dataset.id } }, { replace: true, noPush: true })); },
   equipItem(a, p) {
     const tint = p.tab === 'tint', id = (p.pv && p.pv[p.tab]) || '';
     if (!(tint ? S().ownTints : S().ownAuras).includes(id)) return;
-    if (tint) S().tint = id; else S().aura = id; persist(true); sfx('buy'); UI.app.cheer(); keepScroll(() => UI.refresh());
+    if (tint) S().tint = id; else S().aura = id; persist(true); sfx('buy'); UI.app.equipped();
   },
   buyItem(a, p) {
     const tint = p.tab === 'tint', it = (tint ? TINTS : AURAS).find(x => x.id === (p.pv && p.pv[p.tab])), ol = tint ? S().ownTints : S().ownAuras;
@@ -424,10 +424,10 @@ const A = {
   power(a, p) {
     const h = hero(p.sel || (p.slot ? S().hero2 : S().hero)), pw = POWERS.find(x => x.k === a.dataset.k);
     if (!pw || !own(h.id)) return;
-    const n = powerDots(h, pw, S().upg[h.id]); if (n >= pw.max) return;
+    const n = powerDots(pw, S().upg[h.id]); if (n >= pw.max) return;
     const price = powerPrice(n);
     if (S().coins < price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
-    S().coins -= price; const u = S().upg[h.id] || (S().upg[h.id] = {}); u[pw.k] = n - Math.min(pw.max, pw.base(h)) + 1; S().stats.purchases++;
+    S().coins -= price; const u = S().upg[h.id] || (S().upg[h.id] = {}); u[pw.k] = n; S().stats.purchases++;
     persist(true); sfx('buy'); UI.app.cheer(); UI.app.afterBuy(); keepScroll(() => UI.refresh());
   },
   playDaily() { UI.app.startMode('daily', {}); },
@@ -443,7 +443,7 @@ const A = {
   storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl; animal heroes: Cube Pets). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com; also the animal heroes), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },
