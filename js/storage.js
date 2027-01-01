@@ -7,7 +7,7 @@ export const dayKey = (d = new Date()) => Math.floor((d.getTime() - d.getTimezon
 export const weekKey = (d = new Date()) => { const day = dayKey(d); return 'w' + Math.floor((day + 3) / 7); };
 
 const defaults = () => ({
-  v: 3, coins: 0, hero: 'rogue', hero2: 'shiba', ownHeroes: ['rogue', 'shiba', 'fox'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero', upg: {}, // heroId -> {spd, bomb, ...} bought power dots
+  v: 3, coins: 0, hero: 'rogue', hero2: 'shiba', ownHeroes: ['rogue', 'shiba', 'fox'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero', boost: {}, boostOff: {}, upg: {}, // heroId -> {spd, bomb, ...} bought power dots
   stages: {}, // index -> {stars, best, bestTime}
   unlocked: 1, lives: 3, best: 0, survivalBest: 0, tutorialDone: false,
   stats: { wins: 0, bricks: 0, kills: 0, items: 0, maxCombo: 0, bossWins: 0, coinsEarned: 0, noHit: 0, speedStars: 0, dailyWins: 0, bestStreak: 0, waveBest: 0, battleWins: 0, coopWins: 0, teleUses: 0, purchases: 0, plays: 0, coinPick: 0 },

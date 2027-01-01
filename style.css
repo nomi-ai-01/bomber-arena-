@@ -667,8 +667,25 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 .herop .cards{gap:6px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important}
 .herop .cards .card{padding:6px;font-size:12px}.herop .cards .swatch{width:22px;height:22px;flex:none}.herop .cards .row{gap:5px;flex-wrap:nowrap}
 @media (orientation:landscape) and (max-height:460px){.screen.hs>.glass.herop{max-height:100%;padding:6px 10px}.herop h2{font-size:18px}.herop .act{margin:3px 0}.herop .act .btn{min-height:32px}.herop .pow{gap:2px;padding:2px}.herop .pow .btn{min-height:24px}.herop .hbody>.powers{order:0;margin-top:0}.herop .hrow{margin-top:4px!important}.herop .hcard .av{width:28px;height:28px}}
-.guidebtn{width:100%;margin-top:6px}
+.screen .btn.guidebtn{align-self:center;width:auto;flex:none;margin:4px auto 0;min-height:32px;padding:3px 16px;font-size:13px;display:flex;align-items:center;gap:6px}
 .guide{display:flex;flex-direction:column;gap:8px}.guide .seg{align-self:center;flex:none}
 .gcard{flex:none}.gcard h3{margin:0 0 6px}.gcard p{margin:0 0 4px;font-size:13px;line-height:1.35}.gcard b{color:#ffd23d}
 @media (orientation:landscape) and (max-height:400px){.herop .hbody p{display:none}}
 @media (orientation:landscape) and (max-height:400px){.screen.hs>.glass.herop{padding-top:3px;padding-bottom:3px}.herop .act .btn{min-height:28px}}
+
+.bnote{margin:0 0 6px;line-height:1.25}
+.boosts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.herop .boost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px;text-align:left}
+.boost .bic{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 rgba(0,0,0,.35)}
+.boost .bic .ic,.boost .bic img,.boost .bic svg{width:22px;height:22px}
+.boost .grow{min-width:0;flex:1;font-size:12px;line-height:1.2}.boost b,.boost small{display:block}.boost small{font-size:10.5px;opacity:.85}.boost em{font-style:normal;color:#ffd23d;font-weight:800}
+.boost .bbtns{display:flex;gap:5px;width:100%}.boost .bbtns .btn{flex:1;min-height:26px;padding:1px 4px;justify-content:center;font-size:12px}
+.herop .seg{max-width:100%}.herop .seg button{padding:5px 10px}
+@media (orientation:landscape) and (max-height:460px){
+ .herop .seg button{padding:4px 7px;font-size:11px}
+ .herop .bnote{display:none}.boosts{gap:3px}.herop .boost{padding:2px 4px;gap:1px 4px}.boost .bic{width:20px;height:20px;border-radius:7px}.boost .bic .ic,.boost .bic img,.boost .bic svg{width:15px;height:15px}
+ .boost .grow{font-size:10.5px;line-height:1.1}.boost small{font-size:9px}.boost .bbtns .btn{min-height:20px;font-size:10px}
+ .herop .cards .card{padding:3px 5px;font-size:11px;line-height:1.15}.herop .cards{gap:4px}
+}
+@media (orientation:landscape) and (max-height:460px){.herop .seg~.hbody p{display:none}.herop .seg~.hbody h2{font-size:15px}.herop .seg~.hbody .act{margin:1px 0}.herop .seg~.hbody .act .btn{min-height:28px}.herop .seg~.hbody .hrow{margin-top:2px!important}}
+@media (orientation:landscape) and (max-height:460px){.herop .seg~.hbody .pow{padding:1px 2px;font-size:10px}.herop .seg~.hbody .pow .btn,.herop .seg~.hbody .pmax{min-height:20px;line-height:20px;padding-top:0;padding-bottom:0}.herop .seg~.hbody .hcard{width:58px;font-size:10px;padding:2px}.herop .seg~.hbody .hcard .av{width:22px;height:22px;margin-bottom:0}}

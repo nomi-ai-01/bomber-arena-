@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, ANIMALS } from './config.js';
+import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, ANIMALS, TINTS } from './config.js';
+import { applyCoat } from './coats.js';
 import { GATE, BRICK, CLOSED, WALL } from './stages.js';
 import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
@@ -66,6 +67,14 @@ const ITEM_MODEL = { B: 'a__smokebomb', F: 'd__torch_lit', S: 'd__bottle_A_green
 const BOOST = { lava: 1.9, space: 1.6, haunt: 1.6 };
 const ITEM_PAINT = { Z: '#9fe8ff', K: '#ffa31a' };
 
+/* the "this is you" arrow */
+function markCanvas(color) {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  x.beginPath(); x.moveTo(14, 22); x.lineTo(82, 22); x.lineTo(48, 80); x.closePath(); x.lineJoin = 'round';
+  x.strokeStyle = '#1a1f45'; x.lineWidth = 16; x.stroke(); x.fillStyle = color; x.strokeStyle = color; x.lineWidth = 5; x.fill(); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(26, 25, 44, 9);
+  return c;
+}
 export class Renderer3D {
   constructor(stage) {
     this.stage = stage;
@@ -246,19 +255,49 @@ export class Renderer3D {
     mixer.stopAllAction(); mixer.uncacheRoot(root); root.updateMatrixWorld(true);
     return fit;
   }
-  /* keeps a character inside its own tile (no nose or hand inside a block) and fully above the floor */
+  /* sizes a character for its tile: full height, never wider than a corridor. Long animals are drawn
+     a little stockier instead of being shrunk; returns the floor area it covers (half width, half length) */
   fitTile(e, dt, dying) {
-    const f = e.fit, o = e.root; if (!f || !o) return;
-    const max = e.spec.boss ? 1.12 : 0.96, sf = e.base;
-    // four-legged animals are long: fitting their length to a tile would leave them tiny, so they are made a bit stockier
-    const w = ANIMALS.has(e.spec.model) ? 1.3 : 1, ext = p => Math.max(p.ex * w, p.ez);
-    const a = Math.min(1, max / (ext(f.walk) * sf)), d = f.death ? Math.min(a, max / (ext(f.death) * sf)) : a;
+    const f = e.fit, o = e.root; if (!f || !o) return null;
+    const boss = e.spec.boss, animal = ANIMALS.has(e.spec.model), sf = e.base, W = f.walk;
+    const h = Math.max(0.05, e.height * sf), maxW = boss ? 1.3 : 0.96, tall = boss ? 1.4 : e.spec.model === 'Stag' ? 1.18 : 1.06;
+    let x, y, z;
+    if (animal) { y = tall / h; x = Math.min(y * 1.6, 0.8 / (W.ex * sf)); z = Math.min(y, 1.42 / (W.ez * sf)); }
+    else {
+      const u = Math.min(boss ? 1.5 : 1.12, maxW / (W.ex * sf), (boss ? 1.4 : 1.15) / (W.ez * sf));
+      x = z = u; y = Math.max(u, Math.min(u * 1.7, tall / h)); // squat creatures are stretched up so they can be seen
+    }
+    const D = f.death || W;
+    const d = f.death ? Math.min(1, maxW / (D.ex * sf * x), (boss ? 1.5 : 1.25) / (D.ez * sf * z)) : 1;
     e.lie = dying ? Math.min(1, (e.lie || 0) + dt / 0.6) : 0;
-    const t = e.lie, D = f.death || f.walk, mix = (x, y) => x + (y - x) * t, s = sf * mix(a, d);
-    o.scale.set(s * w, s * w, s);
+    const t = e.lie, mix = (a, b) => a + (b - a) * t, k = mix(1, d), sx = sf * x * k, sy = sf * y * k, sz = sf * z * k;
+    o.scale.set(sx, sy, sz);
     // hovering characters keep their resting height while alive; everyone else stands on their lowest walking point
-    const floor = e.hover ? e.minY : Math.min(e.minY, f.walk.y);
-    o.position.set(-mix(f.walk.cx, D.cx) * s * w, -mix(floor, D.y) * s * w, -mix(f.walk.cz, D.cz) * s);
+    const floor = e.hover ? e.minY : Math.min(e.minY, W.y);
+    o.position.set(-mix(W.cx, D.cx) * sx, -mix(floor, D.y) * sy, -mix(W.cz, D.cz) * sz);
+    return [mix(W.ex, D.ex) * sx / 2, mix(W.ez, D.ez) * sz / 2];
+  }
+  /* steps a big character away from a wall or crate it would poke into (squeezes only between two of them) */
+  keepOut(e, g, half, dt) {
+    const p = e.grp.position, x = p.x, z = p.z;
+    const solid = (cx, cy) => !g.inb(cx, cy) || g.grid[cy][cx] !== 0;
+    const c = Math.abs(Math.cos(e.grp.rotation.y)), s = Math.abs(Math.sin(e.grp.rotation.y));
+    const ext = [c * half[0] + s * half[1], s * half[0] + c * half[1]];
+    const off = [0, 0]; let squeeze = 1;
+    [[x, z, false], [z, x, true]].forEach(([v, w, along], i) => {
+      const lines = [...new Set([Math.floor(w + 0.02), Math.ceil(w - 0.02)])];
+      const hi = Math.ceil(v - 0.02), lo = Math.floor(v + 0.02);
+      const R = lines.some(l => along ? solid(l, hi + 1) : solid(hi + 1, l)) ? hi + 0.49 : Infinity;
+      const L = lines.some(l => along ? solid(l, lo - 1) : solid(lo - 1, l)) ? lo - 0.49 : -Infinity;
+      if (R - L < ext[i] * 2) { off[i] = (R + L) / 2 - v; squeeze = Math.min(squeeze, (R - L) / (ext[i] * 2)); }
+      else if (v + ext[i] > R) off[i] = R - v - ext[i];
+      else if (v - ext[i] < L) off[i] = L - v + ext[i];
+    });
+    const k = Math.min(1, dt * 14);
+    e.off = e.off || [0, 0]; e.off[0] += (off[0] - e.off[0]) * k; e.off[1] += (off[1] - e.off[1]) * k;
+    e.sq = (e.sq || 1) + (squeeze - (e.sq || 1)) * k;
+    p.x += e.off[0]; p.z += e.off[1];
+    if (e.root && e.sq < 0.999) { e.root.scale.multiplyScalar(e.sq); e.root.position.multiplyScalar(e.sq); }
   }
   loadModel(name) {
     if (this.models.has(name)) return this.models.get(name);
@@ -271,7 +310,7 @@ export class Renderer3D {
       const mx = Math.max(s.x, s.y, s.z);
       const k = ANIMALS.has(name) && s.y > 1e-6 ? (name === 'Stag' ? 1.15 : 0.98) / s.y : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
       const anims = g.animations || [];
-      res({ name, scene: g.scene, anims, fit: anims.length ? this.measure(g.scene, anims) : null, k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
+      res({ name, scene: g.scene, anims, fit: anims.length ? this.measure(g.scene, anims) : null, height: s.y, k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
     };
     const p = new Promise(res => {
       if (OLD_GLTF.includes(name)) {
@@ -330,15 +369,15 @@ export class Renderer3D {
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
       const o = clone(m.scene), sf = m.k * 1.12 * e.scale;
-      o.scale.setScalar(sf); o.position.y = -m.min * sf; e.base = sf; e.minY = m.min; e.fit = m.fit && m.fit.walk ? m.fit : null;
-      const tint = spec.tint ? new THREE.Color(spec.tint) : null;
+      o.scale.setScalar(sf); o.position.y = -m.min * sf; e.base = sf; e.minY = m.min; e.height = m.height; e.fit = m.fit && m.fit.walk ? m.fit : null;
+      const coat = spec.tint ? TINTS.find(t => t.color === spec.tint) : null;
       o.traverse(c => {
         c.frustumCulled = false;
         if (c.isMesh) {
           if (c.material) {
             c.material = c.material.clone(); c.userData.own = true;
             if (m.tex) c.material.map = m.tex;
-            if (tint) c.material.color.multiply(tint);
+            if (coat) applyCoat(c.material, coat);
             if (spec.glow && c.material.emissive) { c.material.emissive.set(spec.glow); c.material.emissiveIntensity = 0.3; }
             c.material.needsUpdate = true; if (c.material.emissive) e.mats.push(c.material); // unlit materials have no emissive
           }
@@ -427,7 +466,7 @@ export class Renderer3D {
     const fogC = new THREE.Color(w.sky[1]).multiplyScalar(wi === 3 || wi === 5 || wi === 6 ? 0.6 : 0.95);
     this.sc.fog.color.copy(fogC);
     this.wx.endFlash();
-    this.hemi.color.set(w.sky[0]); this.hemi.groundColor.set(w.floorB); this.hemi.intensity = LIGHT[w.id];
+    this.hemi.color.set(w.sky[0]); this.hemi.groundColor.set(w.floorB).lerp(new THREE.Color('#d8d2c8'), 0.65); // mostly neutral, so a grey wolf does not turn grass-green this.hemi.intensity = LIGHT[w.id];
     this.sun.intensity = wi === 3 || wi === 6 || wi === 5 ? 1.5 : 1.7; this.sun.color.set(wi === 3 ? '#ffb070' : wi === 5 ? '#b0a0ff' : '#fff4e0');
     const cx = (W - 1) / 2, cz = (H - 1) / 2;
     let floor = this.floorTiles(w, W, H); const tiled = !!floor;
@@ -716,7 +755,7 @@ export class Renderer3D {
     this.fitD = this.fitDist(el, W, H, w / h); this.fitEl = el;
     if (this.follow) { // upright: about 8 tiles across; sideways: about 8 rows high
       const k = 2 * Math.tan(this.cam.fov * Math.PI / 360), free = Math.max(0.6, (h - this.insets.top - this.insets.bottom) / h);
-      const d = tall ? 8.2 / (k * (w / h)) : 8 * Math.sin(el) / (k * free);
+      const d = tall ? 7.6 / (k * (w / h)) : 7.4 * Math.sin(el) / (k * free);
       this.follow = d < this.fitD * 0.92; if (this.follow) this.fitD = d;
     }
     const dy = (this.insets.top - this.insets.bottom) / 2;
@@ -981,13 +1020,18 @@ export class Renderer3D {
       e.down = dying ? Math.min(1, (e.down || 0) + dt / 0.45) : 0;
       // a hovering or flying character falls to the floor when it is knocked out
       if (dying) e.grp.position.y *= Math.max(0, 1 - e.down * 1.6);
-      this.fitTile(e, dt, dying);
+      const half = this.fitTile(e, dt, dying);
+      if (half) this.keepOut(e, g, half, dt);
       if (dying) this.playAnim(e, 'death', true);
       else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');
-      if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1 + 0.06 * Math.sin(an * 5)); }
+      if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1.18 + 0.08 * Math.sin(an * 5)); }
       if (e.icon) e.icon.visible = p.alive;
       if (e.tag) e.tag.visible = p.alive;
+      // a bobbing arrow over your own hero, drawn through walls, so you never lose sight of them
+      const mine = p.human >= 0 && (!g.online || p === g.ps[g.local || 0]);
+      if (mine && !e.mark) { e.mark = new THREE.Sprite(this.spriteMat('me:' + p.human, () => markCanvas(p.human ? '#4fd8ff' : '#ffe14a'))); e.mark.scale.set(0.46, 0.46, 1); e.mark.renderOrder = 20; e.grp.add(e.mark); }
+      if (e.mark) { e.mark.visible = p.alive && !won && !this.focusHero && !this.introP; e.mark.position.y = (e.tag ? 1.95 : 1.62) + Math.abs(Math.sin(an * 3.5)) * 0.14; }
       if (p.sh > 0 && !e.sh) { e.sh = this.mkShield(e.scale > 1 ? 1.6 : 1); e.sh.position.y = 0.55 * e.scale; e.grp.add(e.sh); }
       if (e.sh) { e.sh.visible = p.sh > 0 && p.alive; e.sh.rotation.y = an * 1.8; }
       // status tint: frozen / flash

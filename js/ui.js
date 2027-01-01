@@ -2,7 +2,7 @@
 import * as juice from './juice.js';
 import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
-import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice, powerBonus } from './config.js';
+import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice, powerBonus, BOOSTS } from './config.js';
 import { S, persist, totalStars, rollDaily, streakStatus, cleanName, fetchTop, dayKey } from './storage.js';
 import { } from './stages.js';
 import { tierReached, claimable, TIERS } from './season.js';
@@ -205,7 +205,7 @@ R.home = () => {
       <button class="sq" data-a="event">${pic('event')}${t('event')}</button>
       <button class="sq" data-a="season">${pic('season')}${t('season')} ${tierReached()}/${TIERS.length}${claimable() ? '<i class="dot"></i>' : ''}</button>
     </div>
-    <button class="btn sm guidebtn" data-a="guide">${L('Game guide: how to play', 'Game guide: kaise khelein')}</button>
+    <button class="btn sm guidebtn" data-a="guide">${svg('info')} ${L('Game guide', 'Game guide')}</button>
   </div>`;
 };
 R.home.cls = 'home';
@@ -260,7 +260,7 @@ R.shop.post = (el, p) => heroPost(el, p);
 
 function heroPanel(p, shop) {
   const tab = p.tab || 'heroes', slot = p.slot || 0, sel = p.sel || (slot ? S().hero2 : S().hero), h = hero(sel), owned = own(h.id);
-  const tabs = shop ? `<div class="seg" style="margin-bottom:8px"><button class="${tab === 'heroes' ? 'on' : ''}" data-a="tab" data-t="heroes">${t('heroes')}</button><button class="${tab === 'tint' ? 'on' : ''}" data-a="tab" data-t="tint">${t('tint')}</button><button class="${tab === 'aura' ? 'on' : ''}" data-a="tab" data-t="aura">${t('aura')}</button></div>` : '';
+  const tabs = shop ? `<div class="seg" style="margin-bottom:8px"><button class="${tab === 'heroes' ? 'on' : ''}" data-a="tab" data-t="heroes">${t('heroes')}</button><button class="${tab === 'tint' ? 'on' : ''}" data-a="tab" data-t="tint">${t('tint')}</button><button class="${tab === 'aura' ? 'on' : ''}" data-a="tab" data-t="aura">${t('aura')}</button><button class="${tab === 'boost' ? 'on' : ''}" data-a="tab" data-t="boost">${t('boosts')}</button></div>` : '';
   const slots = shop ? '' : `<div class="seg slots"><button class="${slot === 0 ? 'on' : ''}" data-a="slot" data-s="0">P1</button><button class="${slot === 1 ? 'on' : ''}" data-a="slot" data-s="1">P2</button></div>`;
   let body = '';
   if (tab === 'heroes') {
@@ -271,6 +271,8 @@ function heroPanel(p, shop) {
     else if (h.unlock.t === 'coins') act = `<button class="btn gold grow ${S().coins >= h.unlock.n ? '' : 'dis'}" data-a="buyHero">${svg('coin')} ${t('buy')} ${h.unlock.n}</button>`;
     else act = `<button class="btn dis grow">${svg('lock')} ${esc(unlockText(h))}</button>`;
     body = `<div class="hbody"><div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div>${slots}</div><div class="row act">${act}</div>${powerRows(h, owned)}<div class="hrow" style="margin-top:10px">${cards}</div></div>`;
+  } else if (tab === 'boost') {
+    body = `<p class="mut small bnote">${L('Used once when a Campaign or Co-op stage starts.', 'Campaign ya Co-op stage shuru hote hi aik dafa istemal hota hai.')}</p><div class="boosts">` + BOOSTS.map(b => { const n = S().boost[b.id] || 0, on = !S().boostOff[b.id]; return `<div class="card boost"><span class="bic" style="background:${b.color}">${svg(b.icon)}</span><span class="grow"><b>${b.name}</b><small>${b.desc} · <em>x${n}</em></small></span><span class="bbtns"><button class="btn gold sm ${S().coins >= b.price ? '' : 'dis'}" data-a="buyBoost" data-id="${b.id}">${svg('coin')}${b.price}</button>${n ? `<button class="btn sm ${on ? 'pri' : ''}" data-a="togBoost" data-id="${b.id}" aria-pressed="${on}">${on ? L('ON', 'ON') : L('OFF', 'OFF')}</button>` : ''}</span></div>`; }).join('') + '</div>';
   } else {
     const list = tab === 'tint' ? TINTS : AURAS, ownList = tab === 'tint' ? S().ownTints : S().ownAuras, cur = tab === 'tint' ? S().tint : S().aura;
     const pv = list.find(x => x.id === (p.pv && p.pv[tab])) || list.find(x => x.id === cur) || list[0];
@@ -278,7 +280,7 @@ function heroPanel(p, shop) {
     if (ownList.includes(pv.id)) act = cur === pv.id ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equipItem">${t('equip')}</button>`;
     else if (pv.season) act = `<button class="btn dis grow">${svg('lock')} ${t('season')} ${t('tier')} ${pv.season}</button>`;
     else act = `<button class="btn gold grow ${S().coins >= pv.price ? '' : 'dis'}" data-a="buyItem">${svg('coin')} ${t('buy')} ${pv.price}</button>`;
-    body = `<div class="row act"><b class="grow">${pv.name}</b>${act}</div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${pv.id === x.id ? 'sel' : ''}" data-a="item" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
+    body = `<div class="row act"><b class="grow">${pv.name}</b>${act}</div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${pv.id === x.id ? 'sel' : ''}" data-a="item" data-id="${x.id}"><div class="row"><span class="swatch" style="${x.light ? `background-image:linear-gradient(135deg,${x.color} 0 55%,${x.light} 55% 80%,${x.dark} 80%)` : 'background-color:' + col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
   }
   return topbar(shop ? t('shop') : t('heroes')) + '<div class="spin grow" id="spinzone"></div><div class="glass pad herop">' + tabs + body + '</div>';
 }
@@ -319,6 +321,7 @@ R.guide = (p) => {
   const card = (title, rows) => `<div class="glass pad gcard"><h3>${title}</h3>${rows.map(r => `<p>${r}</p>`).join('')}</div>`;
   const pair = (a, b) => `<b>${a}</b> ${b}`;
   const ITEM_RM = { B: 'Ek waqt mein aik bomb zyada', F: 'Dhamaka 1 khana lamba', S: 'Tez daur', H: 'Ek chot se bachata hai', K: 'Bomb ko laat maro', R: 'Bomb button dobara dabao to phate', P: 'Dhamaka eenton ke paar jata hai', N: 'Dushmanon par bomb barste hain', Z: 'Dushman 5 second jam jate hain', G: 'Eenton ke andar se guzro', M: 'Cheezen khud khinch aati hain', L: '1 zindagi zyada', C: '10 coins', X: 'Buri cheez: raftaar kam', V: 'Buri cheez: controls ulte', T: 'Apne bomb par dobara bomb dabao, deewar ke paar phenko', Q: 'Do baar dabao, bombon ki line', D: 'Aik nakal chhor do, dushman us ke peeche jayein', U: 'Buri cheez: bomb 1 second mein phatta hai' };
+  const BOOST_RM = { life: '1 zindagi zyada', shield: '1 chot se bachao', bomb: '1 bomb zyada', range: 'Dhamaka 1 khana lamba', speed: 'Tez daur', remote: '20 second remote bomb', magnet: '30 second cheezen khud khinchein' };
   const SKILL_RM = [[/fly over sand and poison, and kick/, 'Ret aur zeher ke upar urta hai, bomb ko laat marta hai'], [/kick bombs/, 'Bomb ko laat maar sakta hai'], [/immune to lava/, 'Lava se nuqsan nahi'], [/ignores sand/, 'Ret aur zeher ka asar nahi'], [/slides on ice/, 'Barf par phisalta nahi'], [/remote bombs/, 'Shuru ke 12 second remote bomb'], [/Flies over/, 'Ret aur zeher ke upar urta hai'], [/No special/, 'Koi khaas skill nahi']];
   const skill = h => rm ? (SKILL_RM.find(x => x[0].test(h.passive)) || [0, h.passive])[1] : h.passive.replace(/: make it stronger with power dots/, '');
   const how = h => h.unlock.t === 'free' ? g('free', 'free') : h.unlock.t === 'coins' ? h.unlock.n + ' coins' : unlockText(h);
@@ -338,6 +341,7 @@ R.guide = (p) => {
       g('Every hero starts with 1 dot. Each dot you buy with coins works in every offline game:', 'Har hero 1 dot se shuru hota hai. Coins se khareeda har dot offline game mein lagta hai:'),
       g('Speed = faster. Bombs = more at once. Range = longer blast. Shield = takes a hit. Fuse = bomb goes off sooner. Coins = earn more.', 'Speed = tez. Bombs = zyada bomb. Range = lamba dhamaka. Shield = chot se bachao. Fuse = bomb jaldi phate. Coins = zyada kamai.'),
       g('Online matches use base power, so they stay fair.', 'Online match mein asal power chalti hai, taake muqabla barabar ho.')])
+    + card(g('Boosters (Shop)', 'Boosters (Shop)'), [g('Buy them with coins. Each switched-on booster is used once when a Campaign or Co-op stage starts.', 'Coins se khareedein. Jo booster ON ho woh Campaign ya Co-op stage shuru hote hi aik dafa lagta hai.'), ...BOOSTS.map(b => pair(b.name + ':', rm ? BOOST_RM[b.id] : b.desc))])
     + card('Heroes', HEROES.map(h => pair(h.name + ':', skill(h) + ' <span class="mut">(' + how(h) + ')</span>')))
     + card(g('Enemies', 'Dushman'), Object.entries(ENEMY_TYPES).map(([k, e]) => pair(e.name + ':', rm ? FOE_RM[k] || e.weak : e.weak)))
     + '</div>';
@@ -452,6 +456,13 @@ const A = {
     if (S().coins < it.price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
     S().coins -= it.price; ol.push(it.id); S().stats.purchases++; persist(true); sfx('buy'); UI.toast(it.name + ' ' + t('owned'), 'gold', 'check'); UI.app.afterBuy(); keepScroll(() => UI.refresh());
   },
+  buyBoost(a) {
+    const b = BOOSTS.find(x => x.id === a.dataset.id); if (!b) return;
+    if (S().coins < b.price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
+    if ((S().boost[b.id] || 0) >= 99) return;
+    S().coins -= b.price; S().boost[b.id] = (S().boost[b.id] || 0) + 1; S().stats.purchases++; persist(true); sfx('buy'); UI.app.afterBuy(); keepScroll(() => UI.refresh());
+  },
+  togBoost(a) { const id = a.dataset.id; S().boostOff[id] = !S().boostOff[id]; persist(true); sfx('click'); keepScroll(() => UI.refresh()); },
   power(a, p) {
     const h = hero(p.sel || (p.slot ? S().hero2 : S().hero)), pw = POWERS.find(x => x.k === a.dataset.k);
     if (!pw || !own(h.id)) return;

@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.5.0';
+export const VERSION = '6.6.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -134,27 +134,50 @@ export const HEROES = [
   h('hywirl', 'Hywirl', 'Hywirl', 'legend', { t: 'ach', id: 'allbosses' }, { color: '#c08cff', hover: true, kick: true, passive: 'Can fly over sand and poison, and kick bombs' })
 ];
 export const RARITY = { common: { name: 'Common', color: '#9fb0d0' }, rare: { name: 'Rare', color: '#5aa8ff' }, epic: { name: 'Epic', color: '#c070ff' }, legend: { name: 'Legend', color: '#ffb02e' } };
+/* coats: color = body, light = belly / trim, dark = manes, ears, horns */
 export const TINTS = [
   { id: 'none', name: 'Original', color: null, price: 0 },
-  { id: 'red', name: 'Ruby', color: '#ff7a7a', price: 120 },
-  { id: 'blue', name: 'Ocean', color: '#7ab4ff', price: 120 },
-  { id: 'mint', name: 'Mint', color: '#7affcf', price: 150 },
-  { id: 'gold', name: 'Gold', color: '#ffd84a', price: 300 },
-  { id: 'violet', name: 'Violet', color: '#c99cff', price: 200 },
-  { id: 'pink', name: 'Candy', color: '#ff9ad6', price: 200 },
-  { id: 'shadow', name: 'Shadow', color: '#6a7090', price: 400 },
-  { id: 'season', name: 'Aurora', color: '#8affee', price: 0, season: 7 }
+  { id: 'red', name: 'Chestnut', color: '#9c5431', light: '#e8c6a0', dark: '#47251a', price: 120 },
+  { id: 'blue', name: 'Blue Grey', color: '#7f8fa6', light: '#e4e9ef', dark: '#3a4452', price: 120 },
+  { id: 'mint', name: 'Forest', color: '#61734a', light: '#d3d3aa', dark: '#2c3421', price: 150 },
+  { id: 'gold', name: 'Golden Honey', color: '#d99c3f', light: '#f8e6bd', dark: '#70491a', price: 300 },
+  { id: 'violet', name: 'Cocoa', color: '#6d4737', light: '#d0b095', dark: '#2f1e17', price: 200 },
+  { id: 'pink', name: 'Cream', color: '#dcc298', light: '#f9efda', dark: '#8d6d46', price: 200 },
+  { id: 'shadow', name: 'Midnight', color: '#32343f', light: '#9b9ea9', dark: '#17181e', price: 400 },
+  { id: 'season', name: 'Arctic White', color: '#e4e9f1', light: '#ffffff', dark: '#8e98a9', price: 0, season: 7 }
 ];
+/* auras: the glowing ring under your hero */
 export const AURAS = [
   { id: 'hero', name: 'Hero colour', color: null, price: 0 },
-  { id: 'cyan', name: 'Cyan', color: '#35e0ff', price: 80 },
-  { id: 'lime', name: 'Lime', color: '#a6ff3a', price: 80 },
-  { id: 'orange', name: 'Sunset', color: '#ff9a3a', price: 100 },
-  { id: 'magenta', name: 'Magenta', color: '#ff3ad8', price: 100 },
-  { id: 'white', name: 'Pure', color: '#ffffff', price: 150 },
-  { id: 'season', name: 'Season Flame', color: '#ff5e00', price: 0, season: 4 },
-  { id: 'gold', name: 'Gold', color: '#ffc830', price: 250 }
+  { id: 'cyan', name: 'Sapphire', color: '#3f8cff', price: 80 },
+  { id: 'lime', name: 'Emerald', color: '#21c58a', price: 80 },
+  { id: 'orange', name: 'Amber', color: '#ffae38', price: 100 },
+  { id: 'magenta', name: 'Rose', color: '#f0507c', price: 100 },
+  { id: 'white', name: 'Pearl', color: '#f3eee3', price: 150 },
+  { id: 'season', name: 'Ember', color: '#ff6a24', price: 0, season: 4 },
+  { id: 'gold', name: 'Royal Gold', color: '#f5c451', price: 250 }
 ];
+
+/* ---------------- boosters: bought with coins, one of each switched-on booster is used when a stage starts ---------------- */
+export const BOOSTS = [
+  { id: 'life', name: 'Extra Life', icon: 'heart', color: '#ff4f6a', price: 150, desc: '+1 life' },
+  { id: 'shield', name: 'Shield', icon: 'shield', color: '#a45cff', price: 100, desc: 'Blocks 1 hit' },
+  { id: 'bomb', name: 'Extra Bomb', icon: 'bomb', color: '#3d8bff', price: 120, desc: '+1 bomb' },
+  { id: 'range', name: 'Big Blast', icon: 'flame', color: '#ff5a3d', price: 120, desc: '+1 fire range' },
+  { id: 'speed', name: 'Fast Boots', icon: 'bolt', color: '#2ecc71', price: 80, desc: 'Run faster' },
+  { id: 'remote', name: 'Remote', icon: 'remote', color: '#ff4f9a', price: 140, desc: 'Remote bombs 20s' },
+  { id: 'magnet', name: 'Magnet', icon: 'magnet', color: '#ff8a5a', price: 60, desc: 'Pulls items 30s' }
+];
+/* which game modes boosters work in (ranked and online games stay equal for everyone) */
+export const BOOST_MODES = ['campaign', 'coop'];
+export function applyBoost(p, id) {
+  if (id === 'shield') p.sh += 1;
+  else if (id === 'bomb') p.maxB += 1;
+  else if (id === 'range') p.range += 1;
+  else if (id === 'speed') p.spd += 0.6;
+  else if (id === 'remote') p.remote = Math.max(p.remote, 20);
+  else if (id === 'magnet') p.magnet = Math.max(p.magnet, 30);
+}
 
 /* ---------------- power upgrades (bought with coins, shown as dots) ---------------- */
 // every hero starts with 1 dot in every power; each bought dot adds `step` to the hero stat `k`

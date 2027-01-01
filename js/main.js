@@ -16,7 +16,7 @@ import { svg } from './icons.js';
 import { openShared } from './extras.js';
 import { online, init as initOnline } from './online.js';
 import { addXp, eventInfo, eventState, EVENT_REWARD, EVENT_XP } from './season.js';
-import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES, upgradedHero } from './config.js';
+import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES, upgradedHero, BOOSTS, BOOST_MODES, applyBoost } from './config.js';
 
 const S = store.S;
 const $ = id => document.getElementById(id);
@@ -119,7 +119,21 @@ async function startRun(run) {
   if (boss) startIntro(boss);
   if (run.online) UI.banner(t('loading'));
   if (run.mode !== 'custom' && !run.online) { S().stats.plays++; store.addProgress('plays'); store.persist(); }
+  useBoosts(run, g);
   if (main.tut) tutorialStep(true);
+}
+/* one of every switched-on booster is spent when a stage starts */
+function useBoosts(run, g) {
+  if (run.online || !BOOST_MODES.includes(run.mode) || g.tutorial) return;
+  const used = BOOSTS.filter(b => (S().boost[b.id] || 0) > 0 && !S().boostOff[b.id]);
+  if (!used.length) return;
+  for (const b of used) {
+    S().boost[b.id]--;
+    if (b.id === 'life') run.lives++;
+    else for (const p of g.ps.filter(q => q.human >= 0)) applyBoost(p, b.id);
+  }
+  store.persist(true); UI.hud.update(g, run, true);
+  UI.toast(t('boosts') + ': ' + used.map(b => b.name).join(', '), 'gold', 'check');
 }
 function layout() {
   if (!main.R) return;
