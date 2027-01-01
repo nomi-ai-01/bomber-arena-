@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.4.0';
+export const VERSION = '6.5.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -109,7 +109,7 @@ export const TRAILS = {
 };
 export const HEROES = [
   h('shiba', 'Shiba', 'Shiba', 'common', { t: 'free' }, { color: '#ffb35c', passive: 'No special skill: make it stronger with power dots' }),
-  h('fox', 'Fox', 'Fox', 'common', { t: 'free' }, { color: '#ff7a3d', passive: 'No special skill: make it stronger with power dots' }),
+  h('fox', 'Fox', 'RedFox', 'common', { t: 'free' }, { color: '#ff7a3d', passive: 'No special skill: make it stronger with power dots' }),
   h('wolf', 'Wolf', 'Wolf', 'rare', { t: 'coins', n: 300 }, { color: '#9fb4d8', passive: 'No special skill: make it stronger with power dots' }),
   h('stag', 'Stag', 'Stag', 'rare', { t: 'coins', n: 400 }, { color: '#d9a066', passive: 'No special skill: make it stronger with power dots' }),
   h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', passive: 'No special skill: make it stronger with power dots' }),
@@ -258,7 +258,7 @@ export const TIPS = [
 /* model files: every model is a self-contained .glb. (OLD_GLTF: names that are still .gltf + _Texture.png) */
 export const OLD_GLTF = [];
 /* Quaternius animals: long four-legged bodies, so they are sized by height like the other heroes */
-export const ANIMALS = new Set(['Shiba', 'Fox', 'Wolf', 'Stag']);
+export const ANIMALS = new Set(['Shiba', 'RedFox', 'Wolf', 'Stag']);
 /* pieces only the candy world asks for (listed so that "download for offline" gets them too) */
 const CANDY_PIECES = ['CandyBrick', 'CandyWall', 'CandyCoin', 'CandyArch', 'Cupcake', 'LollyTree'];
 export const allModelNames = () => [...new Set([...CANDY_PIECES, ...HEROES.map(h => h.model), ...Object.values(ENEMY_TYPES).flatMap(e => e.models), ...Object.values(BOSSES).map(b => b.model)])];

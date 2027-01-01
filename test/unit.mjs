@@ -7,7 +7,7 @@ const hero=id=>({hero:HEROES.find(h=>h.id===id)});
 const mk=(o={})=>{const g=new Game({mode:'campaign',stage:0,heroes:[hero('shiba')],diff:1,salt:1,...o});return g};
 const clearAll=g=>{for(let y=1;y<g.H-1;y++)for(let x=1;x<g.W-1;x++)if(g.grid[y][x]===BRICK)g.grid[y][x]=0;};
 const run=(g,sec,fn)=>{for(let i=0;i<sec*30;i++){fn&&fn(i);g.update(1/30);}};
-const solo=g=>{g.ps=g.ps.filter(p=>p.human>=0);return g.ps[0]};
+const solo=g=>{g.ps=g.ps.filter(p=>p.human>=0);if(g.mission==='clear'){g.mission='coins';g.coinGoal=999;}return g.ps[0]};
 // 1 ice slide
 {const g=mk();const p=solo(g);clearAll(g);const y=p.cy;let x0=p.cx;
  for(let x=x0;x<x0+6&&x<g.W-1;x++){g.grid[y][x]=0;}
@@ -49,9 +49,8 @@ const solo=g=>{g.ps=g.ps.filter(p=>p.human>=0);return g.ps[0]};
  const g2=mk({stage:6});g2.time=g2.def.limit-0.1;run(g2,0.3);ok(g2.result==='win','defend win');}
 // 12 timed
 {const g=mk({stage:2});g.time=g.def.limit-0.1;run(g,0.3);ok(g.result==='lose'&&g.reason==='time','timed lose');}
-// 13 clear + door
-{const g=mk();const p=solo(g);run(g,0.1);ok(!g.door.shown||true,'');g.ps=g.ps.filter(q=>q.human>=0);run(g,0.1);ok(g.door.shown,'door opens when enemies dead');
- p.cx=g.door.x;p.cy=g.door.y;p.mv=null;run(g,0.1);ok(g.result==='win','stepping on door wins');}
+// 13 clear: the last enemy ends the stage at once
+{const g=mk();run(g,0.1);g.mission='clear';g.ps=g.ps.filter(q=>q.human>=0);run(g,0.05);ok(g.result==='win','last enemy down wins');}
 // 14 bosses
 for(const [i,s] of STAGES.entries()){if(!s.boss)continue;
  const g=mk({stage:i});const boss=g.ps.find(p=>p.boss);ok(!!boss&&boss.hp===BOSSES[WORLDS[s.world].id].hp,'boss spawned '+s.name);

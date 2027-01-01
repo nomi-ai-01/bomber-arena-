@@ -66,8 +66,6 @@ const ITEM_MODEL = { B: 'a__smokebomb', F: 'd__torch_lit', S: 'd__bottle_A_green
 const BOOST = { lava: 1.9, space: 1.6, haunt: 1.6 };
 const ITEM_PAINT = { Z: '#9fe8ff', K: '#ffa31a' };
 
-/* flyers: their own death animation ends below the floor by this much (measured), so lift them back */
-const DEATH_LIFT = { Alpaking: 0.37, Armabee: 0.26, Dragon: 0.29, Glub: 0.2, Squidle: 0.2, Goleling: 0.11 };
 export class Renderer3D {
   constructor(stage) {
     this.stage = stage;
@@ -225,6 +223,43 @@ export class Renderer3D {
   }
 
   /* ---------- models ---------- */
+  /* how much floor a pose takes (walking and lying dead), measured from the animated vertices */
+  measure(root, anims) {
+    const pick = w => { for (const n of ANIMS[w]) { const a = anims.find(c => c.name.split('|').pop().toLowerCase() === n); if (a) return a; } return null; };
+    const v = new THREE.Vector3(), mixer = new THREE.AnimationMixer(root);
+    const pose = (clip, times) => {
+      const b = new THREE.Box3();
+      for (const at of times) {
+        mixer.stopAllAction();
+        if (clip) { const a = mixer.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); mixer.update(clip.duration * at); }
+        root.updateMatrixWorld(true);
+        root.traverse(c => {
+          if (!c.isMesh || !c.visible) return;
+          if (c.isSkinnedMesh) c.skeleton.update();
+          const n = c.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 500));
+          for (let i = 0; i < n; i += step) { c.getVertexPosition(i, v); b.expandByPoint(v.applyMatrix4(c.matrixWorld)); }
+        });
+      }
+      return b.isEmpty() ? null : { cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, y: b.min.y, ex: b.max.x - b.min.x, ez: b.max.z - b.min.z };
+    };
+    const death = pick('death'), fit = { walk: pose(pick('walk') || pick('idle'), [0.1, 0.35, 0.6, 0.85]), death: death && pose(death, [1]) };
+    mixer.stopAllAction(); mixer.uncacheRoot(root); root.updateMatrixWorld(true);
+    return fit;
+  }
+  /* keeps a character inside its own tile (no nose or hand inside a block) and fully above the floor */
+  fitTile(e, dt, dying) {
+    const f = e.fit, o = e.root; if (!f || !o) return;
+    const max = e.spec.boss ? 1.12 : 0.96, sf = e.base;
+    // four-legged animals are long: fitting their length to a tile would leave them tiny, so they are made a bit stockier
+    const w = ANIMALS.has(e.spec.model) ? 1.3 : 1, ext = p => Math.max(p.ex * w, p.ez);
+    const a = Math.min(1, max / (ext(f.walk) * sf)), d = f.death ? Math.min(a, max / (ext(f.death) * sf)) : a;
+    e.lie = dying ? Math.min(1, (e.lie || 0) + dt / 0.6) : 0;
+    const t = e.lie, D = f.death || f.walk, mix = (x, y) => x + (y - x) * t, s = sf * mix(a, d);
+    o.scale.set(s * w, s * w, s);
+    // hovering characters keep their resting height while alive; everyone else stands on their lowest walking point
+    const floor = e.hover ? e.minY : Math.min(e.minY, f.walk.y);
+    o.position.set(-mix(f.walk.cx, D.cx) * s * w, -mix(floor, D.y) * s * w, -mix(f.walk.cz, D.cz) * s);
+  }
   loadModel(name) {
     if (this.models.has(name)) return this.models.get(name);
     const loader = this._loader || (this._loader = new GLTFLoader());
@@ -235,7 +270,8 @@ export class Renderer3D {
       const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
       const mx = Math.max(s.x, s.y, s.z);
       const k = ANIMALS.has(name) && s.y > 1e-6 ? (name === 'Stag' ? 1.15 : 0.98) / s.y : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
-      res({ name, scene: g.scene, anims: g.animations || [], k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
+      const anims = g.animations || [];
+      res({ name, scene: g.scene, anims, fit: anims.length ? this.measure(g.scene, anims) : null, k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
     };
     const p = new Promise(res => {
       if (OLD_GLTF.includes(name)) {
@@ -294,7 +330,7 @@ export class Renderer3D {
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
       const o = clone(m.scene), sf = m.k * 1.12 * e.scale;
-      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; e.baseY = o.position.y; // Goleling's wings dip below its resting pose
+      o.scale.setScalar(sf); o.position.y = -m.min * sf; e.base = sf; e.minY = m.min; e.fit = m.fit && m.fit.walk ? m.fit : null;
       const tint = spec.tint ? new THREE.Color(spec.tint) : null;
       o.traverse(c => {
         c.frustumCulled = false;
@@ -926,7 +962,7 @@ export class Renderer3D {
     for (const p of g.ps) {
       keep.add(p); let e = this.pm.get(p);
       if (!e) {
-        const spec = { model: p.model, color: p.color, ring: p.color, tint: p.tint, scale: p.scale, hover: p.hover || p.flying, glow: p.boss ? '#440818' : null, icon: p.etype ? p.etype.icon : p.boss ? 'crown' : null, tag: (g.mode === 'coop' || g.mode === 'battle') && !p.boss && (p.human >= 0 || p.type === 'rival') ? p.name : null };
+        const spec = { model: p.model, color: p.color, ring: p.color, tint: p.tint, scale: p.scale, hover: p.hover || p.flying, glow: p.boss ? '#440818' : null, boss: !!p.boss, icon: p.etype ? p.etype.icon : p.boss ? 'crown' : null, tag: (g.mode === 'coop' || g.mode === 'battle') && !p.boss && (p.human >= 0 || p.type === 'rival') ? p.name : null };
         e = this.buildChar(spec); this.pm.set(p, e); this.gameG.add(e.grp);
       }
       const [x, y] = g.pos(p), lift = (p.hover || p.flying) ? 0.28 + Math.sin(an * 5 + p.id) * 0.05 : 0;
@@ -945,7 +981,7 @@ export class Renderer3D {
       e.down = dying ? Math.min(1, (e.down || 0) + dt / 0.45) : 0;
       // a hovering or flying character falls to the floor when it is knocked out
       if (dying) e.grp.position.y *= Math.max(0, 1 - e.down * 1.6);
-      if (e.root) e.root.position.y = e.baseY + (dying ? (DEATH_LIFT[e.spec.model] || 0) * e.scale * e.down : 0);
+      this.fitTile(e, dt, dying);
       if (dying) this.playAnim(e, 'death', true);
       else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');

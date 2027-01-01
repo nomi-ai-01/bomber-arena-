@@ -68,7 +68,7 @@ export class Game {
     this.grid = L.grid; this.gim = L.gim;
     this.items = L.grid.map(r => r.map(() => null));
     this.bombs = []; this.flames = []; this.ps = [];
-    this.door = L.door ? { x: L.door.x, y: L.door.y, shown: false } : { x: -1, y: -1, shown: false };
+    this.door = { x: -1, y: -1, shown: false }; // no exit: a stage is won the moment the last enemy falls
     this.decoy = null;
     this.core = L.core ? { x: L.core.x, y: L.core.y, hp: 8, max: 8, cd: 0 } : null;
     L.coinCells.forEach(([x, y]) => { this.items[y][x] = 'C'; });
@@ -751,8 +751,7 @@ export class Game {
     if (this.core && this.core.hp <= 0) { fin('lose', 'core'); return; }
     const m = this.mission;
     if (m === 'clear' || m === 'timed') {
-      if (!en.length && !this.door.shown && this.door.x >= 0) { this.door.shown = true; if (this.grid[this.door.y][this.door.x] === BRICK) this.breakBrick(this.door.x, this.door.y, null); this.emit('door', { x: this.door.x, y: this.door.y }); this.note(this.door.x, this.door.y, 'EXIT OPEN!', '#7dffb0'); }
-      if (!en.length && this.door.shown && hum.some(p => this.lc(p)[0] === this.door.x && this.lc(p)[1] === this.door.y)) { this.win(); return; }
+      if (!en.length) { this.win(); return; }
       if (m === 'timed' && this.time >= this.def.limit) fin('lose', 'time');
     } else if (m === 'coins') {
       if ((this.coinPickCount || 0) >= this.coinGoal) { this.win(); return; }
