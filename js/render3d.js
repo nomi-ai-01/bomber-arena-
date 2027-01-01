@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { clone } from '../lib/utils/SkeletonUtils.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, MASCOTS } from './config.js';
+import { WORLDS, ITEMS, ENEMY_TYPES, OLD_GLTF, PETS, PET_SCALE } from './config.js';
 import { GATE, BRICK, CLOSED, WALL } from './stages.js';
 import { floorCanvas, stoneCanvas, brickCanvas, gateCanvas, arrowCanvas, rippleCanvas, glowCanvas, skyCanvas, iconCanvas, groundCanvas, labelCanvas, barCanvas, toTex, shade } from './textures.js';
 import { mulberry } from './stages.js';
@@ -66,6 +66,8 @@ const ITEM_MODEL = { B: 'a__smokebomb', F: 'd__torch_lit', S: 'd__bottle_A_green
 const BOOST = { lava: 1.9, space: 1.6, haunt: 1.6 };
 const ITEM_PAINT = { Z: '#9fe8ff', K: '#ffa31a' };
 
+/* flyers: their own death animation ends below the floor by this much (measured), so lift them back */
+const DEATH_LIFT = { Alpaking: 0.37, Armabee: 0.26, Dragon: 0.29, Glub: 0.2, Squidle: 0.2, Goleling: 0.11 };
 export class Renderer3D {
   constructor(stage) {
     this.stage = stage;
@@ -232,8 +234,9 @@ export class Renderer3D {
       g.scene.traverse(c => { if (c.isSkinnedMesh && c.skeleton) { c.skeleton.update(); c.boundingBox = null; if (c.computeBoundingBox) c.computeBoundingBox(); } });
       const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
       const mx = Math.max(s.x, s.y, s.z);
-      const k = MASCOTS.has(name) && s.y > 1e-6 ? (name === 'Bunny' ? 0.95 : 0.88) / s.y : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
-      res({ name, scene: g.scene, anims: g.animations || [], k, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
+      const k = PETS.has(name) ? PET_SCALE : name.startsWith('KK_') && s.y > 1e-6 ? 1.08 / s.y : mx > 1e-6 && isFinite(mx) ? 0.88 / mx : 1; // tall humanoids are sized by height
+      const body = g.scene.getObjectByName('body'), half = body ? new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).x / 2 : s.x / 2;
+      res({ name, scene: g.scene, anims: g.animations || [], k, half: Math.min(half, 0.63), high: s.y, min: isFinite(b.min.y) ? b.min.y : 0, glb, tex });
     };
     const p = new Promise(res => {
       if (OLD_GLTF.includes(name)) {
@@ -292,7 +295,7 @@ export class Renderer3D {
     this.loadModel(spec.model).then(m => {
       if (!m || e.disposed) return;
       const o = clone(m.scene), sf = m.k * 1.12 * e.scale;
-      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; // Goleling's wings dip below its resting pose
+      o.scale.setScalar(sf); o.position.y = (-m.min + (spec.model === 'Goleling' ? 0.15 : 0)) * sf; e.base = sf; e.baseY = o.position.y; e.halfW = m.half * sf; e.highH = m.high * sf; e.flip = spec.model === 'Crab'; // Goleling's wings dip below its resting pose
       const tint = spec.tint ? new THREE.Color(spec.tint) : null;
       o.traverse(c => {
         c.frustumCulled = false;
@@ -938,10 +941,14 @@ export class Renderer3D {
       let da = Math.atan2(dv[0], dv[1]) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += da * Math.min(1, dt * 13);
       const turn = party ? e.vt % 1.9 : 0; e.grp.rotation.y = e.ang + (turn > 1.15 ? (turn - 1.15) / 0.75 * Math.PI * 2 : 0);
       const dying = !p.alive;
-      if (p.alive && e.root && !this.findAnim(e, 'death')) e.root.scale.setScalar(e.base);
       const star = this.focusHero && p === g.ps[g.local || 0]; // the result screen looks at the hero
-      e.grp.visible = star || p.alive || p.deathT < 1.3;
-      if (dying) { this.playAnim(e, 'death', true); if (!this.findAnim(e, 'death') && e.root) { const s = Math.max(0, 1 - p.deathT * 2); e.root.scale.setScalar(e.base * s); } }
+      e.grp.visible = star || p.alive || p.deathT < 1.5;
+      e.down = dying ? Math.min(1, (e.down || 0) + dt / 0.45) : 0;
+      // a hovering or flying character falls to the floor when it is knocked out
+      if (dying) e.grp.position.y *= Math.max(0, 1 - e.down * 1.6);
+      const noFall = dying && !this.findAnim(e, 'death');
+      if (e.root) { if (noFall || !dying) this.layDown(e, noFall ? e.down : 0); else e.root.position.y = e.baseY + (DEATH_LIFT[e.spec.model] || 0) * e.scale * e.down; }
+      if (dying) { if (!noFall) this.playAnim(e, 'death', true); }
       else if ((won && p.human >= 0 || p === this.introP) && this.findAnim(e, 'dance')) this.playAnim(e, 'dance');
       else this.playAnim(e, p.mv && g.speedOf(p) > 0 ? 'walk' : 'idle');
       if (e.ring) { e.ring.visible = p.alive; if (p.human >= 0) e.ring.scale.setScalar(1 + 0.06 * Math.sin(an * 5)); }
@@ -952,12 +959,19 @@ export class Renderer3D {
       // status tint: frozen / flash
       const frozen = p.frozen > 0; e.flash = Math.max(0, e.flash - dt);
       if (e.mats.length) { const f = e.flash > 0 ? e.flash * 4 : 0; for (const m of e.mats) { if (frozen) { m.emissive.set('#69c8ff'); m.emissiveIntensity = 0.7; } else if (f > 0) { m.emissive.set('#ffffff'); m.emissiveIntensity = f; } else if (p.boss) { m.emissive.set('#440818'); m.emissiveIntensity = 0.3 + (p.rush ? 0.5 : 0); } else if (p.stun > 0) { m.emissive.set('#ffe27a'); m.emissiveIntensity = 0.4 * (0.5 + 0.5 * Math.sin(an * 20)); } else if (p.inv > 0 && p.alive) { m.emissive.set('#ffffff'); m.emissiveIntensity = 0.07 + 0.05 * Math.sin(an * 8); } else if (m.emissiveIntensity !== 0) { m.emissiveIntensity = 0; } } }
-      if (e.mixer) e.mixer.update(frozen || p.stun > 0 ? 0 : dt);
+      if (e.mixer) e.mixer.update(noFall || frozen || p.stun > 0 ? 0 : dt);
     }
     for (const [k, e] of this.pm) if (!keep.has(k)) { this.disposeChar(e); this.pm.delete(k); }
     this.syncDecoy(g, dt);
     this.scorch.sync(this.fx ? this.fx.scorch : new Map(), g, this.q > 0);
     this.updateParticles();
+  }
+  /* for models without a death animation: tip the whole body over until it rests on the floor (the crab lands on its back) */
+  layDown(e, t) {
+    const a = t * t * (e.flip ? Math.PI : Math.PI / 2);
+    e.root.rotation.z = a;
+    e.root.position.x = e.highH / 2 * Math.sin(a); // keep the fallen body over its own tile
+    e.root.position.y = a ? Math.max(e.baseY * Math.cos(a), 0) + e.halfW * Math.sin(a) + Math.max(0, -Math.cos(a)) * e.highH : e.baseY;
   }
   syncDecoy(g, dt) {
     const d = g.decoy;

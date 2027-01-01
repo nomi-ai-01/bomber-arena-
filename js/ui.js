@@ -2,7 +2,7 @@
 import * as juice from './juice.js';
 import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
-import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION } from './config.js';
+import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice } from './config.js';
 import { S, persist, totalStars, rollDaily, streakStatus, cleanName, fetchTop, dayKey } from './storage.js';
 import { } from './stages.js';
 import { tierReached, claimable, TIERS } from './season.js';
@@ -154,9 +154,19 @@ const hero = id => HEROES.find(h => h.id === id) || HEROES[0];
 const stageStars = i => (S().stages[i] && S().stages[i].stars) || 0;
 function starsHtml(n, big) { let h = ''; for (let i = 0; i < 3; i++) h += svg('star', i < n ? 'on' : ''); return '<span class="stars">' + h + '</span>'; }
 function worldUnlocked(w) { return w * 4 < S().unlocked; }
-function statBars(h) {
-  const bar = (label, v, max) => '<span>' + label + '</span><div class="bar2"><i style="width:' + Math.max(6, Math.min(100, v / max * 100)) + '%"></i></div>';
-  return '<div class="bars">' + bar(t('speed'), 4.2 + h.spd - 3, 4) + bar(t('bombs'), 1 + h.bomb, 3) + bar(t('range'), 2 + h.range, 4) + bar(t('shield'), 0.4 + h.shield, 2) + bar(t('fuse'), 0.4 + h.fuse * 2, 1.4) + bar(t('coinBonus'), 0.3 + h.coin / 100 * 2, 1) + '</div>';
+function powerRows(h, owned) {
+  const upg = S().upg[h.id];
+  return '<div class="powers">' + POWERS.map(p => {
+    const n = powerDots(h, p, upg), price = powerPrice(n);
+    const dots = '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(p.max - n);
+    const btn = !owned ? '' : n >= p.max ? '<span class="pmax">' + L('MAX', 'FULL') + '</span>' : `<button class="btn gold sm ${S().coins >= price ? '' : 'dis'}" data-a="power" data-k="${p.k}" aria-label="${t(p.label)} +1">+ ${svg('coin')}${price}</button>`;
+    return `<div class="pow"><span class="pname">${t(p.label)}</span><span class="pline"><span class="dots">${dots}</span>${btn}</span></div>`;
+  }).join('') + '</div>' + (owned ? '<p class="mut small pnote">' + L('Each dot you buy makes this hero stronger. Online matches use base power.', 'Har kharida hua dot hero ko taqatwar banata hai. Online match mein asal power chalti hai.') + '</p>' : '');
+}
+/* redraw the heroes / shop screen without jumping back to the top of the panel */
+function keepScroll(draw) {
+  const q = () => document.querySelector('.screen.hs:not(.out) > .glass'), y = q() ? q().scrollTop : 0;
+  draw(); const el = q(); if (el) el.scrollTop = y;
 }
 function unlockText(h) {
   if (h.unlock.t === 'coins') return h.unlock.n + ' ' + t('coins');
@@ -258,16 +268,22 @@ function heroPanel(p, shop) {
     if (owned) act = equipped ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equip">${t('equip')}</button>`;
     else if (h.unlock.t === 'coins') act = `<button class="btn gold grow ${S().coins >= h.unlock.n ? '' : 'dis'}" data-a="buyHero">${svg('coin')} ${t('buy')} ${h.unlock.n}</button>`;
     else act = `<button class="btn dis grow">${svg('lock')} ${esc(unlockText(h))}</button>`;
-    body = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div><div class="row act">${act}</div>${statBars(h)}<div class="hrow" style="margin-top:10px">${cards}</div>`;
+    body = `<div class="hbody"><div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div></div><div class="row act">${act}</div>${powerRows(h, owned)}<div class="hrow" style="margin-top:10px">${cards}</div></div>`;
   } else {
     const list = tab === 'tint' ? TINTS : AURAS, ownList = tab === 'tint' ? S().ownTints : S().ownAuras, cur = tab === 'tint' ? S().tint : S().aura;
-    body = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${cur === x.id ? 'sel' : ''}" data-a="item" data-k="${tab}" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
+    const pv = list.find(x => x.id === (p.pv && p.pv[tab])) || list.find(x => x.id === cur) || list[0];
+    let act;
+    if (ownList.includes(pv.id)) act = cur === pv.id ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equipItem">${t('equip')}</button>`;
+    else if (pv.season) act = `<button class="btn dis grow">${svg('lock')} ${t('season')} ${t('tier')} ${pv.season}</button>`;
+    else act = `<button class="btn gold grow ${S().coins >= pv.price ? '' : 'dis'}" data-a="buyItem">${svg('coin')} ${t('buy')} ${pv.price}</button>`;
+    body = `<div class="row act"><b class="grow">${pv.name}</b>${act}</div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">` + list.map(x => { const o = ownList.includes(x.id), col = x.color || h.color; return `<button class="card ${pv.id === x.id ? 'sel' : ''}" data-a="item" data-id="${x.id}"><div class="row"><span class="swatch" style="background-color:${col}"></span><span><b>${x.name}</b><br><span class="small ${o ? 'mut' : 'gold'}">${o ? (cur === x.id ? t('equipped') : t('owned')) : x.season ? t('season') + ' ' + t('tier') + ' ' + x.season : x.price + ' ' + t('coins')}</span></span></div></button>`; }).join('') + '</div>';
   }
   return topbar(shop ? t('shop') : t('heroes')) + '<div class="spin grow" id="spinzone"></div><div class="glass pad" style="max-height:62%;overflow-y:auto;touch-action:pan-y">' + tabs + body + '</div>';
 }
 function heroPost(el, p) {
   const tab = p.tab || 'heroes', slot = p.slot || 0, sel = p.sel || (slot ? S().hero2 : S().hero), h = hero(sel);
-  UI.app.showHero(h, tab === 'tint' ? S().tint : S().tint, true);
+  const pv = p.pv || {};
+  UI.app.showHero(h, pv.tint && tab === 'tint' ? pv.tint : S().tint, pv.aura && tab === 'aura' ? pv.aura : S().aura);
   const hr = el.querySelector('.hrow'); const on = el.querySelector('.hcard.sel'); if (on && hr) hr.scrollLeft = on.offsetLeft - 120;
 }
 
@@ -393,11 +409,26 @@ const A = {
   pick(a, p) { UI.screen(UI.curName, { ...p, sel: a.dataset.h }, { replace: true, noPush: true }); },
   equip(a, p) { const sel = p.sel || (p.slot ? S().hero2 : S().hero); if (p.slot) S().hero2 = sel; else S().hero = sel; persist(); UI.app.cheer(); sfx('buy'); UI.refresh(); },
   buyHero(a, p) { const h = hero(p.sel || S().hero); if (S().coins < h.unlock.n) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; } S().coins -= h.unlock.n; S().ownHeroes.push(h.id); S().stats.purchases++; persist(true); sfx('buy'); UI.app.cheer(); UI.toast(h.name + ' ' + t('owned'), 'gold', 'check'); UI.app.afterBuy(); UI.refresh(); },
-  item(a, p) {
-    const kind = a.dataset.k, id = a.dataset.id, list = kind === 'tint' ? TINTS : AURAS, it = list.find(x => x.id === id), ol = kind === 'tint' ? S().ownTints : S().ownAuras;
-    if (!ol.includes(id) && it.season) { UI.toast(t('season') + ' ' + t('tier') + ' ' + it.season, '', 'lock'); return; }
-    if (!ol.includes(id)) { if (S().coins < it.price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; } S().coins -= it.price; ol.push(id); S().stats.purchases++; sfx('buy'); UI.app.afterBuy(); }
-    if (kind === 'tint') S().tint = id; else S().aura = id; persist(true); UI.app.cheer(); UI.refresh();
+  item(a, p) { const tab = p.tab; keepScroll(() => UI.screen('shop', { ...p, pv: { ...p.pv, [tab]: a.dataset.id } }, { replace: true, noPush: true })); },
+  equipItem(a, p) {
+    const tint = p.tab === 'tint', id = (p.pv && p.pv[p.tab]) || '';
+    if (!(tint ? S().ownTints : S().ownAuras).includes(id)) return;
+    if (tint) S().tint = id; else S().aura = id; persist(true); sfx('buy'); UI.app.cheer(); keepScroll(() => UI.refresh());
+  },
+  buyItem(a, p) {
+    const tint = p.tab === 'tint', it = (tint ? TINTS : AURAS).find(x => x.id === (p.pv && p.pv[p.tab])), ol = tint ? S().ownTints : S().ownAuras;
+    if (!it || it.season || ol.includes(it.id)) return;
+    if (S().coins < it.price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
+    S().coins -= it.price; ol.push(it.id); S().stats.purchases++; persist(true); sfx('buy'); UI.toast(it.name + ' ' + t('owned'), 'gold', 'check'); UI.app.afterBuy(); keepScroll(() => UI.refresh());
+  },
+  power(a, p) {
+    const h = hero(p.sel || (p.slot ? S().hero2 : S().hero)), pw = POWERS.find(x => x.k === a.dataset.k);
+    if (!pw || !own(h.id)) return;
+    const n = powerDots(h, pw, S().upg[h.id]); if (n >= pw.max) return;
+    const price = powerPrice(n);
+    if (S().coins < price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
+    S().coins -= price; const u = S().upg[h.id] || (S().upg[h.id] = {}); u[pw.k] = n - Math.min(pw.max, pw.base(h)) + 1; S().stats.purchases++;
+    persist(true); sfx('buy'); UI.app.cheer(); UI.app.afterBuy(); keepScroll(() => UI.refresh());
   },
   playDaily() { UI.app.startMode('daily', {}); },
   claimStreak(a) { const at = coinsAt(a); UI.app.claimStreak(); UI.refresh(); at(); },
@@ -412,7 +443,7 @@ const A = {
   storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl). CC0.<br>Fox walk animation: <b>@tomkranis</b> (CC BY 4.0), from the Khronos sample models; fox mesh by PixelMannen (CC0).<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com), <b>Kenney</b> (kenney.nl; animal heroes: Cube Pets). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },

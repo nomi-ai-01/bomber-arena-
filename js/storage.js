@@ -6,7 +6,7 @@ export const dayKey = (d = new Date()) => Math.floor((d.getTime() - d.getTimezon
 export const weekKey = (d = new Date()) => { const day = dayKey(d); return 'w' + Math.floor((day + 3) / 7); };
 
 const defaults = () => ({
-  v: 3, coins: 0, hero: 'rogue', hero2: 'penguin', ownHeroes: ['rogue', 'panda', 'penguin', 'pig', 'chicken'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero',
+  v: 3, coins: 0, hero: 'rogue', hero2: 'penguin', ownHeroes: ['rogue', 'panda', 'penguin', 'pig', 'chicken'], ownTints: ['none'], ownAuras: ['hero'], tint: 'none', aura: 'hero', upg: {}, // heroId -> {spd, bomb, ...} bought power dots
   stages: {}, // index -> {stars, best, bestTime}
   unlocked: 1, lives: 3, best: 0, survivalBest: 0, tutorialDone: false,
   stats: { wins: 0, bricks: 0, kills: 0, items: 0, maxCombo: 0, bossWins: 0, coinsEarned: 0, noHit: 0, speedStars: 0, dailyWins: 0, bestStreak: 0, waveBest: 0, battleWins: 0, coopWins: 0, teleUses: 0, purchases: 0, plays: 0, coinPick: 0 },
@@ -32,6 +32,12 @@ function migrate() {
   return old;
 }
 
+/* 6.3: Golem was removed, give its price back */
+function dropRemoved(s) {
+  if (s.ownHeroes.includes('golem')) { s.ownHeroes = s.ownHeroes.filter(h => h !== 'golem'); s.coins += 600; }
+  if (s.hero === 'golem') s.hero = 'rogue';
+  if (s.hero2 === 'golem') s.hero2 = 'penguin';
+}
 export function load() {
   save = defaults();
   try {
@@ -46,6 +52,7 @@ export function load() {
   // 3.6: players who had finished the old last stage get the new city world
   if (save.unlocked === 28 && save.stages[27] && save.stages[27].stars) save.unlocked = 29;
   if (save.unlocked === 32 && save.stages[31] && save.stages[31].stars) save.unlocked = 33;
+  dropRemoved(save);
   if (!save.ownHeroes.includes(save.hero)) save.hero = save.ownHeroes[0];
   if (!HEROES.find(h => h.id === save.hero)) save.hero = 'panda';
   return save;
@@ -64,7 +71,7 @@ export function importCode(code) {
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
     if (!o || typeof o !== 'object') return false;
-    if (o.v === 3) { save = merge(defaults(), o); }
+    if (o.v === 3) { save = merge(defaults(), o); dropRemoved(save); }
     else { // old format: {"bomber-coins":..}
       const d = defaults();
       if (o['bomber-coins'] != null) d.coins = +o['bomber-coins'] || 0;

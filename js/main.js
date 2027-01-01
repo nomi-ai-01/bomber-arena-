@@ -15,7 +15,7 @@ import { svg } from './icons.js';
 import { openShared } from './extras.js';
 import { online, init as initOnline } from './online.js';
 import { addXp, eventInfo, eventState, EVENT_REWARD, EVENT_XP } from './season.js';
-import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES } from './config.js';
+import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES, upgradedHero } from './config.js';
 
 const S = store.S;
 const $ = id => document.getElementById(id);
@@ -55,13 +55,13 @@ function applyCfg() {
 }
 const heroSpec = (h, tintId, auraId) => {
   const tint = TINTS.find(x => x.id === tintId), aura = AURAS.find(x => x.id === auraId);
-  return { hero: h, tint: tint && tint.color, aura: aura && aura.color };
+  return { hero: upgradedHero(h, S().upg[h.id]), tint: tint && tint.color, aura: aura && aura.color };
 };
 const slotSpec = i => heroSpec(HEROES.find(h => h.id === (i ? S().hero2 : S().hero)) || HEROES[0], S().tint, S().aura);
 function shiftFor() { return innerWidth > innerHeight * 1.15 ? (innerHeight <= 560 ? -0.25 : 0.22) : 0; }
 function showcase(h, tintId, o = {}) {
   const hh = h || HEROES.find(x => x.id === S().hero) || HEROES[0], tint = TINTS.find(x => x.id === (tintId || S().tint));
-  main.R.setShowcase({ model: hh.model, color: hh.color, tint: tint && tint.color, hover: hh.hover }, S().lastWorld, { shiftX: o.shift != null ? o.shift : shiftFor(), shiftY: o.shiftY || 0, hide: !!o.hide });
+  main.R.setShowcase({ model: hh.model, color: o.color || hh.color, tint: tint && tint.color, hover: hh.hover }, S().lastWorld, { shiftX: o.shift != null ? o.shift : shiftFor(), shiftY: o.shiftY || 0, hide: !!o.hide });
 }
 
 /* ---------- loader ---------- */
@@ -473,10 +473,11 @@ const app = {
   netGo() { if (!main.netWait) return; main.netWait = false; main.last = performance.now(); UI.banner(''); if (main.g) for (const p of main.g.ps) if (p.ai) p.think = 1.2; },
   netQuit() { stopGame(); UI.closeModal(); loaderOff(); UI.clear(); audio.resumeMusic(); audio.music('menu'); main.run = null; main.netWait = false; main.state = 'menu'; },
   cfgChanged(k) { applyCfg(); if (k === 'lang' || k === 'all') { UI.refresh(); } if (k === 'quality') layout(); },
-  showHero(h, tintId) {
+  showHero(h, tintId, auraId) {
+    const aura = AURAS.find(x => x.id === auraId);
     const land = innerWidth > innerHeight * 1.15 && innerWidth >= 560; let sy = 0;
     if (!land) { const panel = document.querySelector('.screen.hs:not(.out) > .glass'); if (panel) sy = Math.max(0, 0.56 - ((panel.offsetTop + 60) / 2) / innerHeight); }
-    showcase(h, tintId, { shift: land ? 0.24 : 0, shiftY: sy });
+    showcase(h, tintId, { shift: land ? 0.24 : 0, shiftY: sy, color: aura && aura.color });
   },
   cheer() { main.R.cheer(); },
   spin(dx) { main.R.spin(dx); },

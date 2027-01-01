@@ -219,7 +219,7 @@ body:not(.has-touch) #touch,body:not(.has-touch) #touch2{display:none}
 .dim{background:rgba(5,8,20,.55)}
 .etype{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);margin-bottom:6px}
 .etype .ei{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#10141f;flex:none}
-#upd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));z-index:250;padding:12px 18px;border-radius:99px;background:var(--gold);color:#222;font:800 15px var(--fh);box-shadow:0 6px 22px rgba(0,0,0,.45);max-width:92vw}
+#upd{position:absolute;left:50%;transform:translateX(-50%);top:calc(4px + var(--sat));z-index:250;padding:6px 14px;border-radius:99px;background:var(--gold);color:#222;font:800 12px var(--fh);white-space:nowrap;box-shadow:0 6px 22px rgba(0,0,0,.45);max-width:92vw}
 @media (prefers-reduced-motion:reduce){.logo{animation:none}}
 
 /* hero / shop layout */
@@ -630,5 +630,19 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 /* short landscape screens: five pause buttons do not fit in one column */
 @media (orientation:landscape) and (max-height:460px){.pbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.pbtns .btn{min-width:0;margin:0}.pbtns .btn:first-child{grid-column:1/-1}}
 /* short landscape screens: stats in two columns so the hero cards stay in view */
-@media (orientation:landscape) and (max-height:460px){.hs>.glass{padding-top:8px;padding-bottom:8px}.hs .seg{margin-bottom:4px!important}.hs .act{margin:2px 0 6px}.hs .act .btn{min-height:40px}.hs .bars{grid-template-columns:auto 1fr auto 1fr;gap:4px 8px}.hs .bars span{font-size:11px}.hs .hrow{margin-top:6px!important}.hs .hcard{width:66px;padding:4px 2px}.hs .hcard .av{width:36px;height:36px;margin-bottom:2px}}
+@media (orientation:landscape) and (max-height:460px){.hs>.glass{padding-top:8px;padding-bottom:8px}.hs .seg{margin-bottom:4px!important}.hs .act{margin:2px 0 6px}.hs .act .btn{min-height:40px}.hs .powers{gap:3px 6px}.hs .pow{padding:2px 6px}.hs .pow .btn{min-height:26px}.hs .pnote{display:none}.hs .hrow{margin-top:6px!important}.hs .hcard{width:66px;padding:4px 2px}.hs .hcard .av{width:36px;height:36px;margin-bottom:2px}}
 @media (orientation:landscape) and (max-height:460px){.hs .seg button{padding:5px 12px;min-height:0}.hs>.glass h2{font-size:19px}.hs>.glass p{margin:0}.hs .act .btn{min-height:36px;padding-top:4px;padding-bottom:4px}}
+/* hero power: dots, filled = what the hero has, button = buy one more */
+.powers{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;font:800 12px var(--fh)}
+.pow{display:flex;flex-direction:column;gap:3px;min-width:0;padding:5px 8px;border-radius:12px;background:rgba(255,255,255,.08)}
+.pline{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px}
+.dots{display:flex;gap:3px}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(0,0,0,.45);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.18)}
+.dots i.on{background:radial-gradient(circle at 35% 30%,#fff6c0,#ffc21f 55%,#c9780a);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pow .btn{min-height:30px;min-width:0;padding:2px 7px;margin:0;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
+.pow .btn .ic{width:13px;height:13px}
+.pmax{font-size:11px;color:#ffd23d;padding-right:4px}
+.pnote{margin:4px 0 0}
+/* short landscape: hero cards come right under the button, power dots scroll below them */
+.hbody{display:flex;flex-direction:column}
+@media (orientation:landscape) and (max-height:460px){.hbody>.powers,.hbody>.pnote{order:2}.hbody>.powers{margin-top:6px}.hbody>.hrow{flex:none}}

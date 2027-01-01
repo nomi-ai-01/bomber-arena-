@@ -133,7 +133,7 @@ export class Game {
     const ET = ENEMY_TYPES[type] || ENEMY_TYPES.chaser, p = this.base(0, sp);
     const models = ET.models, fast = this.daily && this.daily.mod === 'fast' ? 1.15 : 1;
     Object.assign(p, {
-      ai: true, type, etype: ET, name: ET.name, model: (m => this.world.id === 'candy' && type === 'chaser' ? 'CandyDrop' : this.world.id === 'candy' && type === 'bomber' ? 'CandyImp' : m)(models[Math.floor(this.rng() * models.length)]), color: ET.color, scale: 1,
+      ai: true, type, etype: ET, name: ET.name, model: models[Math.floor(this.rng() * models.length)], color: ET.color, scale: 1,
       spd: (extra.spd || this.def.spd) * ET.spd * this.diff.spd * fast, maxB: ET.bombs, range: type === 'trapper' ? 3 : 2, fuse: 0, flying: !!ET.flying
     });
     p.iq = Math.max(0.2, Math.min(1, [0.4, 0.55, 0.7, 0.8, 0.9, 1, 1][this.worldIdx] * this.diff.iq)); // how well it avoids blasts

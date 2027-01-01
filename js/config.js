@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.2.1';
+export const VERSION = '6.3.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -28,7 +28,7 @@ export const ENEMY_TYPES = {
 
 /* ---------------- bosses (one per world) ---------------- */
 export const BOSSES = {
-  grass: { name: 'Lollipop King', model: 'LolliKing', hp: 3, pattern: 'lob', color: '#ff7a7a', scale: 1.5 },
+  grass: { name: 'Mushroom King', model: 'Mushroom_King', hp: 3, pattern: 'lob', color: '#ff7a7a', scale: 1.5 },
   desert: { name: 'Cactus Colossus', model: 'Cactoro_Boss', hp: 4, pattern: 'charge', color: '#8bd450', scale: 1.5 },
   ice: { name: 'Frost Yeti', model: 'Yeti_Boss', hp: 4, pattern: 'ring', color: '#9fe4ff', scale: 1.55 },
   lava: { name: 'Magma Dragon', model: 'Dragon_Evolved', hp: 5, pattern: 'beam', color: '#ff7a3a', scale: 1.6 },
@@ -36,7 +36,7 @@ export const BOSSES = {
   space: { name: 'Alien Overlord', model: 'Alien_Boss', hp: 6, pattern: 'teleport', color: '#ff6ae0', scale: 1.5 },
   haunt: { name: 'Demon Lord', model: 'Demon_Boss', hp: 7, pattern: 'rain', color: '#b0ff5a', scale: 1.6 },
   city: { name: 'Mecha Titan', model: 'Mech_Boss', hp: 8, pattern: 'beam', color: '#ffb02e', scale: 1.95 },
-  candy: { name: 'Sugar King', model: 'CandyKing', hp: 9, pattern: 'rain', color: '#ff7eb6', scale: 1.9 }
+  candy: { name: 'Sugar King', model: 'GreenDemon', hp: 9, pattern: 'rain', color: '#ff7eb6', scale: 1.9 }
 };
 
 /* ---------------- stages (32 = 8 worlds x 4, every 4th is a boss) ----------------
@@ -49,7 +49,7 @@ export const STAGES = [
   st(0, 'Sunny Start', { w: 11, h: 9, pat: 'classic', dens: 0.55, n: 1, types: ['chaser'], spd: 2.8, shr: 70, par: 70 }),
   st(0, 'Meadow Maze', { pat: 'lanes', dens: 0.62, n: 2, types: ['chaser', 'coward'], spd: 3.0, shr: 60, mission: 'coins', goal: 8, par: 80 }),
   st(0, 'Garden Gates', { pat: 'rings', dens: 0.66, n: 2, types: ['chaser', 'trapper'], spd: 3.2, shr: 60, mission: 'timed', limit: 100, shr: 0, par: 70, gim: [{ t: 'gate', n: 4 }] }),
-  st(0, 'Lollipop King', { pat: 'classic', dens: 0.6, n: 2, types: ['coward', 'chaser'], spd: 3.3, shr: 0, boss: true, par: 110 }),
+  st(0, 'Mushroom King', { pat: 'classic', dens: 0.6, n: 2, types: ['coward', 'chaser'], spd: 3.3, shr: 0, boss: true, par: 110 }),
   // 2 Dusty Dunes
   st(1, 'Dune Run', { pat: 'zig', dens: 0.66, n: 2, types: ['chaser', 'coward'], spd: 3.4, shr: 55, par: 85, gim: [{ t: 'sand', n: 16 }] }),
   st(1, 'Cactus Canyon', { w: 15, h: 11, shape: 'cross', pat: 'lanes', dens: 0.7, n: 3, types: ['chaser', 'charger', 'coward'], spd: 3.5, shr: 55, par: 95, gim: [{ t: 'sand', n: 14 }] }),
@@ -114,11 +114,10 @@ export const HEROES = [
   h('pig', 'Pig', 'Pig', 'common', { t: 'free' }, { color: '#ff9ab0', coin: 15, passive: 'Lucky snout: +15% coins' }),
   h('chicken', 'Chicken', 'Chicken', 'common', { t: 'free' }, { color: '#ffd23d', fuse: 0.3, passive: 'Hot beak: bombs explode 0.3s sooner' }),
   h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', range: 1, passive: 'Spore blast: +1 blast range' }),
-  h('yeti', 'Yeti', 'Yeti', 'common', { t: 'coins', n: 120 }, { color: '#44d17a', shield: 1, passive: 'Thick fur: starts with a shield' }),
+  h('yeti', 'Polar Bear', 'Yeti', 'common', { t: 'coins', n: 120 }, { color: '#44d17a', shield: 1, passive: 'Thick fur: starts with a shield' }),
   h('deer', 'Deer', 'Deer', 'common', { t: 'coins', n: 120 }, { color: '#ffb36b', spd: 0.7, passive: 'Swift: +0.7 speed' }),
   h('crab', 'Crab', 'Crab', 'common', { t: 'coins', n: 150 }, { color: '#ff5d73', kick: true, passive: 'Strong claws: can kick bombs' }),
   h('fox', 'Fox', 'Fox', 'rare', { t: 'coins', n: 400 }, { color: '#ff8a3d', spd: 0.6, passive: 'Quick: +0.6 speed' }),
-  h('golem', 'Golem', 'Golem', 'rare', { t: 'coins', n: 600 }, { color: '#a45cff', shield: 1, passive: 'Tough: starts with a shield' }),
   h('cat', 'Cat', 'Cat', 'common', { t: 'coins', n: 150 }, { color: '#ffa94d', spd: 0.5, coin: 10, passive: 'Nimble: +0.5 speed, +10% coins' }),
   h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', spd: 0.3, immune: ['sand', 'poison'], passive: 'Swamp skin: ignores sand and poison' }),
   h('bunny', 'Bunny', 'Bunny', 'common', { t: 'coins', n: 180 }, { color: '#ffc2e0', spd: 0.6, passive: 'Hop hop: +0.6 speed' }),
@@ -163,6 +162,25 @@ export const AURAS = [
   { id: 'season', name: 'Season Flame', color: '#ff5e00', price: 0, season: 4 },
   { id: 'gold', name: 'Gold', color: '#ffc830', price: 250 }
 ];
+
+/* ---------------- power upgrades (bought with coins, shown as dots) ---------------- */
+// base(h) = dots the hero starts with, max = most dots, step = what one bought dot adds to the hero stat `k`
+export const POWERS = [
+  { k: 'spd', label: 'speed', max: 5, step: 0.2, base: h => 1 + Math.round(h.spd / 0.2) },
+  { k: 'bomb', label: 'bombs', max: 5, step: 1, base: h => 1 + h.bomb },
+  { k: 'range', label: 'range', max: 5, step: 1, base: h => 1 + h.range },
+  { k: 'shield', label: 'shield', max: 3, step: 1, base: h => h.shield },
+  { k: 'fuse', label: 'fuse', max: 5, step: 0.1, base: h => Math.round(h.fuse / 0.1) },
+  { k: 'coin', label: 'coinBonus', max: 5, step: 10, base: h => Math.round(h.coin / 10) }
+];
+const POWER_PRICE = [60, 120, 200, 300, 450]; // by the dot being bought
+export const powerDots = (h, p, upg) => Math.min(p.max, p.base(h)) + Math.max(0, Math.min((upg && upg[p.k]) || 0, p.max - p.base(h)));
+export const powerPrice = dots => POWER_PRICE[Math.max(0, Math.min(POWER_PRICE.length - 1, dots))];
+export const upgradedHero = (h, upg) => {
+  const o = { ...h };
+  for (const p of POWERS) { const n = powerDots(h, p, upg) - Math.min(p.max, p.base(h)); if (n > 0) o[p.k] = Math.round((o[p.k] + n * p.step) * 100) / 100; }
+  return o;
+};
 
 /* ---------------- items ---------------- */
 export const ITEMS = {
@@ -245,9 +263,10 @@ export const TIPS = [
 
 /* model files: every model is a self-contained .glb. (OLD_GLTF: names that are still .gltf + _Texture.png) */
 export const OLD_GLTF = [];
-/* our own rigged mascots: every one is sized by its height, so they all stand equally tall */
-export const MASCOTS = new Set(['Bunny', 'Penguin', 'Cat', 'Deer', 'Fox', 'Golem', 'CandyImp', 'CandyDrop', 'CandyKing', 'LolliKing']);
+/* Kenney Cube Pets: one artist, one unit size, so one scale keeps them all equal. They have no death clip. */
+export const PETS = new Set(['Panda', 'Penguin', 'Pig', 'Chicken', 'Deer', 'Crab', 'Fox', 'Cat', 'Bunny', 'Yeti']);
+export const PET_SCALE = 0.5;
 /* pieces only the candy world asks for (listed so that "download for offline" gets them too) */
-const CANDY_PIECES = ['CandyDrop', 'CandyImp', 'CandyBrick', 'CandyWall', 'CandyCoin', 'CandyArch', 'Cupcake', 'LollyTree'];
+const CANDY_PIECES = ['CandyBrick', 'CandyWall', 'CandyCoin', 'CandyArch', 'Cupcake', 'LollyTree'];
 export const allModelNames = () => [...new Set([...CANDY_PIECES, ...HEROES.map(h => h.model), ...Object.values(ENEMY_TYPES).flatMap(e => e.models), ...Object.values(BOSSES).map(b => b.model)])];
 export const modelFiles = n => OLD_GLTF.includes(n) ? ['models/' + n + '.gltf', 'models/' + n + '_Texture.png'] : ['models/' + n + '.glb'];
