@@ -169,7 +169,7 @@ function matchConfig(r) {
 async function beginMatch(r, info) {
   const slot = info.slots[O.user.id];
   if (slot === undefined) { UI.toast(L('A match is running. Wait for the next one.', 'Khel jari hai. Agle ka intezar karein.'), ''); return; }
-  const m = O.match = { id: info.id, host: r.host, slot, slots: info.slots, ready: new Set(), go: false, g: null, mem: null, pend: [], acc: 0, seen: {}, bombs: 0, sentKey: '', sentAt: 0, lastSnap: performance.now(), over: false, tapN: 0, tap: null };
+  const m = O.match = { id: info.id, host: r.host, slot, slots: info.slots, ready: new Set(), go: false, g: null, mem: null, pend: [], acc: 0, seen: {}, bombs: 0, sk: [0, 0], sentKey: '', sentAt: 0, lastSnap: performance.now(), over: false, tapN: 0, tap: null };
   stopQuick(r); showEmotes(true);
   const cfg = { ...info.cfg, local: slot };
   const g = await app.netStart(cfg, { host: m.host, slot });
@@ -220,6 +220,7 @@ function onMsg(r, ev, p) {
     m.g.held[slot] = (p.d || []).filter(d => d >= 0 && d <= 3);
     if (p.t > last.t) { last.t = p.t; m.g.pressDir(slot, p.tp); }
     if (p.b > last.b) { m.g.bombReq[slot] += Math.min(3, p.b - last.b); last.b = p.b; }
+    if (Array.isArray(p.s)) for (let k = 0; k < 2; k++) { const had = (last.s || (last.s = [0, 0]))[k]; if (p.s[k] > had) { m.g.skillReq.push([slot, k]); last.s[k] = p.s[k]; } }
   } else if (ev === 's' && !m.host && m.g) {
     m.lastSnap = performance.now(); if (!m.go) { m.go = true; app.netGo(); }
     applySnapshot(m.g, p.s, ENEMY_TYPES);
@@ -246,10 +247,11 @@ export const online = {
     predict(g, dt);
     const me = g.ps.find(p => p.human === m.slot), tile = me ? (me.mv ? [me.mv.x, me.mv.y] : [me.cx, me.cy]) : null;
     if (input.bomb[0]) { m.bombs += input.bomb[0]; input.bomb[0] = 0; if (me) m.bombTile = g.lc(me); }
-    const d = input.held[0].slice(), key = d.join() + '/' + m.bombs + '/' + m.tapN + '/' + tile, now = performance.now();
+    for (let k = 0; k < 2; k++) if (input.skill[0][k]) { m.sk[k]++; input.skill[0][k] = 0; }
+    const d = input.held[0].slice(), key = d.join() + '/' + m.sk.join() + '/' + m.bombs + '/' + m.tapN + '/' + tile, now = performance.now();
     if (key !== m.sentKey || now - m.sentAt > 700) {
       m.sentKey = key; m.sentAt = now; m.inN = (m.inN || 0) + 1;
-      O.room.ch.send('in', { id: m.id, uid: O.user.id, n: m.inN, d, b: m.bombs, t: m.tapN, tp: m.tap, m: tile, bt: m.bombTile, w: me ? me.warp || 0 : 0 });
+      O.room.ch.send('in', { id: m.id, uid: O.user.id, n: m.inN, d, b: m.bombs, s: m.sk, t: m.tapN, tp: m.tap, m: tile, bt: m.bombTile, w: me ? me.warp || 0 : 0 });
     }
     const quiet = now - m.lastSnap;
     if (quiet > 20000) { UI.toast(L('Connection to the host was lost', 'Host se rabta toot gaya'), 'bad'); leaveRoom(); }

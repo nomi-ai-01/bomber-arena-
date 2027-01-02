@@ -25,7 +25,15 @@
         <button class="ib" id="bPause" aria-label="Pause"></button>
       </div>
     </div>
-    <div class="hrow2" id="status"></div>
+    <div class="hrow3" id="row3">
+      <div class="hrow2" id="status"></div>
+      <div id="camPad">
+        <button id="bZin" aria-label="Zoom in"></button>
+        <button id="bZout" aria-label="Zoom out"></button>
+        <button id="bView" aria-label="Reset view"></button>
+        <button id="bCtrl" aria-label="Controls"></button>
+      </div>
+    </div>
     <div id="bossBar" hidden><div class="bn" id="bossName"></div><div class="bb"><i id="bossFill"></i></div></div>
     <div id="hint"></div>
   </div>
@@ -38,16 +46,14 @@
       <button data-d="0" class="u"></button><button data-d="3" class="l"></button><button data-d="1" class="r"></button><button data-d="2" class="d"></button>
     </div>
     <button id="bombBtn" class="bombBtn" aria-label="Bomb"></button>
-    <div id="camPad">
-      <button id="bZin" aria-label="Zoom in"></button>
-      <button id="bZout" aria-label="Zoom out"></button>
-      <button id="bView" aria-label="Reset view"></button>
-      <button id="bCtrl" aria-label="Controls"></button>
-    </div>
+    <button class="skill s0" id="sk00" data-p="0" data-s="0" hidden><img alt="" draggable="false"><i></i><b></b><small></small></button>
+    <button class="skill s1" id="sk01" data-p="0" data-s="1" hidden><img alt="" draggable="false"><i></i><b></b><small></small></button>
   </div>
   <div id="touch2" class="touch2" hidden>
     <div id="dpad2" class="dpad small"><button data-d="0" class="u"></button><button data-d="3" class="l"></button><button data-d="1" class="r"></button><button data-d="2" class="d"></button></div>
     <button id="bombBtn2" class="bombBtn small" aria-label="Bomb P2"></button>
+    <button class="skill s0" id="sk10" data-p="1" data-s="0" hidden><img alt="" draggable="false"><i></i><b></b><small></small></button>
+    <button class="skill s1" id="sk11" data-p="1" data-s="1" hidden><img alt="" draggable="false"><i></i><b></b><small></small></button>
   </div>
 
   <div id="screens"></div>

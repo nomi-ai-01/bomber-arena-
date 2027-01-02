@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.6.0';
+export const VERSION = '6.7.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -108,31 +108,56 @@ export const TRAILS = {
   barbarian: ['flame', '#ff7a2a', '#ffd23d', 1], knight: ['bolt', '#8fd0ff', '#ffffff'], mage: ['flame', '#a78bfa', '#6fd3ff', 1], shadow: ['flame', '#5a5f80', '#a45cff', 1], hywirl: ['bolt', '#c08cff', '#7dfff0', 1]
 };
 export const HEROES = [
-  h('shiba', 'Shiba', 'Shiba', 'common', { t: 'free' }, { color: '#ffb35c', passive: 'No special skill: make it stronger with power dots' }),
-  h('fox', 'Fox', 'RedFox', 'common', { t: 'free' }, { color: '#ff7a3d', passive: 'No special skill: make it stronger with power dots' }),
-  h('wolf', 'Wolf', 'Wolf', 'rare', { t: 'coins', n: 300 }, { color: '#9fb4d8', passive: 'No special skill: make it stronger with power dots' }),
-  h('stag', 'Stag', 'Stag', 'rare', { t: 'coins', n: 400 }, { color: '#d9a066', passive: 'No special skill: make it stronger with power dots' }),
-  h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', passive: 'No special skill: make it stronger with power dots' }),
-  h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', immune: ['sand', 'poison'], passive: 'Special skill: ignores sand and poison' }),
-  h('birb', 'Birb', 'Birb', 'common', { t: 'coins', n: 200 }, { color: '#6ab7ff', passive: 'No special skill: make it stronger with power dots' }),
-  h('pigeon', 'Pigeon', 'Pigeon', 'common', { t: 'coins', n: 200 }, { color: '#a7b0c8', immune: ['ice'], passive: 'Special skill: never slides on ice' }),
-  h('pinkblob', 'Pink Blob', 'Pink_Blob', 'common', { t: 'coins', n: 220 }, { color: '#ff8ad0', passive: 'No special skill: make it stronger with power dots' }),
-  h('ninja', 'Ninja', 'Ninja', 'rare', { t: 'coins', n: 300 }, { color: '#4a4f66', passive: 'No special skill: make it stronger with power dots' }),
-  h('wizard', 'Wizard', 'Wizard', 'rare', { t: 'coins', n: 320 }, { color: '#a45cff', remote: 12, passive: 'Special skill: remote bombs for 12s at start' }),
-  h('dino', 'Dino', 'Dino', 'rare', { t: 'coins', n: 350 }, { color: '#7be04a', passive: 'No special skill: make it stronger with power dots' }),
-  h('cactoro', 'Cactoro', 'Cactoro', 'rare', { t: 'coins', n: 380 }, { color: '#59c26a', immune: ['lava'], passive: 'Special skill: immune to lava' }),
-  h('monkroose', 'Monkroose', 'Monkroose', 'rare', { t: 'coins', n: 400 }, { color: '#ffb07a', passive: 'No special skill: make it stronger with power dots' }),
+  h('shiba', 'Shiba', 'Shiba', 'common', { t: 'free' }, { color: '#ffb35c', passive: '' }),
+  h('fox', 'Fox', 'RedFox', 'common', { t: 'free' }, { color: '#ff7a3d', passive: '' }),
+  h('wolf', 'Wolf', 'Wolf', 'rare', { t: 'coins', n: 300 }, { color: '#9fb4d8', passive: '' }),
+  h('stag', 'Stag', 'Stag', 'rare', { t: 'coins', n: 400 }, { color: '#d9a066', passive: '' }),
+  h('mushroom', 'Mushroom', 'Mushroom', 'common', { t: 'coins', n: 100 }, { color: '#ff7a7a', passive: '' }),
+  h('frog', 'Frog', 'Frog', 'common', { t: 'coins', n: 180 }, { color: '#6ee07a', immune: ['sand', 'poison'], passive: 'Ignores sand and poison' }),
+  h('birb', 'Birb', 'Birb', 'common', { t: 'coins', n: 200 }, { color: '#6ab7ff', passive: '' }),
+  h('pigeon', 'Pigeon', 'Pigeon', 'common', { t: 'coins', n: 200 }, { color: '#a7b0c8', immune: ['ice'], passive: 'Never slides on ice' }),
+  h('pinkblob', 'Pink Blob', 'Pink_Blob', 'common', { t: 'coins', n: 220 }, { color: '#ff8ad0', passive: '' }),
+  h('ninja', 'Ninja', 'Ninja', 'rare', { t: 'coins', n: 300 }, { color: '#4a4f66', passive: '' }),
+  h('wizard', 'Wizard', 'Wizard', 'rare', { t: 'coins', n: 320 }, { color: '#a45cff', remote: 12, passive: 'Remote bombs for the first 12s' }),
+  h('dino', 'Dino', 'Dino', 'rare', { t: 'coins', n: 350 }, { color: '#7be04a', passive: '' }),
+  h('cactoro', 'Cactoro', 'Cactoro', 'rare', { t: 'coins', n: 380 }, { color: '#59c26a', immune: ['lava'], passive: 'Immune to lava' }),
+  h('monkroose', 'Monkroose', 'Monkroose', 'rare', { t: 'coins', n: 400 }, { color: '#ffb07a', passive: '' }),
   h('alpaking', 'Alpaking', 'Alpaking', 'epic', { t: 'coins', n: 600 }, { color: '#ffd9a0', hover: true, passive: 'Flies over sand and poison' }),
   h('armabee', 'Armabee', 'Armabee', 'epic', { t: 'stars', n: 20 }, { color: '#ffd23d', hover: true, passive: 'Flies over sand and poison' }),
   h('glub', 'Glub', 'Glub', 'epic', { t: 'coins', n: 700 }, { color: '#6fd3ff', hover: true, passive: 'Flies over sand and poison' }),
   h('squidle', 'Squidle', 'Squidle', 'epic', { t: 'stars', n: 35 }, { color: '#ff7ab0', hover: true, passive: 'Flies over sand and poison' }),
-  h('rogue', 'Rogue', 'KK_Rogue', 'common', { t: 'free' }, { color: '#4cc38a', passive: 'No special skill: make it stronger with power dots' }),
-  h('barbarian', 'Barbarian', 'KK_Barbarian', 'rare', { t: 'coins', n: 450 }, { color: '#e07a3f', passive: 'No special skill: make it stronger with power dots' }),
-  h('knight', 'Knight', 'KK_Knight', 'epic', { t: 'coins', n: 650 }, { color: '#8fb4ff', kick: true, passive: 'Special skill: can kick bombs' }),
-  h('mage', 'Mage', 'KK_Mage', 'epic', { t: 'coins', n: 750 }, { color: '#a78bfa', remote: 12, passive: 'Special skill: remote bombs for 12s at start' }),
-  h('shadow', 'Shadow', 'KK_Rogue_Hooded', 'legend', { t: 'stars', n: 50 }, { color: '#64748b', passive: 'No special skill: make it stronger with power dots' }),
-  h('hywirl', 'Hywirl', 'Hywirl', 'legend', { t: 'ach', id: 'allbosses' }, { color: '#c08cff', hover: true, kick: true, passive: 'Can fly over sand and poison, and kick bombs' })
+  h('rogue', 'Rogue', 'KK_Rogue', 'common', { t: 'free' }, { color: '#4cc38a', passive: '' }),
+  h('barbarian', 'Barbarian', 'KK_Barbarian', 'rare', { t: 'coins', n: 450 }, { color: '#e07a3f', passive: '' }),
+  h('knight', 'Knight', 'KK_Knight', 'epic', { t: 'coins', n: 650 }, { color: '#8fb4ff', kick: true, passive: 'Can always kick bombs' }),
+  h('mage', 'Mage', 'KK_Mage', 'epic', { t: 'coins', n: 750 }, { color: '#a78bfa', remote: 12, passive: 'Remote bombs for the first 12s' }),
+  h('shadow', 'Shadow', 'KK_Rogue_Hooded', 'legend', { t: 'stars', n: 50 }, { color: '#64748b', passive: '' }),
+  h('hywirl', 'Hywirl', 'Hywirl', 'legend', { t: 'ach', id: 'allbosses' }, { color: '#c08cff', hover: true, kick: true, passive: 'Flies over sand and poison, kicks bombs' })
 ];
+
+/* ---------------- hero powers: the buttons beside the bomb. cd = seconds until it can be used again ---------------- */
+export const SKILLS = {
+  dash: { name: 'Dash', rm: 'Daur', cd: 10, desc: 'Run very fast for 3s', rmDesc: '3 second bohot tez daur', color: '#2fbf58' },
+  shield: { name: 'Shield', rm: 'Shield', cd: 35, desc: 'Blocks the next hit', rmDesc: 'Agli chot se bachata hai', color: '#8e4fe0' },
+  freeze: { name: 'Freeze', rm: 'Jamao', cd: 30, desc: 'Freezes every enemy for 3s', rmDesc: 'Saare dushman 3 second jam jate hain', color: '#1fa8e0' },
+  remote: { name: 'Remote', rm: 'Remote', cd: 25, desc: '8s: press bomb again to blow it up', rmDesc: '8 second: bomb button dobara dabao to phate', color: '#e0458c' },
+  kick: { name: 'Kick', rm: 'Laat', cd: 22, desc: '12s: walk into a bomb to kick it', rmDesc: '12 second: bomb ki taraf chalo to woh door jaye', color: '#c9712c' },
+  leap: { name: 'Leap', rm: 'Chhalang', cd: 10, desc: 'Jumps over a crate or block', rmDesc: 'Saamne ke dabbe ya block ke upar se chhalang', color: '#2f7de0' },
+  ghost: { name: 'Ghost', rm: 'Bhoot', cd: 30, desc: '4s: walk through crates', rmDesc: '4 second dabbon ke andar se guzro', color: '#5b6b8c' },
+  pierce: { name: 'Pierce', rm: 'Aar paar', cd: 30, desc: '8s: blasts go through crates', rmDesc: '8 second dhamaka dabbon ke paar jata hai', color: '#d6443a' },
+  mega: { name: 'Mega', rm: 'Bara bomb', cd: 20, desc: 'Next bomb blasts 3 tiles further', rmDesc: 'Agla bomb 3 khane zyada door tak phatta hai', color: '#e06a1f' },
+  throw: { name: 'Throw', rm: 'Phenko', cd: 25, desc: '12s: press bomb on your bomb to throw it', rmDesc: '12 second: apne bomb par dobara bomb dabao to door girega', color: '#d99a17' },
+  line: { name: 'Line', rm: 'Qatar', cd: 25, desc: '10s: press bomb twice for a row of bombs', rmDesc: '10 second: do baar dabao to bombon ki qatar', color: '#3f9e9a' },
+  magnet: { name: 'Magnet', rm: 'Magnet', cd: 25, desc: '10s: pulls items to you', rmDesc: '10 second cheezen khud khinch aati hain', color: '#d4552f' },
+  decoy: { name: 'Decoy', rm: 'Nakal', cd: 30, desc: 'Leaves a copy that enemies chase', rmDesc: 'Aik nakal chhorta hai jis ke peeche dushman jate hain', color: '#a547c4' },
+  rain: { name: 'Bomb Rain', rm: 'Bomb barish', cd: 45, desc: 'Bombs fall on enemies (safe for you)', rmDesc: 'Dushmanon par bomb barste hain (aap ko nuqsan nahi)', color: '#3c57c9' }
+};
+export const HERO_SKILLS = {
+  shiba: ['dash'], fox: ['decoy'], wolf: ['freeze', 'dash'], stag: ['kick', 'shield'], mushroom: ['freeze'], frog: ['leap'], birb: ['magnet'], pigeon: ['throw'], pinkblob: ['shield'],
+  ninja: ['leap', 'decoy'], wizard: ['remote', 'freeze'], dino: ['mega'], cactoro: ['pierce'], monkroose: ['line'], alpaking: ['magnet', 'shield'], armabee: ['dash', 'rain'], glub: ['freeze', 'shield'], squidle: ['ghost', 'decoy'],
+  rogue: ['dash'], barbarian: ['mega', 'kick'], knight: ['shield', 'kick'], mage: ['remote', 'rain'], shadow: ['ghost', 'leap'], hywirl: ['leap', 'rain']
+};
+for (const x of HEROES) x.skills = HERO_SKILLS[x.id] || ['dash'];
+
 export const RARITY = { common: { name: 'Common', color: '#9fb0d0' }, rare: { name: 'Rare', color: '#5aa8ff' }, epic: { name: 'Epic', color: '#c070ff' }, legend: { name: 'Legend', color: '#ffb02e' } };
 /* coats: color = body, light = belly / trim, dark = manes, ears, horns */
 export const TINTS = [

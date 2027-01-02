@@ -1,6 +1,6 @@
 /* Bomber Arena engine. No DOM / audio / rendering in here - it only mutates state and emits events.
    Renderers, audio and UI read the state and drain `game.events`. */
-import { DIRS, STAGES, WORLDS, ENEMY_TYPES, BOSSES, ITEMS, ITEM_KEYS } from './config.js';
+import { DIRS, STAGES, WORLDS, ENEMY_TYPES, BOSSES, ITEMS, ITEM_KEYS, SKILLS } from './config.js';
 import { buildStage, isSolid, blastCells, mulberry, BRICK, CLOSED, GATE } from './stages.js';
 import { think } from './ai.js';
 import { toLayout } from './levels.js';
@@ -47,6 +47,7 @@ export class Game {
     this.held = [[], [], [], []];
     this.tap = [null, null, null, null]; // last quick tap, so a short press between two tiles is not lost
     this.bombReq = [0, 0, 0, 0];
+    this.skillReq = []; // [player, button] pairs waiting to be used
     this.online = !!cfg.online; this.local = cfg.local || 0; this.winner = null;
     this.time = 0; this.an = 0; this.score = 0; this.combo = 0; this.lastKill = -9;
     this.result = ''; this.endT = 0; this.reason = '';
@@ -116,14 +117,15 @@ export class Game {
   }
 
   base(i, sp) {
-    return { id: this.nextId++, i, cx: sp[0], cy: sp[1], mv: null, dir: 2, alive: true, deathT: 0, carry: 0, inv: 0, sh: 0, kick: false, remote: 0, pierce: 0, ghost: 0, magnet: 0, slow: 0, rev: 0, shortf: 0, throwT: 0, lineT: 0, frozen: 0, stun: 0, lock: 0, tp: null, tpCool: 0, slide: false, imm: new Set(), flying: false, human: -1, ai: false, hp: 1, hpMax: 1, bt: 0, think: 0 };
+    return { id: this.nextId++, i, cx: sp[0], cy: sp[1], mv: null, dir: 2, alive: true, deathT: 0, carry: 0, inv: 0, sh: 0, kick: false, remote: 0, pierce: 0, ghost: 0, magnet: 0, slow: 0, rev: 0, shortf: 0, throwT: 0, lineT: 0, haste: 0, kickT: 0, mega: 0, cd0: 0, cd1: 0, pw: [], frozen: 0, stun: 0, lock: 0, tp: null, tpCool: 0, slide: false, imm: new Set(), flying: false, human: -1, ai: false, hp: 1, hpMax: 1, bt: 0, think: 0 };
   }
   makeHuman(i, spec, sp) {
     const hero = spec.hero, p = this.base(i, sp);
     Object.assign(p, {
       human: i, type: 'hero', name: i ? 'P2' : 'P1', model: hero.model, hero: hero.id, hover: hero.hover, color: spec.aura || hero.color, tint: spec.tint || null, scale: 1,
       spd: BASE.spd + hero.spd, maxB: BASE.bombs + hero.bomb, range: BASE.range + hero.range + (this.daily && this.daily.mod === 'blast' ? 2 : 0),
-      sh: hero.shield, fuse: hero.fuse, kick: hero.kick, remote: hero.remote || 0, coinBonus: hero.coin || 0
+      sh: hero.shield, fuse: hero.fuse, kick: hero.kick, remote: hero.remote || 0, coinBonus: hero.coin || 0,
+      pw: (hero.skills || []).slice(), cd0: 3, cd1: 3 // powers are ready a few seconds into the stage
     });
     hero.immune.forEach(x => p.imm.add(x));
     if (hero.hover) { p.imm.add('sand'); p.imm.add('poison'); }
@@ -219,10 +221,48 @@ export class Game {
     if (this.ownCount(p) >= cap || this.bombAt(x, y)) return false;
     if (this.core && this.core.x === x && this.core.y === y) return false;
     const fuse = p.shortf > 0 ? 1.0 : Math.max(1.2, BASE.fuse - (p.fuse || 0));
-    this.bombs.push({ id: this.nextId++, x, y, t: opts.t || fuse, r: p.range, o: p, remote: p.remote > 0 && !opts.t, pierce: p.pierce > 0, sl: undefined, st: 0, tk: 0 });
+    const r = p.range + (p.mega && !opts.t ? 3 : 0); if (!opts.t) p.mega = 0;
+    this.bombs.push({ id: this.nextId++, x, y, t: opts.t || fuse, r, o: p, remote: p.remote > 0 && !opts.t, pierce: p.pierce > 0, sl: undefined, st: 0, tk: 0 });
     if (p.human >= 0) this.bombsPlaced++;
     this.emit('place', { x, y, human: p.human >= 0 });
     return true;
+  }
+  /* ---------- hero powers ---------- */
+  useSkill(p, slot) {
+    const id = p.pw[slot], S = SKILLS[id];
+    if (!S || !p.alive || this.result || p['cd' + slot] > 0 || p.frozen > 0 || p.stun > 0) return false;
+    const [x, y] = this.lc(p);
+    if (id === 'dash') p.haste = 3;
+    else if (id === 'shield') { if (p.sh >= 3) return false; p.sh++; }
+    else if (id === 'freeze') { for (const e of this.ps) if (e.alive && e !== p && (e.ai || this.mode === 'battle')) e.frozen = e.boss ? 1.5 : 3; this.emit('freeze', { x, y }); }
+    else if (id === 'remote') p.remote = Math.max(p.remote, 8);
+    else if (id === 'kick') p.kickT = 12;
+    else if (id === 'ghost') p.ghost = Math.max(p.ghost, 4);
+    else if (id === 'pierce') p.pierce = Math.max(p.pierce, 8);
+    else if (id === 'mega') p.mega = 1;
+    else if (id === 'throw') p.throwT = Math.max(p.throwT, 12);
+    else if (id === 'line') p.lineT = Math.max(p.lineT, 10);
+    else if (id === 'magnet') p.magnet = Math.max(p.magnet, 10);
+    else if (id === 'decoy') this.apply(p, 'D');
+    else if (id === 'rain') this.rain(p, true);
+    else if (id === 'leap' && !this.leap(p)) { this.note(x, y, 'No room to jump', '#ff9d9d'); return false; }
+    p['cd' + slot] = S.cd;
+    const [nx, ny] = this.lc(p);
+    this.emit('power', { x: nx, y: ny, id, c: S.color, human: true }); this.note(nx, ny, S.name + '!', '#ffffff');
+    return true;
+  }
+  /* jump 2 (or 3) tiles the way you face, over whatever is in between */
+  leap(p) {
+    const [x, y] = this.lc(p), [dx, dy] = DIRS[p.dir];
+    for (const n of [2, 3]) {
+      const tx = x + dx * n, ty = y + dy * n;
+      if (!this.inb(tx, ty) || this.grid[ty][tx] !== 0 || this.bombAt(tx, ty) || this.hz.has(ty * this.W + tx) || (this.core && this.core.x === tx && this.core.y === ty)) continue;
+      p.cx = tx; p.cy = ty; p.mv = null; p.slide = false; p.convD = -1;
+      if (p.net) { p.warp++; p.path.length = 0; }
+      this.grab(p);
+      return true;
+    }
+    return false;
   }
   /* glove: toss the bomb 3 tiles ahead (or as near to that as possible), over walls and bricks */
   throwBomb(p, b) {
@@ -306,7 +346,7 @@ export class Game {
     this.bombs.splice(i, 1);
     this.emit('explode', { x: b.x, y: b.y, r: b.r });
     for (const [x, y] of this.cellsOf(b)) {
-      this.flames.push({ x, y, t: 0.45, o: b.o });
+      this.flames.push({ x, y, t: 0.45, o: b.o, safe: b.safe });
       if (this.items[y][x] && this.items[y][x] !== 'C') this.items[y][x] = null;
       if (this.core && this.core.x === x && this.core.y === y && b.o && b.o.ai) this.hurtCore(1);
       if (this.grid[y][x] === BRICK) this.breakBrick(x, y, b.o);
@@ -389,14 +429,14 @@ export class Game {
       default: break;
     }
   }
-  rain(p) {
+  rain(p, safe) { // safe: the blasts of a rain power never hurt the hero who called it
     const targets = this.ps.filter(q => q.alive && q !== p && (q.ai || this.mode === 'battle'));
     let n = 0, guard = 0;
     while (n < 6 && guard++ < 60) {
       const t = targets.length ? targets[Math.floor(this.rng() * targets.length)] : p;
       const x = t.cx + Math.floor(this.rng() * 5) - 2, y = t.cy + Math.floor(this.rng() * 5) - 2;
       if (Math.abs(x - p.cx) + Math.abs(y - p.cy) < 2) continue;
-      if (this.lobBomb(p, x, y, 1.4, 2, n * 0.12, true)) n++;
+      if (this.lobBomb(p, x, y, 1.4, 2, n * 0.12, true)) { n++; if (safe) this.bombs[this.bombs.length - 1].safe = p.id; }
     }
     this.emit('rain', { x: p.cx, y: p.cy });
   }
@@ -432,6 +472,7 @@ export class Game {
     let s = p.spd;
     if (p.slow > 0) s *= 0.6;
     if (p.dash) s *= 2.3;
+    if (p.haste > 0) s *= 1.75;
     if (p.rush) s *= 2.2;
     return s;
   }
@@ -447,7 +488,7 @@ export class Game {
     p.dir = d;
     const nx = p.cx + DIRS[d][0], ny = p.cy + DIRS[d][1];
     if (this.canEnter(p, nx, ny)) { p.mv = { x: nx, y: ny, t: carry || 0, f: this.stepFactor(p, nx, ny) }; if (p.human >= 0) this.steps++; return true; }
-    if (p.kick && p.human >= 0) {
+    if ((p.kick || p.kickT > 0) && p.human >= 0) {
       const b = this.bombAt(nx, ny);
       if (b && b.sl === undefined && this.canBombGo(b, nx + DIRS[d][0], ny + DIRS[d][1])) { b.sl = d; b.st = 0; this.emit('kick', { x: nx, y: ny }); }
     }
@@ -516,7 +557,7 @@ export class Game {
       return;
     }
     const h = this.held[p.human], d = h && h.length ? h[h.length - 1] : -1;
-    if (p.kick && d >= 0 && this.bombAt(p.cx + DIRS[d][0], p.cy + DIRS[d][1])) this.tryMove(p, d, 0);
+    if ((p.kick || p.kickT > 0) && d >= 0 && this.bombAt(p.cx + DIRS[d][0], p.cy + DIRS[d][1])) this.tryMove(p, d, 0);
   }
   /* guest phone: move our own hero at once, without waiting for the host */
   localStep(p, dt) {
@@ -541,7 +582,7 @@ export class Game {
     if (this.result && !this.endT) return;
     this.time += dt; this.an += dt;
     for (const p of this.ps) {
-      for (const k of ['inv', 'frozen', 'stun', 'lock', 'tpCool', 'slow', 'rev', 'shortf', 'ghost', 'magnet', 'pierce', 'remote', 'throwT', 'lineT']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+      for (const k of ['inv', 'frozen', 'stun', 'lock', 'tpCool', 'slow', 'rev', 'shortf', 'ghost', 'magnet', 'pierce', 'remote', 'throwT', 'lineT', 'haste', 'kickT', 'cd0', 'cd1']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
       if (!p.alive) p.deathT += dt;
     }
     if (this.core && this.core.cd > 0) this.core.cd -= dt;
@@ -591,6 +632,7 @@ export class Game {
         this.placeBomb(p);
       } }
     }
+    while (this.skillReq.length) { const [i, slot] = this.skillReq.shift(); const p = this.ps.find(q => q.human === i); if (p) this.useSkill(p, slot); }
     // sliding (kicked) bombs
     for (const b of this.bombs) {
       if (b.sl === undefined) continue;
@@ -613,7 +655,7 @@ export class Game {
       if (!p.alive) continue;
       const [x, y] = this.lc(p);
       const f = this.flames.find(q => q.x === x && q.y === y);
-      if (f) { this.hit(p, f.o); }
+      if (f && f.safe !== p.id) { this.hit(p, f.o); }
       const g = this.gim[y][x];
       if (g && g.t === 'lava' && this.lavaState(g) === 2 && !p.flying && !p.imm.has('lava') && !p.hover) this.hit(p, null);
       if (g && g.t === 'gate' && this.grid[y][x] === GATE) this.kill(p, null);

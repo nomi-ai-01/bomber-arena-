@@ -1,12 +1,12 @@
 /* Unified input: keyboard, gamepad and touch (joystick / d-pad / swipe). Produces held[] direction stacks and bomb requests. */
 export const input = {
-  held: [[], []], bomb: [0, 0], coop: false, mode: 'joy', onAction: null, enabled: true, touchOn: false,
+  held: [[], []], bomb: [0, 0], skill: [[0, 0], [0, 0]], coop: false, mode: 'joy', onAction: null, enabled: true, touchOn: false,
   onPress: null, onCam: null,
   press(pi, d) { if (this.onPress) this.onPress(pi, d); const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); h.push(d); },
   release(pi, d) { const h = this.held[pi]; const i = h.indexOf(d); if (i >= 0) h.splice(i, 1); },
   clearDirs() { this.held[0].length = 0; this.held[1].length = 0; this.sources = {}; down.clear(); for (const f of this.resets) f(); },
   resets: [],
-  clear() { this.clearDirs(); this.bomb[0] = this.bomb[1] = 0; },
+  clear() { this.clearDirs(); this.bomb[0] = this.bomb[1] = 0; for (const s of this.skill) s[0] = s[1] = 0; },
   act(a) { if (this.onAction) this.onAction(a); }
 };
 
@@ -34,6 +34,10 @@ export function initInput() {
     if (k === ' ' || k === 'b') { input.bomb[0]++; e.preventDefault(); return; }
     if (k === 'Enter') { if (input.coop) input.bomb[1]++; else input.act('enter'); return; }
     if (k === 'q' && input.coop) input.bomb[1]++;
+    if (k === 'e') input.skill[0][0]++;
+    if (k === 'r') input.skill[0][1]++;
+    if (k === ',' && input.coop) input.skill[1][0]++;
+    if (k === '.' && input.coop) input.skill[1][1]++;
   });
   addEventListener('keyup', e => {
     const map = down.get(e.code); if (!map) return;
@@ -130,6 +134,12 @@ export function initTouch() {
   const p2 = $('dpad2'), b2 = $('bombBtn2');
   pad4(p2, 1, 'q', () => true);
   b2.addEventListener('pointerdown', bombDown(1)); b2.addEventListener('pointerup', bombUp); b2.addEventListener('pointercancel', bombUp);
+  /* hero power buttons */
+  for (const b of document.querySelectorAll('.skill')) {
+    b.addEventListener('pointerdown', e => { input.skill[+b.dataset.p][+b.dataset.s]++; b.classList.add('on'); if (navigator.vibrate && input.vib) navigator.vibrate(8); e.preventDefault(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('on'));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
   /* camera: two fingers on the arena pinch to zoom and drag to look around; mouse wheel on desktop */
   const touches = new Map();
   const onArena = e => !e.target.closest('button, .screen, .touch .dpad, .joy, #hud, #modal');
@@ -154,7 +164,7 @@ export function initTouch() {
 }
 
 /* ---------- gamepad ---------- */
-const pad = [0, 1].map(() => ({ dir: -1, a: false, start: false }));
+const pad = [0, 1].map(() => ({ dir: -1, a: false, start: false, s: [false, false] }));
 input.resets.push(() => { pad[0].dir = pad[1].dir = -1; });
 export function pollGamepad() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -170,6 +180,7 @@ export function pollGamepad() {
     const a = !!((gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[2] && gp.buttons[2].pressed));
     if (a && !pad[i].a && input.enabled) input.bomb[pi]++;
     pad[i].a = a;
+    [1, 3].forEach((n, k) => { const on = !!(gp.buttons[n] && gp.buttons[n].pressed); if (on && !pad[i].s[k] && input.enabled) input.skill[pi][k]++; pad[i].s[k] = on; });
     const st = !!(gp.buttons[9] && gp.buttons[9].pressed);
     if (st && !pad[i].start) input.act('pause');
     pad[i].start = st;

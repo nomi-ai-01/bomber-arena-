@@ -1,6 +1,6 @@
 /* Online matches: the host runs the real engine; the other phones hold a copy of the same arena (same seed) and
    are updated from small snapshots. Nothing here talks to the network or the screen. */
-const TIMERS = ['deathT', 'inv', 'sh', 'frozen', 'stun', 'hp', 'hpMax', 'maxB', 'range', 'spd', 'kick', 'remote', 'pierce', 'ghost', 'magnet', 'slow', 'rev', 'shortf', 'throwT', 'lineT', 'rush', 'slide', 'lock', 'warp'];
+const TIMERS = ['deathT', 'inv', 'sh', 'frozen', 'stun', 'hp', 'hpMax', 'maxB', 'range', 'spd', 'kick', 'remote', 'pierce', 'ghost', 'magnet', 'slow', 'rev', 'shortf', 'throwT', 'lineT', 'haste', 'kickT', 'mega', 'cd0', 'cd1', 'rush', 'slide', 'lock', 'warp'];
 const META = ['human', 'type', 'name', 'model', 'color', 'tint', 'scale', 'hover', 'flying', 'ai', 'hero'];
 const r2 = v => Math.round(v * 100) / 100;
 const num = v => typeof v === 'boolean' ? (v ? 1 : 0) : r2(v || 0);

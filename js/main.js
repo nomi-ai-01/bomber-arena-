@@ -208,6 +208,7 @@ function handleEvents(g) {
       case 'door': audio.play('door'); flash('gold'); break;
       case 'alarm': audio.play('alarm'); break;
       case 'tele_in': audio.play('tele'); break;
+      case 'power': audio.play(e.id === 'leap' ? 'tele' : e.id === 'shield' ? 'shield' : 'pick'); main.R.flashAt(e.x, e.y); if (e.id === 'leap' && main.R.hop) main.R.hop(e.x, e.y); vib(20); break;
       case 'freeze': audio.play('freeze'); flash('ice'); break;
       case 'rain': audio.play('rain'); break;
       case 'beam': audio.play('beam'); break;
@@ -282,7 +283,8 @@ function frame(now) {
   if (main.state === 'play' && g && !main.paused && !main.netWait) {
     if (onl && !onl.host) online.guestFrame(g, dt);
     else {
-      for (let i = 0; i < (onl ? 1 : 2); i++) { if (input.bomb[i]) { g.bombReq[i] += input.bomb[i]; input.bomb[i] = 0; } }
+      for (let i = 0; i < (onl ? 1 : 2); i++) { if (input.bomb[i]) { g.bombReq[i] += input.bomb[i]; input.bomb[i] = 0; }
+        for (let k = 0; k < 2; k++) if (input.skill[i][k]) { input.skill[i][k] = 0; g.skillReq.push([i, k]); } }
       // a match between phones must not slow down for everyone when the host's screen stutters
       g.update(dt);
       if (onl) { for (let left = Math.min(0.25, raw) - dt; left > 0.001; left -= 0.05) g.update(Math.min(left, 0.05)); online.hostFrame(g, raw); }

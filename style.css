@@ -280,13 +280,8 @@ body.coop.left .dpad:not(.small){left:calc(var(--sal) + 16px);right:auto}
 #joyBase,#joyKnob{opacity:.75}
 #joyBase{background:radial-gradient(circle,rgba(20,30,70,.3),rgba(20,30,70,.55));box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 18px rgba(255,255,255,.25)}
 #joyKnob{background:radial-gradient(circle at 35% 30%,#fff,#8ea4ee 45%,#34468f);box-shadow:0 7px 12px rgba(0,0,0,.45)}
-#camPad{position:absolute;right:calc(var(--sar) + 14px);bottom:calc(var(--sab) + 40px + 96px*var(--cs));display:flex;flex-direction:column;gap:9px;pointer-events:auto}
-body.left #camPad{right:auto;left:calc(var(--sal) + 14px)}
-#camPad button{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;border:1px solid rgba(255,255,255,.45);background:linear-gradient(rgba(96,116,196,.85),rgba(36,48,104,.85));box-shadow:0 4px 0 rgba(10,14,36,.6)}
-#camPad button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(10,14,36,.6)}
-body.coop #camPad{display:none}
 #hud:not([hidden]) ~ #toasts{top:calc(var(--sat) + 150px)}
-@media (orientation:landscape) and (max-height:520px){#camPad{flex-direction:row;bottom:calc(var(--sab) + 12px);right:calc(var(--sar) + 130px)}body.left #camPad{right:auto;left:calc(var(--sal) + 130px)}#hud:not([hidden]) ~ #toasts{top:calc(var(--sat) + 100px)}}
+@media (orientation:landscape) and (max-height:520px){#hud:not([hidden]) ~ #toasts{top:calc(var(--sat) + 100px)}}
 
 /* ---- 3.6: every menu raised and bevelled ---- */
 .screen{animation:sIn3 .34s cubic-bezier(.2,.9,.3,1.2) both}
@@ -347,12 +342,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 /* ---- play screen options ---- */
 .bombBtn{width:calc(96px*var(--cs)*var(--bs,1));height:calc(96px*var(--cs)*var(--bs,1));font-size:calc(44px*var(--cs)*var(--bs,1))}
 .bombBtn.small{width:70px;height:70px;font-size:30px}
-#touch .dpad,#touch .bombBtn,#touch #camPad,#touch .joy{opacity:var(--ba,1)}
-#camPad{bottom:calc(var(--sab) + 40px + 96px*var(--cs)*var(--bs,1))}
-body.nocam #camPad{display:none}
+#touch .dpad,#touch .bombBtn,#touch .skill,#touch .joy{opacity:var(--ba,1)}
 body.nohints #hint{display:none}
 #fps{position:absolute;left:8px;bottom:calc(var(--sab) + 4px);z-index:210;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.6);font:700 12px var(--fb);color:#7dffb0;pointer-events:none}
-@media (orientation:landscape) and (max-height:560px){.bombBtn{width:calc(82px*var(--cs)*var(--bs,1));height:calc(82px*var(--cs)*var(--bs,1))}.stab{flex-direction:row;justify-content:center;padding:6px 2px}.stabs{margin-bottom:8px}#camPad{bottom:calc(var(--sab) + 12px);right:calc(var(--sar) + 30px + 82px*var(--cs)*var(--bs,1))}body.left #camPad{right:auto;left:calc(var(--sal) + 30px + 82px*var(--cs)*var(--bs,1))}}
+@media (orientation:landscape) and (max-height:560px){.bombBtn{width:calc(82px*var(--cs)*var(--bs,1));height:calc(82px*var(--cs)*var(--bs,1))}.stab{flex-direction:row;justify-content:center;padding:6px 2px}.stabs{margin-bottom:8px}}
 
 /* ---- 3.8: loading art and boss intro ---- */
 #loader{flex-direction:column;background:radial-gradient(circle at 50% 30%,#3a2f8a,#141a48 45%,#06081a)}
@@ -425,7 +418,6 @@ img.ic{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.3em;flex:n
 .badge3d{background:radial-gradient(circle at 35% 25%,#5566b4,#232b62);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 0 #131842}
 .badge3d img.ic{width:26px;height:26px}
 .bombBtn img.ic{width:72%;height:72%;vertical-align:middle;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45))}
-#camPad button img.ic{width:30px;height:30px;vertical-align:middle}
 .dpad button{background:url(ui/ic/aup.webp) center/contain no-repeat;border:0;box-shadow:none;filter:drop-shadow(0 5px 0 rgba(20,28,70,.8)) drop-shadow(0 8px 8px rgba(0,0,0,.35))}
 .dpad button.d{background-image:url(ui/ic/adown.webp)}
 .dpad button.l{background-image:url(ui/ic/left.webp)}
@@ -462,7 +454,6 @@ h1 img.t3d,h2 img.t3d,h3 img.t3d{margin:-.12em 0}
 .stg.new{animation:none;filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 3px var(--gold))}
 .btn:active,.ib:active,.sq:active,.mpad:active{box-shadow:none;filter:brightness(1.12)}
 .card:active,.stg:active,.mode:active{box-shadow:none}
-#camPad button{background:url(ui/skin/round.webp) center/contain no-repeat;border:0;box-shadow:none}
 .dpad button,.dpad button.d,.dpad button.l,.dpad button.r{width:36%;height:36%;background:url(ui/skin/key_up.webp) center/contain no-repeat;filter:none}
 .dpad button.r{background-image:url(ui/skin/key_right.webp)}
 .dpad button.d{background-image:url(ui/skin/key_down.webp)}
@@ -560,7 +551,6 @@ body.coop .joy{left:0;right:auto;width:50%}
 }
 @media (orientation:landscape) and (max-height:560px){#hud .hrow2{flex-wrap:wrap;max-width:100%}}
 /* while a tutorial message is up, the small camera buttons make room for it */
-body:has(#banner:not([hidden])) #camPad{display:none}
 
 /* 5.1: earned awards live inside the result card; the start button of a stage card stays on screen */
 .resawards{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:2px 0 4px}
@@ -572,7 +562,6 @@ body:has(#banner:not([hidden])) #camPad{display:none}
 @media (max-width:360px){[data-a="netGoogle"]{font-size:17px!important;white-space:nowrap}}
 @media (orientation:landscape) and (max-height:560px){.resawards{max-height:56px;overflow-y:auto}}
 .hs .act{margin:4px 0 8px}
-@media (orientation:portrait){#camPad{opacity:.75}}
 
 /* 5.2: quick match, emotes, lucky spin */
 .netcard .netbtn+.netbtn{margin-top:8px}
@@ -689,3 +678,45 @@ body.lowtime #app::after{content:"";box-shadow:inset 0 0 60px 14px rgba(255,50,6
 }
 @media (orientation:landscape) and (max-height:460px){.herop .seg~.hbody p{display:none}.herop .seg~.hbody h2{font-size:15px}.herop .seg~.hbody .act{margin:1px 0}.herop .seg~.hbody .act .btn{min-height:28px}.herop .seg~.hbody .hrow{margin-top:2px!important}}
 @media (orientation:landscape) and (max-height:460px){.herop .seg~.hbody .pow{padding:1px 2px;font-size:10px}.herop .seg~.hbody .pow .btn,.herop .seg~.hbody .pmax{min-height:20px;line-height:20px;padding-top:0;padding-bottom:0}.herop .seg~.hbody .hcard{width:58px;font-size:10px;padding:2px}.herop .seg~.hbody .hcard .av{width:22px;height:22px;margin-bottom:0}}
+
+/* header: counters on the left, the four view buttons on the right (nothing sits on the arena) */
+.hrow3{display:flex;align-items:flex-start;gap:6px;margin-top:4px}
+#row3 #status{flex:1;min-width:0;display:flex;flex-wrap:wrap;margin-top:0}
+#camPad{flex:none;display:flex;gap:6px;pointer-events:auto}
+#camPad button{width:34px;height:34px;padding:0;border:0;background:none;box-shadow:none}
+#camPad button img.ic{width:100%;height:100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}
+#camPad button:active{transform:translateY(2px) scale(.94)}
+body.coop #camPad,body.nocam #camPad{display:none}
+body:has(#banner:not([hidden])) #camPad{visibility:hidden}
+.hbtns .ib{background:none;border:0;box-shadow:none;padding:0}
+.hbtns .ib img.ic{width:100%;height:100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}
+/* hero power buttons */
+:root{--sk:var(--cs)}
+.bombBtn,.skill{--k:calc(var(--cs) * var(--bs,1))}
+@media (orientation:landscape) and (max-height:560px){.bombBtn,.skill{--k:calc(var(--cs) * var(--bs,1) * .854)}}
+.skill{position:absolute;width:calc(62px * var(--k));height:calc(62px * var(--k));padding:0;border:0;background:none;border-radius:50%;pointer-events:auto;touch-action:none}
+.skill img{width:100%;height:100%;display:block;pointer-events:none}
+.skill i{position:absolute;left:6%;top:3%;width:88%;height:88%;border-radius:50%;background:conic-gradient(rgba(6,10,28,.72) calc(var(--p,0) * 1turn),transparent 0);pointer-events:none}
+.skill b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(22px * var(--k));color:#fff;text-shadow:0 2px 3px #000,0 0 6px #000;pointer-events:none}
+.skill small{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:800;line-height:1;color:#fff;background:rgba(12,18,48,.86);border-radius:8px;padding:2px 6px;pointer-events:none}
+.skill.ready{filter:drop-shadow(0 0 7px rgba(255,236,130,.95))}
+.skill.on{transform:translateY(3px) scale(.94)}
+#touch .skill.s0{right:calc(var(--sar) + 18px + 96px * var(--k));bottom:calc(var(--sab) + 26px + 46px * var(--k))}
+#touch .skill.s1{right:calc(var(--sar) + 18px + 32px * var(--k));bottom:calc(var(--sab) + 26px + 104px * var(--k))}
+body.left #touch .skill.s0{right:auto;left:calc(var(--sal) + 18px + 96px * var(--k))}
+body.left #touch .skill.s1{right:auto;left:calc(var(--sal) + 18px + 32px * var(--k))}
+body.coop .skill{width:48px;height:48px}
+body.coop .skill b{font-size:17px}
+body.coop #touch .skill,body.coop #touch2 .skill{bottom:calc(var(--sab) + 28px + var(--cp) + var(--cb))}
+body.coop #touch .skill.s0{left:calc(var(--sal) + 10px);right:auto}
+body.coop #touch .skill.s1{left:calc(var(--sal) + 66px);right:auto}
+body.coop #touch2 .skill.s0{right:calc(var(--sar) + 10px);left:auto}
+body.coop #touch2 .skill.s1{right:calc(var(--sar) + 66px);left:auto}
+#touch2 .skill{opacity:var(--ba,1)}
+.skchips{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:2px}
+.skchip{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.15;text-align:left}
+.skchip img{width:28px;height:28px;flex:none}.skchip b,.skchip small{display:block}.skchip small{opacity:.8;font-size:9.5px}
+.herop .pas{margin:2px 0 0}
+@media (orientation:landscape) and (max-height:460px){.skchip small,.herop .pas{display:none}.skchip img{width:18px;height:18px}.skchips{margin-top:0}}
+@media (orientation:landscape) and (max-height:460px){.herop .skchips{gap:2px 8px}.herop .skchip{font-size:10px}.screen.hs>.glass.herop{gap:0}.herop .hbody h2{font-size:15px}.herop .powers{gap:2px}}
+@media (orientation:landscape) and (max-height:460px){.herop .skchips{flex-wrap:nowrap}.herop .skchip img{width:16px;height:16px}.screen.hs>.glass.herop{padding-top:2px;padding-bottom:2px}.herop .act{margin:1px 0}}

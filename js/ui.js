@@ -2,7 +2,7 @@
 import * as juice from './juice.js';
 import { svg } from './icons.js';
 import { t, getLang } from './i18n.js';
-import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice, powerBonus, BOOSTS } from './config.js';
+import { WORLDS, STAGES, NS, HEROES, TINTS, AURAS, RARITY, ENEMY_TYPES, BOSSES, ITEMS, ACHIEVEMENTS, DAILY_MISSIONS, DAILY_REWARDS, DAILY_MODS, TIPS, VERSION, POWERS, powerDots, powerPrice, powerBonus, BOOSTS, SKILLS } from './config.js';
 import { S, persist, totalStars, rollDaily, streakStatus, cleanName, fetchTop, dayKey } from './storage.js';
 import { } from './stages.js';
 import { tierReached, claimable, TIERS } from './season.js';
@@ -14,6 +14,8 @@ const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padSt
 const MISSION_ICON = { clear: 'skull', timed: 'clock', coins: 'coin', survive: 'heart', defend: 'tower', survival: 'flame', battle: 'modes' };
 const stageMission = s => s.boss ? 'm_boss' : 'm_' + s.mission;
 
+/* the power buttons a hero gets, with their pictures */
+const skillChips = h => `<div class="skchips">${h.skills.map(id => { const k = SKILLS[id]; return `<span class="skchip" title="${esc(k.desc)}"><img src="ui/pw/${id}.webp" alt=""><span><b>${k.name}</b><small>${k.desc}</small></span></span>`; }).join('')}</div>${h.passive ? `<p class="mut small pas">${esc(h.passive)}</p>` : ''}`;
 export const UI = {
   app: null, stack: [], cur: null, curName: '', hudKey: '', hudSlow: 0,
 
@@ -109,12 +111,23 @@ export const UI = {
         const pre = hum.length > 1 ? '<span class="chip s">P' + (h.human + 1) + '</span>' : '';
         s += pre + '<span class="chip s">' + svg('bomb') + h.maxB + '</span><span class="chip s">' + svg('flame') + h.range + '</span><span class="chip s">' + svg('bolt') + Math.round((h.spd - 3.7) / 0.5) + '</span>';
         if (h.sh > 0) s += '<span class="chip s">' + svg('shield') + h.sh + '</span>';
-        if (h.kick) s += '<span class="chip s">' + svg('boot') + '</span>';
+        if (h.kick || h.kickT > 0) s += '<span class="chip s">' + svg('boot') + '</span>';
         for (const [k, key, bad] of [['R', 'remote'], ['P', 'pierce'], ['G', 'ghost'], ['M', 'magnet'], ['T', 'throwT'], ['Q', 'lineT'], ['X', 'slow', 1], ['V', 'rev', 1], ['U', 'shortf', 1]]) if (h[key] > 0) s += '<span class="chip s ' + (bad ? 'bad' : 't') + '">' + svg(ITEMS[k].icon) + Math.ceil(h[key]) + '</span>';
         if (hum.length === 1 && h.alive === false) s += '';
       }
       const key = c + '|' + s; let moved = false;
       if (key !== UI.hudKey) { UI.hudKey = key; $('chips').innerHTML = c; $('status').innerHTML = s; moved = true; }
+      // power buttons: picture, name and the cooldown sweep
+      for (let i = 0; i < 2; i++) {
+        const h = hum[i];
+        for (let k = 0; k < 2; k++) {
+          const el = $('sk' + i + k), id = h && h.pw && h.pw[k], S = id && SKILLS[id];
+          el.hidden = !S; if (!S) continue;
+          if (el.dataset.id !== id) { el.dataset.id = id; el.querySelector('img').src = 'ui/pw/' + id + '.webp'; el.querySelector('small').textContent = S.name; el.setAttribute('aria-label', S.name); }
+          const left = h.alive ? h['cd' + k] : S.cd, f = Math.min(1, left / S.cd);
+          el.querySelector('i').style.setProperty('--p', f.toFixed(3)); el.querySelector('b').textContent = left > 0 ? Math.ceil(left) : ''; el.classList.toggle('ready', left <= 0);
+        }
+      }
       // boss bar
       const b = g.ps.find(q => q.boss && q.alive);
       if ($('bossBar').hidden === !!b) { $('bossBar').hidden = !b; moved = true; } if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = Math.max(0, b.hp / b.hpMax * 100) + '%'; }
@@ -130,7 +143,7 @@ export const UI = {
         clearTimeout(UI.hintT); if (!warn) UI.hintT = setTimeout(() => hint.classList.add('gone'), 4500); }
     },
     setSound(muted) { $('bSnd').innerHTML = svg(muted ? 'mute' : 'sound'); },
-    height() { if ($('hud').hidden) return 0; const boss = innerHeight > innerWidth && !$('bossBar').hidden; return Math.ceil($(boss ? 'bossBar' : 'status').getBoundingClientRect().bottom); } // the hint fades out, so it does not reserve room
+    height() { if ($('hud').hidden) return 0; const boss = innerHeight > innerWidth && !$('bossBar').hidden; return Math.ceil($(boss ? 'bossBar' : 'row3').getBoundingClientRect().bottom); } // the hint fades out, so it does not reserve room
   },
 
   banner(text, opts = {}) {
@@ -270,7 +283,7 @@ function heroPanel(p, shop) {
     if (owned) act = equipped ? `<button class="btn dis grow">${svg('check')} ${t('equipped')}</button>` : `<button class="btn pri grow" data-a="equip">${t('equip')}</button>`;
     else if (h.unlock.t === 'coins') act = `<button class="btn gold grow ${S().coins >= h.unlock.n ? '' : 'dis'}" data-a="buyHero">${svg('coin')} ${t('buy')} ${h.unlock.n}</button>`;
     else act = `<button class="btn dis grow">${svg('lock')} ${esc(unlockText(h))}</button>`;
-    body = `<div class="hbody"><div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2><p class="mut small">${esc(h.passive)}</p></div>${slots}</div><div class="row act">${act}</div>${powerRows(h, owned)}<div class="hrow" style="margin-top:10px">${cards}</div></div>`;
+    body = `<div class="hbody"><div class="row"><div class="grow"><h2 style="margin:0">${esc(h.name)} <span class="small rar-${h.rar}">${RARITY[h.rar].name}</span></h2>${skillChips(h)}</div>${slots}</div><div class="row act">${act}</div>${powerRows(h, owned)}<div class="hrow" style="margin-top:10px">${cards}</div></div>`;
   } else if (tab === 'boost') {
     body = `<p class="mut small bnote">${L('Used once when a Campaign or Co-op stage starts.', 'Campaign ya Co-op stage shuru hote hi aik dafa istemal hota hai.')}</p><div class="boosts">` + BOOSTS.map(b => { const n = S().boost[b.id] || 0, on = !S().boostOff[b.id]; return `<div class="card boost"><span class="bic" style="background:${b.color}">${svg(b.icon)}</span><span class="grow"><b>${b.name}</b><small>${b.desc} · <em>x${n}</em></small></span><span class="bbtns"><button class="btn gold sm ${S().coins >= b.price ? '' : 'dis'}" data-a="buyBoost" data-id="${b.id}">${svg('coin')}${b.price}</button>${n ? `<button class="btn sm ${on ? 'pri' : ''}" data-a="togBoost" data-id="${b.id}" aria-pressed="${on}">${on ? L('ON', 'ON') : L('OFF', 'OFF')}</button>` : ''}</span></div>`; }).join('') + '</div>';
   } else {
@@ -322,8 +335,8 @@ R.guide = (p) => {
   const pair = (a, b) => `<b>${a}</b> ${b}`;
   const ITEM_RM = { B: 'Ek waqt mein aik bomb zyada', F: 'Dhamaka 1 khana lamba', S: 'Tez daur', H: 'Ek chot se bachata hai', K: 'Bomb ko laat maro', R: 'Bomb button dobara dabao to phate', P: 'Dhamaka eenton ke paar jata hai', N: 'Dushmanon par bomb barste hain', Z: 'Dushman 5 second jam jate hain', G: 'Eenton ke andar se guzro', M: 'Cheezen khud khinch aati hain', L: '1 zindagi zyada', C: '10 coins', X: 'Buri cheez: raftaar kam', V: 'Buri cheez: controls ulte', T: 'Apne bomb par dobara bomb dabao, deewar ke paar phenko', Q: 'Do baar dabao, bombon ki line', D: 'Aik nakal chhor do, dushman us ke peeche jayein', U: 'Buri cheez: bomb 1 second mein phatta hai' };
   const BOOST_RM = { life: '1 zindagi zyada', shield: '1 chot se bachao', bomb: '1 bomb zyada', range: 'Dhamaka 1 khana lamba', speed: 'Tez daur', remote: '20 second remote bomb', magnet: '30 second cheezen khud khinchein' };
-  const SKILL_RM = [[/fly over sand and poison, and kick/, 'Ret aur zeher ke upar urta hai, bomb ko laat marta hai'], [/kick bombs/, 'Bomb ko laat maar sakta hai'], [/immune to lava/, 'Lava se nuqsan nahi'], [/ignores sand/, 'Ret aur zeher ka asar nahi'], [/slides on ice/, 'Barf par phisalta nahi'], [/remote bombs/, 'Shuru ke 12 second remote bomb'], [/Flies over/, 'Ret aur zeher ke upar urta hai'], [/No special/, 'Koi khaas skill nahi']];
-  const skill = h => rm ? (SKILL_RM.find(x => x[0].test(h.passive)) || [0, h.passive])[1] : h.passive.replace(/: make it stronger with power dots/, '');
+  const SKILL_RM = [[/Flies over sand and poison, kicks/, 'Ret aur zeher ke upar urta hai, bomb ko laat marta hai'], [/kick bombs/, 'Hamesha bomb ko laat maar sakta hai'], [/Immune to lava/, 'Lava se nuqsan nahi'], [/Ignores sand/, 'Ret aur zeher ka asar nahi'], [/slides on ice/, 'Barf par phisalta nahi'], [/Remote bombs/, 'Shuru ke 12 second remote bomb'], [/Flies over/, 'Ret aur zeher ke upar urta hai']];
+  const skill = h => h.skills.map(id => SKILLS[id][rm ? 'rm' : 'name']).join(' + ') + (h.passive ? ', ' + (rm ? (SKILL_RM.find(x => x[0].test(h.passive)) || [0, h.passive])[1] : h.passive) : '');
   const how = h => h.unlock.t === 'free' ? g('free', 'free') : h.unlock.t === 'coins' ? h.unlock.n + ' coins' : unlockText(h);
   const FOE_RM = { chaser: 'Peecha karta hai. Seedhi gali mein bomb rakho.', trapper: 'Bohat bomb girata hai. Seedhi line se bacho.', coward: 'Bhagta hai, chhune se nuqsan nahi. Kone mein gher lo.', bomber: 'Bomb rakhta hai. Us ke bomb ke baad maro.', flyer: 'Eenton ke upar urta hai. Gali mein aaye to udao.', charger: 'Seedha jhapatta marta hai, deewar se takra kar ruk jata hai.' };
   return topbar(g('Game guide', 'Game guide')) + `<div class="scroll guide"><div class="seg"><button class="${rm ? 'on' : ''}" data-a="guideLang" data-l="rm">Roman Urdu</button><button class="${rm ? '' : 'on'}" data-a="guideLang" data-l="en">English</button></div>`
@@ -342,6 +355,7 @@ R.guide = (p) => {
       g('Speed = faster. Bombs = more at once. Range = longer blast. Shield = takes a hit. Fuse = bomb goes off sooner. Coins = earn more.', 'Speed = tez. Bombs = zyada bomb. Range = lamba dhamaka. Shield = chot se bachao. Fuse = bomb jaldi phate. Coins = zyada kamai.'),
       g('Online matches use base power, so they stay fair.', 'Online match mein asal power chalti hai, taake muqabla barabar ho.')])
     + card(g('Boosters (Shop)', 'Boosters (Shop)'), [g('Buy them with coins. Each switched-on booster is used once when a Campaign or Co-op stage starts.', 'Coins se khareedein. Jo booster ON ho woh Campaign ya Co-op stage shuru hote hi aik dafa lagta hai.'), ...BOOSTS.map(b => pair(b.name + ':', rm ? BOOST_RM[b.id] : b.desc))])
+    + card(g('Hero powers', 'Hero ki taqatein'), [g('Every hero has one or two buttons beside the bomb. After use, the button counts down before it works again.', 'Har hero ke bomb ke saath aik ya do button hain. Istemal ke baad ginti khatam hone par dobara chalte hain.'), ...Object.values(SKILLS).map(k => pair(k[rm ? 'rm' : 'name'] + ':', (rm ? k.rmDesc : k.desc) + ' <span class="mut">(' + k.cd + 's)</span>'))])
     + card('Heroes', HEROES.map(h => pair(h.name + ':', skill(h) + ' <span class="mut">(' + how(h) + ')</span>')))
     + card(g('Enemies', 'Dushman'), Object.entries(ENEMY_TYPES).map(([k, e]) => pair(e.name + ':', rm ? FOE_RM[k] || e.weak : e.weak)))
     + '</div>';
