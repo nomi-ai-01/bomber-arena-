@@ -369,6 +369,7 @@ function set(change) { const r = O.room; if (!r || !r.host) return; change(r); s
 
 export async function open() {
   if (O.room) { UI.screen('lobby'); return; }
+  if (navigator.onLine === false) { UI.toast(L('Online play needs internet. Other modes work offline.', 'Online khelne ke liye internet chahiye. Baaki modes bina internet chalte hain.'), 'bad'); return; }
   UI.screen('online');
   if (!O.user) await busy(loadUser);
   joinPending();

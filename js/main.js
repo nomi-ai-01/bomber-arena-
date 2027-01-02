@@ -16,7 +16,7 @@ import { svg } from './icons.js';
 import { openShared } from './extras.js';
 import { online, init as initOnline } from './online.js';
 import { addXp, eventInfo, eventState, EVENT_REWARD, EVENT_XP } from './season.js';
-import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, modelFiles, allModelNames, BOSSES, upgradedHero, BOOSTS, BOOST_MODES, applyBoost } from './config.js';
+import { STAGES, NS, WORLDS, HEROES, TINTS, AURAS, ITEMS, DAILY_REWARDS, DAILY_MISSIONS, DAILY_MODS, ENEMY_TYPES, VERSION, BOSSES, upgradedHero, BOOSTS, BOOST_MODES, applyBoost } from './config.js';
 
 const S = store.S;
 const $ = id => document.getElementById(id);
@@ -523,16 +523,22 @@ const app = {
   skipTutorial,
   canInstall: () => !!main.installEvt,
   install() { if (main.installEvt) { main.installEvt.prompt(); main.installEvt = null; } },
-  async offline() {
-    UI.toast(t('loading'), '', 'download');
-    try {
-      const c = await caches.open('bomber-models-1'); let bad = 0;
-      for (const n of allModelNames()) for (const u of modelFiles(n)) { try { await c.add(u); } catch (e) { bad++; } }
-      UI.toast(t(bad ? 'offlineFail' : 'offlineOk'), bad ? 'bad' : 'good', 'check');
-    } catch (e) { UI.toast(t('offlineFail'), 'bad'); }
+  offline() {
+    if (!('serviceWorker' in navigator)) { UI.toast(t('offlineFail'), 'bad'); return; }
+    UI.toast(t('loading'), '', 'download'); fillAsked = true; fillOffline();
   }
 };
 
+/* save the whole game on the phone so it plays without internet */
+let fillAsked = false;
+const fillOffline = () => { if (navigator.onLine !== false) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('FILL')); else if (fillAsked) { fillAsked = false; UI.toast(t('offlineFail'), 'bad'); } };
+function onFill(e) {
+  const m = e.data; if (!m || m.type !== 'fill' || !m.end) return;
+  let seen = false; try { seen = localStorage.getItem('ba-offline') === VERSION; if (!m.failed) localStorage.setItem('ba-offline', VERSION); } catch (x) { /* private window */ }
+  if (fillAsked) UI.toast(t(m.failed ? 'offlineFail' : 'offlineOk'), m.failed ? 'bad' : 'good', 'check');
+  else if (!m.failed && !seen && main.state === 'menu') UI.toast(t('offlineOk'), 'good', 'check');
+  fillAsked = false;
+}
 function pause() {
   if (main.state !== 'play' || main.paused) return;
   if (main.run && main.run.online) { online.askLeave(); return; }
@@ -625,6 +631,9 @@ async function boot() {
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { upd.textContent = t('update'); upd.hidden = false; upd.onclick = () => location.reload(); } });
+    navigator.serviceWorker.addEventListener('message', onFill);
+    const auto = () => { if (!(navigator.connection && navigator.connection.saveData)) fillOffline(); };
+    navigator.serviceWorker.ready.then(() => setTimeout(auto, 2500)); addEventListener('online', auto);
     navigator.serviceWorker.register('sw.js').then(r => setInterval(() => r.update().catch(() => {}), 30 * 60 * 1000)).catch(() => {});
   }
   main.state = 'menu';

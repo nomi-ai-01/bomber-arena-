@@ -320,6 +320,7 @@ export class Renderer3D {
       } else loader.load('models/' + name + '.glb', g => done(g, true, null, res), undefined, () => res(null));
     });
     this.models.set(name, p);
+    p.then(r => { if (!r) this.models.delete(name); }); // a failed download is tried again next time
     return p;
   }
   preload(names) { return Promise.all([...new Set(names)].map(n => this.loadModel(n))); }
