@@ -37,6 +37,7 @@ function applyCfg() {
   const c = S().cfg, b = document.body;
   setLang(c.lang);
   audio.setVolumes(c.music * c.master, c.sfx * c.master);
+  audio.setTune(c.tune);
   audio.setMuted(!!c.muted);
   b.classList.toggle('cb', !!c.cb); b.classList.toggle('rm', !!c.rm); b.classList.toggle('left', !!c.left);
   b.style.setProperty('--cs', c.ctrlSize);
@@ -113,6 +114,7 @@ async function startRun(run) {
   document.body.classList.toggle('coop', g.mode === 'coop' && !run.online);
   $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop' || !!run.online;
   audio.resumeMusic(); audio.music(trackFor(g));
+  audio.play('begin', g.world.id, S().hero);
   main.state = 'play'; main.last = performance.now(); loaderOff();
   layout(); guardBack();
   const boss = g.ps.find(p => p.type === 'boss');
@@ -149,7 +151,7 @@ addEventListener('orientationchange', () => setTimeout(layout, 200));
 
 function stopGame() { juice.clearBanner(); main.slow = 0;
   clearIntro(); main.low = false; document.body.classList.remove('lowtime');
-  main.state = 'menu'; main.g = null; main.paused = false; input.clear(); input.enabled = false;
+  main.state = 'menu'; walk.at.clear(); main.g = null; main.paused = false; input.clear(); input.enabled = false;
   UI.hud.show(false); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
   main.R.stopGame(); main.fx.clear(); layout();
 }
@@ -167,7 +169,7 @@ function startIntro(boss) {
   main.R.introP = boss;
   $('iname').textContent = boss.name; $('iskip').textContent = getLang() === 'rm' ? 'Chhorne ke liye tap karo' : 'Tap to skip'; $('intro').hidden = false;
   $('touch').style.visibility = $('touch2').style.visibility = 'hidden'; document.body.classList.add('intro');
-  audio.play('boss');
+  audio.play('boss'); if (main.g) audio.play('roar', main.g.world.id);
 }
 function endIntro() {
   if (main.state !== 'intro') return;
@@ -200,24 +202,26 @@ function handleEvents(g) {
       case 'explode': audio.play('explode'); break;
       case 'brick': if (throttle('brick', 60)) audio.play('brick'); break;
       case 'tick': if (throttle('tick', 150)) audio.play('tick'); break;
-      case 'kill': audio.play(e.boss ? 'boss' : 'kill'); if (e.human) { vib(200); flash('hurt'); } else { vib(30); finale(g, e); } break;
+      case 'kill': audio.play(e.boss ? 'bossdie' : e.human ? 'die' : 'kill'); if (e.human) { vib(200); flash('hurt'); } else { vib(30); finale(g, e); } break;
       case 'shield': audio.play('shield'); if (e.human) { vib(90); flash('guard'); } main.R.flashAt(e.x, e.y); break;
-      case 'bosshit': audio.play('hit'); main.R.flashAt(e.x, e.y); break;
-      case 'core': audio.play('hit'); break;
+      case 'bosshit': audio.play('bosshit'); main.R.flashAt(e.x, e.y); break;
+      case 'core': audio.play('core'); break;
       case 'item': if (e.human && main.R.hop) main.R.hop(e.x, e.y); if (e.it === 'C') { audio.play('coin'); if (e.human) coinsFrom(g, e.x, e.y); } else audio.play('pick', e.it); if (e.human) vib(15); break;
       case 'door': audio.play('door'); flash('gold'); break;
       case 'alarm': audio.play('alarm'); break;
       case 'tele_in': audio.play('tele'); break;
-      case 'power': audio.play(e.id === 'leap' ? 'tele' : e.id === 'shield' ? 'shield' : 'pick'); main.R.flashAt(e.x, e.y); if (e.id === 'leap' && main.R.hop) main.R.hop(e.x, e.y); vib(20); break;
+      case 'power': audio.play('skill', e.id); main.R.flashAt(e.x, e.y); if (e.id === 'leap' && main.R.hop) main.R.hop(e.x, e.y); vib(20); break;
       case 'freeze': audio.play('freeze'); flash('ice'); break;
       case 'rain': audio.play('rain'); break;
       case 'beam': audio.play('beam'); break;
-      case 'boss_attack': audio.play('boss'); break;
+      case 'boss_attack': audio.play('roar', g.world.id); break;
       case 'dizzy': audio.play('dizzy'); break;
       case 'kick': audio.play('kick'); break;
       case 'gate': if (throttle('gate', 250)) audio.play('gate'); break;
       case 'wave': audio.play('wave'); break;
-      case 'spawn': break;
+      case 'spawn': if (throttle('spawn', 250)) audio.play('spawn'); break;
+      case 'lob': if (throttle('lob', 120)) audio.play('lob'); break;
+      case 'shrink': if (throttle('shrink', 200)) audio.play('shrink'); break;
       case 'win': flash('gold'); break;
       case 'combo': juice.combo(e.n); audio.play('combo', e.n); if (main.R.punchNow && !S().cfg.rm) main.R.punchNow(); vib(40); break;
       default: break;
@@ -226,6 +230,15 @@ function handleEvents(g) {
   g.events.length = 0;
 }
 
+/* soft footsteps under the players and the odd bird, wave or owl of the world */
+const walk = { at: new Map(), step: 0, amb: 3 };
+function liveSounds(g, dt) {
+  let moving = false;
+  for (const p of g.ps) { if (p.human < 0 || !p.alive) continue; const was = walk.at.get(p); if (was && Math.hypot(p.cx - was[0], p.cy - was[1]) > 0.012) moving = true; walk.at.set(p, [p.cx, p.cy]); }
+  walk.step -= dt; walk.amb -= dt;
+  if (moving && walk.step <= 0) { walk.step = 0.29; audio.play('step', g.world.id); }
+  if (walk.amb <= 0) { walk.amb = 5 + Math.random() * 6; audio.play('ambient', g.world.id); }
+}
 const trackFor = g => g.def && g.def.boss ? 'boss' : g.world.music;
 /* keep the phone screen on while playing (only where the browser supports it) */
 let wake = null, waking = false;
@@ -291,6 +304,7 @@ function frame(now) {
     }
     if (g.livesGain) { if (main.run) main.run.lives += g.livesGain; g.livesGain = 0; }
     handleEvents(g);
+    liveSounds(g, dt);
     main.fx.ambient(g, dt);
     main.fx.update(dt);
     lowTime(g);
@@ -326,7 +340,7 @@ function mergeStats(g, won) {
 function award(coins) {
   if (coins > 0) { S().coins += coins; S().stats.coinsEarned += coins; }
   syncHeroUnlocks();
-  for (const a of store.checkAchievements()) { UI.toast(a.name + '  +' + a.reward, 'gold', 'trophy'); audio.play('star'); }
+  for (const a of store.checkAchievements()) { UI.toast(a.name + '  +' + a.reward, 'gold', 'trophy'); audio.play('achieve'); }
   syncHeroUnlocks(); store.persist(true);
 }
 function syncHeroUnlocks() {
@@ -362,7 +376,7 @@ function offerRevive(g) {
   m.onclick = null; // the choice must be made with one of the two buttons
   $('rvYes').onclick = () => {
     UI.closeModal(); main.run.revived = true; S().coins -= cost; store.persist(true);
-    g.revive(); main.state = 'play'; $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop'; input.enabled = true; main.last = performance.now(); audio.play('shield');
+    g.revive(); main.state = 'play'; $('touch').hidden = false; $('touch2').hidden = g.mode !== 'coop'; input.enabled = true; main.last = performance.now(); audio.play('revive');
   };
   $('rvNo').onclick = declineRevive;
 }
@@ -503,6 +517,8 @@ const app = {
   preview(w) { S().lastWorld = w; showcase(null, null, { shift: 0, hide: true }); audio.music(WORLDS[w].music); },
   onScreen(name) {
     if (main.state !== 'menu') return;
+    // the shop and heroes have their own tune; worlds and map play the world's track (see preview)
+    if (main.musicStarted) { if (name === 'shop' || name === 'heroes') audio.music('shop'); else if (!['worlds', 'map', 'settings'].includes(name)) audio.music('menu'); }
     if (name === 'home') showcase(null, null, { shift: shiftFor(), shiftY: innerHeight > innerWidth ? 0.07 : innerHeight <= 560 ? -0.14 : 0 });
     else if (name !== 'heroes' && name !== 'shop' && name !== 'map') showcase(null, null, { shift: 0, hide: true });
     layout();
@@ -514,8 +530,8 @@ const app = {
   },
   mapPick: (x, y) => main.R && main.R.mapPick ? main.R.mapPick(x, y) : -1,
   afterBuy() { award(0); },
-  claimStreak() { const n = store.claimStreak(); if (n >= 0 && S().streak.claimedDay === store.dayKey()) { const r = DAILY_REWARDS[n]; S().coins += r; S().stats.coinsEarned += r; UI.toast('+' + r, 'gold', 'coin'); audio.play('buy'); award(0); store.persist(true); } },
-  claimMission(id) { const m = DAILY_MISSIONS.find(x => x.id === id), D = S().daily; if (!m || D.claimed[id] || (D.progress[id] || 0) < m.n) return; D.claimed[id] = 1; S().coins += m.reward; S().stats.coinsEarned += m.reward; UI.toast('+' + m.reward, 'gold', 'coin'); audio.play('buy'); award(0); },
+  claimStreak() { const n = store.claimStreak(); if (n >= 0 && S().streak.claimedDay === store.dayKey()) { const r = DAILY_REWARDS[n]; S().coins += r; S().stats.coinsEarned += r; UI.toast('+' + r, 'gold', 'coin'); audio.play('claim'); award(0); store.persist(true); } },
+  claimMission(id) { const m = DAILY_MISSIONS.find(x => x.id === id), D = S().daily; if (!m || D.claimed[id] || (D.progress[id] || 0) < m.n) return; D.claimed[id] = 1; S().coins += m.reward; S().stats.coinsEarned += m.reward; UI.toast('+' + m.reward, 'gold', 'coin'); audio.play('claim'); award(0); },
   exportCode: () => store.exportCode(),
   importCode(c) { const ok = store.importCode(c); if (ok) { applyCfg(); } return ok; },
   resetCfg() { store.resetCfg(); applyCfg(); layout(); },

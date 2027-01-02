@@ -23,7 +23,14 @@ export const UI = {
     this.app = app; this.root = $('screens');
     $('bPause').innerHTML = svg('pause'); $('bCam').innerHTML = svg('camera'); $('bSnd').innerHTML = svg('sound'); $('bombBtn').innerHTML = svg('bomb'); $('bombBtn2').innerHTML = svg('bomb');
     $('bZin').innerHTML = svg('plus'); $('bZout').innerHTML = svg('minus'); $('bView').innerHTML = svg('target'); $('bCtrl').innerHTML = svg('gamepad');
-    document.body.addEventListener('click', e => { if (e.target.closest('.btn, .ib, .sq, .card, .hcard, .stg, .wtab, .seg button, .mode')) sfx('click'); }, true);
+    // every kind of tap has its own sound; buying, equipping and claiming play theirs where they happen
+    document.body.addEventListener('click', e => {
+      const el = e.target.closest('.btn, .ib, .sq, .card, .hcard, .stg, .wtab, .stab, .tgl, .seg button, .mode'); if (!el) return;
+      const a = el.dataset.a || '';
+      if (/^(equip|equipItem|buyHero|buyItem|buyBoost|power|claimStreak|claimM)$/.test(a)) return;
+      if (a === 'pick' && el.dataset.h) sfx('voice', el.dataset.h);
+      else sfx(a === 'back' ? 'back' : /^(tab|stab|rtab|slot|world)$/.test(a) || el.matches('.wtab') ? 'tab' : /^(tgl|togBoost|muteT|segv)$/.test(a) ? 'toggle' : a === 'play' ? 'start' : /^(closeM|confirmNo|nameNo)$/.test(a) ? 'close' : 'click');
+    }, true);
   },
 
   /* ---------- screen stack ---------- */
@@ -56,7 +63,7 @@ export const UI = {
 
   /* ---------- modal / toast ---------- */
   modal(html, center = false) {
-    const m = $('modal'); m.className = center ? 'center' : ''; m.innerHTML = '<div class="sheet">' + html + '</div>'; m.hidden = false;
+    const m = $('modal'); m.className = center ? 'center' : ''; m.innerHTML = '<div class="sheet">' + html + '</div>'; if (m.hidden) sfx('open'); m.hidden = false;
     m.onclick = e => { if (e.target === m) this.closeModal(); const a = e.target.closest('[data-a]'); if (a && A[a.dataset.a]) A[a.dataset.a](a, this.curParams, e); };
     m.oninput = e => { const a = e.target.closest('[data-i]'); if (a && A[a.dataset.i]) A[a.dataset.i](a, this.curParams, e); };
     return m;
@@ -370,7 +377,7 @@ R.settings = (p) => {
   const TABS = [['audio', 'sound', L('Sound', 'Awaaz')], ['graphics', 'star', L('Graphics', 'Graphics')], ['camera', 'camera', L('Camera', 'Camera')], ['controls', 'gamepad', L('Controls', 'Controls')], ['game', 'bomb', L('Game', 'Game')], ['more', 'settings', L('More', 'Mazeed')]];
   let body = '';
   if (tab === 'audio') body = sec('sound', L('Sound', 'Awaaz'),
-    `<div class="set"><label>${L('All sound', 'Sari awaaz')}</label><button class="tgl ${c.muted ? '' : 'on'}" data-a="muteT" aria-label="sound"></button></div>` + rg('master', L('Master volume', 'Kul awaaz'), 0, 100) + rg('music', t('music'), 0, 100) + rg('sfx', t('sfx'), 0, 100) + tg('vib', t('vibration')));
+    `<div class="set"><label>${L('All sound', 'Sari awaaz')}</label><button class="tgl ${c.muted ? '' : 'on'}" data-a="muteT" aria-label="sound"></button></div>` + rg('master', L('Master volume', 'Kul awaaz'), 0, 100) + rg('music', t('music'), 0, 100) + rg('sfx', t('sfx'), 0, 100) + seg('tune', L('Menu music', 'Menu ka music'), [['menu', 'Adventure'], ['menu2', 'Arcade'], ['menu3', 'Village'], ['menu4', 'Calm']]) + tg('vib', t('vibration')));
   else if (tab === 'graphics') body = sec('star', t('quality'),
     seg('quality', t('quality'), [['auto', t('qAuto')], ['low', t('qLow')], ['medium', t('qMed')], ['high', t('qHigh')]]) + rg('bright', L('Brightness', 'Roshni'), 70, 140) + seg('fxq', L('Effects', 'Effects'), [['low', t('qLow')], ['normal', L('Normal', 'Darmiyana')], ['high', t('qHigh')]]) +
     tg('shadows', L('Shadows', 'Saaye'), L('Needs High graphics', 'High graphics mein')) + tg('scenery', L('Buildings around arena', 'Arena ke gird imaratein')) + tg('weather', L('Weather (snow, dust...)', 'Mausam (barf, dhool...)')))
@@ -445,7 +452,7 @@ const A = {
   mode_survival() { worldPicker('survival'); }, mode_battle() { worldPicker('battle'); },
   world(a, p) { const w = +a.dataset.w; S().lastWorld = w; persist(); UI.screen('worlds', { ...p, world: w }, { replace: true, noPush: true }); },
   stage(a, p) {
-    const i = +a.dataset.i; if (i >= S().unlocked) { UI.toast(t('locked'), 'bad', 'lock'); sfx('error'); return; }
+    const i = +a.dataset.i; if (i >= S().unlocked) { UI.toast(t('locked'), 'bad', 'lock'); sfx('locked'); return; }
     const s = STAGES[i], mode = p.mode || 'campaign', b = S().stages[i] || {};
     const types = [...new Set(s.types)].map(k => { const e = ENEMY_TYPES[k]; return `<div class="etype"><span class="ei" style="background:${e.color}">${svg(e.icon)}</span><span class="grow"><b>${e.name}</b><br><span class="mut small">${t('weak')}: ${e.weak}</span></span></div>`; }).join('');
     const boss = s.boss ? (() => { const B = BOSSES[WORLDS[s.world].id]; return `<div class="etype"><span class="ei" style="background:${B.color}">${svg('crown')}</span><span class="grow"><b>${B.name}</b><br><span class="mut small">${B.hp} HP · ${B.pattern}</span></span></div>`; })() : '';
@@ -456,13 +463,13 @@ const A = {
   tab(a, p) { UI.screen('shop', { ...p, tab: a.dataset.t }, { replace: true, noPush: true }); },
   slot(a, p) { UI.screen('heroes', { slot: +a.dataset.s }, { replace: true, noPush: true }); },
   pick(a, p) { UI.screen(UI.curName, { ...p, sel: a.dataset.h }, { replace: true, noPush: true }); },
-  equip(a, p) { const sel = p.sel || (p.slot ? S().hero2 : S().hero); if (p.slot) S().hero2 = sel; else S().hero = sel; persist(); sfx('buy'); UI.app.equipped(); },
+  equip(a, p) { const sel = p.sel || (p.slot ? S().hero2 : S().hero); if (p.slot) S().hero2 = sel; else S().hero = sel; persist(); sfx('equip'); sfx('voice', sel); UI.app.equipped(); },
   buyHero(a, p) { const h = hero(p.sel || S().hero); if (S().coins < h.unlock.n) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; } S().coins -= h.unlock.n; S().ownHeroes.push(h.id); S().stats.purchases++; persist(true); sfx('buy'); UI.app.cheer(); UI.toast(h.name + ' ' + t('owned'), 'gold', 'check'); UI.app.afterBuy(); UI.refresh(); },
   item(a, p) { const tab = p.tab; keepScroll(() => UI.screen('shop', { ...p, pv: { ...p.pv, [tab]: a.dataset.id } }, { replace: true, noPush: true })); },
   equipItem(a, p) {
     const tint = p.tab === 'tint', id = (p.pv && p.pv[p.tab]) || '';
     if (!(tint ? S().ownTints : S().ownAuras).includes(id)) return;
-    if (tint) S().tint = id; else S().aura = id; persist(true); sfx('buy'); UI.app.equipped();
+    if (tint) S().tint = id; else S().aura = id; persist(true); sfx('equip'); UI.app.equipped();
   },
   buyItem(a, p) {
     const tint = p.tab === 'tint', it = (tint ? TINTS : AURAS).find(x => x.id === (p.pv && p.pv[p.tab])), ol = tint ? S().ownTints : S().ownAuras;
@@ -476,7 +483,7 @@ const A = {
     if ((S().boost[b.id] || 0) >= 99) return;
     S().coins -= b.price; S().boost[b.id] = (S().boost[b.id] || 0) + 1; S().stats.purchases++; persist(true); sfx('buy'); UI.app.afterBuy(); keepScroll(() => UI.refresh());
   },
-  togBoost(a) { const id = a.dataset.id; S().boostOff[id] = !S().boostOff[id]; persist(true); sfx('click'); keepScroll(() => UI.refresh()); },
+  togBoost(a) { const id = a.dataset.id; S().boostOff[id] = !S().boostOff[id]; persist(true); keepScroll(() => UI.refresh()); },
   power(a, p) {
     const h = hero(p.sel || (p.slot ? S().hero2 : S().hero)), pw = POWERS.find(x => x.k === a.dataset.k);
     if (!pw || !own(h.id)) return;
@@ -484,7 +491,7 @@ const A = {
     const price = powerPrice(n);
     if (S().coins < price) { UI.toast(t('notEnough'), 'bad'); sfx('error'); return; }
     S().coins -= price; const u = S().upg[h.id] || (S().upg[h.id] = {}); u[pw.k] = n; S().stats.purchases++;
-    persist(true); sfx('buy'); UI.app.cheer(); UI.app.afterBuy(); keepScroll(() => UI.refresh());
+    persist(true); sfx('upgrade'); UI.app.cheer(); UI.app.afterBuy(); keepScroll(() => UI.refresh());
   },
   playDaily() { UI.app.startMode('daily', {}); },
   claimStreak(a) { const at = coinsAt(a); UI.app.claimStreak(); UI.refresh(); at(); },
@@ -499,7 +506,7 @@ const A = {
   storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com; also the animal heroes), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>. Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com; also the animal heroes), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>, OpenGameArt and Freesound authors (CC0). Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },

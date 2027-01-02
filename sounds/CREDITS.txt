@@ -1,4 +1,5 @@
 All sounds are CC0 (public domain).
-Effects and jingles: Kenney (kenney.nl) - Sci-fi, Interface, Digital, RPG, Impact sounds, Music Jingles.
+Effects and jingles: Kenney (kenney.nl) - Sci-fi, Interface, Digital, RPG, Impact, Casino sounds, Music Jingles;
+animal, magic and nature recordings: CC0 clips from OpenGameArt and Freesound (FSD50K), via the game-sound-effects package.
 Music: Sparklin Labs Superpowers asset packs by Pixel-boy; Juhani Junkala "Retro Game Music Pack";
 boss: "Battle Theme A" by cynicmusic (opengameart.org).
