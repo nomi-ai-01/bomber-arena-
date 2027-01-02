@@ -55,6 +55,8 @@ p{margin:0}
 .btn.big{min-height:62px;font-size:24px;border-radius:20px;padding:0 30px}
 .btn.sm{min-height:36px;font-size:14px;padding:0 12px;border-radius:12px}
 .btn[disabled],.btn.dis{filter:grayscale(.8) brightness(.7);pointer-events:none}
+/* a buy button the player cannot afford yet still answers a tap ("not enough coins") */
+.btn.dis:is([data-a="power"],[data-a="buyBoost"],[data-a="buyItem"],[data-a="buyHero"]){pointer-events:auto}
 .ib{width:42px;height:42px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid var(--line);box-shadow:0 3px 0 rgba(0,0,0,.28);transition:transform .08s}
 .ib:active{transform:translateY(2px) scale(.95)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;font:800 15px var(--fh);background:rgba(10,14,32,.55);border:1px solid var(--line);white-space:nowrap}
@@ -120,7 +122,7 @@ body.rm .logo{animation:none}
 /* ---- heroes ---- */
 .hrow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;touch-action:pan-x}
 .hrow::-webkit-scrollbar{display:none}
-.hcard{flex:none;width:84px;padding:8px 4px;border-radius:16px;text-align:center;background:linear-gradient(180deg,var(--glass2),var(--glass));border:2px solid var(--line);position:relative;font:800 12px var(--fh)}
+.hcard{flex:none;width:84px;padding:8px 2px;letter-spacing:-.2px;border-radius:16px;text-align:center;background:linear-gradient(180deg,var(--glass2),var(--glass));border:2px solid var(--line);position:relative;font:800 12px var(--fh)}
 .hcard .av{width:48px;height:48px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font:900 20px var(--fh);color:#10141f;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .hcard.sel{border-color:var(--acc);transform:translateY(-3px)}
 .hcard.lk .av{filter:grayscale(.45) brightness(.95)}
@@ -261,7 +263,7 @@ body.coop.left .dpad:not(.small){left:calc(var(--sal) + 16px);right:auto}
 .screen.dim.bottom{background:linear-gradient(180deg,rgba(5,8,20,0) 22%,rgba(5,8,20,.62) 55%);justify-content:flex-end}
 .bottom .res{margin:auto auto 0;padding:14px 16px;max-height:68%;overflow-y:auto;touch-action:pan-y}
 .bottom .res h1{font-size:28px}.bottom .res .stat{padding-top:5px;padding-bottom:5px}.bottom .res .btns{margin-top:10px;gap:8px}
-@media(orientation:landscape) and (max-height:560px){.screen.dim.bottom{background:linear-gradient(90deg,rgba(5,8,20,0) 30%,rgba(5,8,20,.65) 60%);justify-content:center;align-items:flex-end}.bottom .res{margin:auto 0;width:min(52%,440px);max-height:100%;padding:8px 14px}.bottom .res h1{font-size:22px}.bottom .res .stat{padding-top:1px;padding-bottom:1px;font-size:13px}.bottom .res .bigstars .ic{width:30px;height:30px}.bottom .res .bigstars{margin:2px 0}.bottom .res .btns{display:flex;margin-top:6px}.bottom .res .btns .btn{flex:1;min-height:40px;padding:6px}}
+@media(orientation:landscape) and (max-height:560px){.screen.dim.bottom{background:linear-gradient(90deg,rgba(5,8,20,0) 30%,rgba(5,8,20,.65) 60%);justify-content:center;align-items:flex-end}.bottom .res{margin:auto 0;width:min(52%,440px);max-height:100%;padding:8px 14px}.bottom .res h1{font-size:22px}.bottom .res .stat{padding-top:1px;padding-bottom:1px;font-size:13px}.bottom .res .bigstars .ic{width:30px;height:30px}.bottom .res .bigstars{margin:2px 0}.bottom .res .btns{display:flex;flex-direction:row;margin-top:6px;position:sticky;bottom:0}.bottom .res .btns .btn{flex:1;min-height:40px;padding:6px}}
 
 /* 3D pictures in the menus */
 .ic3{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(0,0,0,.45));pointer-events:none}
@@ -720,3 +722,4 @@ body.coop #touch2 .skill.s1{right:calc(var(--sar) + 66px);left:auto}
 @media (orientation:landscape) and (max-height:460px){.skchip small,.herop .pas{display:none}.skchip img{width:18px;height:18px}.skchips{margin-top:0}}
 @media (orientation:landscape) and (max-height:460px){.herop .skchips{gap:2px 8px}.herop .skchip{font-size:10px}.screen.hs>.glass.herop{gap:0}.herop .hbody h2{font-size:15px}.herop .powers{gap:2px}}
 @media (orientation:landscape) and (max-height:460px){.herop .skchips{flex-wrap:nowrap}.herop .skchip img{width:16px;height:16px}.screen.hs>.glass.herop{padding-top:2px;padding-bottom:2px}.herop .act{margin:1px 0}}
+@media(orientation:landscape) and (max-height:560px){.screen.hs .herop>.seg{margin-bottom:4px!important}}

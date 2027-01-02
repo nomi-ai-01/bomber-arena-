@@ -326,7 +326,7 @@ R.ranks.post = async (el, p) => {
   const rows = a => a.length ? a.map((x, i) => `<div class="lbrow"><span class="rk r${i}">${i + 1}</span><span class="grow">${esc(x.n)}</span><span class="gold">${x.s}</span></div>`).join('') : `<div class="glass pad" style="text-align:center"><img src="ui/ranks.webp" alt="" style="width:110px;height:110px;object-fit:contain"><p>${L('No scores yet. Play a game to get on the list!', 'Abhi koi score nahi. Game khelo aur list mein aao!')}</p></div>`;
   if (tab === 'local') { const a = (S().lb || []).slice().sort((x, y) => y.s - x.s).slice(0, 10); body.innerHTML = rows(a); return; }
   const a = await fetchTop(tab === 'week'); if (UI.curName !== 'ranks') return;
-  body.innerHTML = a ? rows(a) : '<p class="mut">' + t('onlineSoon') + '</p>';
+  body.innerHTML = a ? rows(a) : '<p class="mut">' + t('onlineSoon') + '</p>' + rows([]);
 };
 const L = (en, rm) => getLang() === 'rm' ? rm : en;
 R.guide = (p) => {
@@ -383,7 +383,7 @@ R.settings = (p) => {
   else if (tab === 'game') body = sec('bomb', L('Game', 'Game'),
     seg('diff', t('difficulty'), [[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Insane']]) + tg('danger', L('Red warning tiles', 'Laal khatre wale tiles')) + tg('badges', L('Power-up name badges', 'Power-up ke nishaan')) + tg('popups', L('Floating score text', 'Score wale lafz')) + tg('hints', L('Mission hints', 'Mission ke ishare')) + tg('tags', L('Off-screen enemy dots', 'Bahar wale dushman ke nishaan')) + tg('story', L('Story talks', 'Kahani')) + act('storyReset', L('Watch the story again', 'Kahani dobara dekho'), svg('refresh')) + tg('autoPause', L('Pause when app is hidden', 'App band ho to ruk jao')) + act('tutorial', L('Play tutorial again', 'Tutorial dobara'), svg('play')));
   else body = sec('info', t('language'), seg('lang', t('language'), [['en', 'English'], ['rm', 'Roman Urdu']]) + tg('cb', t('colorblind')) + tg('rm', t('reduceMotion')))
-    + sec('hero', t('name'), act('setName', esc(S().name) || '-', t('save')) + `<div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>`)
+    + sec('hero', t('name'), act('setName', esc(S().name) || 'Player', L('Change', 'Badlein')) + `<div class="set"><label>${t('saveCode')}</label><button class="btn sm" data-a="exp">${t('export')}</button><button class="btn sm" data-a="imp">${t('import')}</button></div>`)
     + sec('download', 'App', act('offline', t('offline'), svg('download')) + (UI.app.canInstall && UI.app.canInstall() ? act('install', t('install'), svg('plus'), 'pri') : '') + act('resetCfg', L('Default settings', 'Asal settings wapas'), svg('refresh')) + act('resetAll', t('reset'), svg('close'), 'bad') + act('credits', L('Credits', 'Shukriya / credits'), svg('info')))
     + `<p class="mut small" style="text-align:center">Bomber Arena 3D v${VERSION} · <a href="privacy.html" style="color:#8fe3ff">Privacy</a></p>`;
   return topbar(t('settings'), { coins: false }) + '<div class="stabs">' + TABS.map(([k, ic, l]) => `<button class="stab ${k === tab ? 'on' : ''}" data-a="stab" data-t="${k}">${svg(ic)}<span>${l}</span></button>`).join('') + `</div><div class="scroll">${body}</div>`;

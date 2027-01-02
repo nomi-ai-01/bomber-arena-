@@ -1,5 +1,6 @@
 /* Range preview, time-attack ghost, boss phase roar, button layout editor */
 import * as THREE from 'three';
+import { getLang } from './i18n.js';
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } } };
 let g = null, grp, tiles, ghost, rec, best, saved, ac;
 function roar(muted) { // synthesized, so it is our own sound
@@ -53,9 +54,11 @@ export function tick(main, muted) {
 /* ---------- button layout editor ---------- */
 const IDS = ['dpad', 'bombBtn'];
 let edit = null;
+/* the hero power buttons sit around the bomb button, so they travel with it */
+const group = el => el.id === 'bombBtn' ? [el, ...['sk00', 'sk01'].map(i => document.getElementById(i)).filter(Boolean)] : [el];
 function apply() {
   const all = store.get('ba-layout') || {};
-  for (const id of IDS) { const el = document.getElementById(id), o = all[id]; el.style.translate = o ? (o[0] * innerWidth) + 'px ' + (o[1] * innerHeight) + 'px' : ''; }
+  for (const id of IDS) { const el = document.getElementById(id), o = all[id]; const move = o ? (o[0] * innerWidth) + 'px ' + (o[1] * innerHeight) + 'px' : ''; for (const e of group(el)) e.style.translate = move; }
 }
 function stopEdit() {
   edit.abort.abort(); edit.bar.remove(); edit = null;
@@ -66,14 +69,15 @@ function startEdit() {
   const touch = document.getElementById('touch'), abort = new AbortController(), bar = document.createElement('div');
   document.getElementById('screens').style.visibility = 'hidden'; touch.hidden = false; touch.style.zIndex = 90;
   bar.style.cssText = 'position:fixed;z-index:95;top:30%;left:0;right:0;text-align:center';
-  bar.innerHTML = '<p style="color:#fff">Drag the D-pad and bomb button</p><button class="btn pri" id="proDone">Done</button> <button class="btn" id="proReset">Reset</button>';
+  bar.innerHTML = '<p style="color:#fff">' + (getLang() === 'rm' ? 'D-pad aur bomb button ko kheench kar hilayein' : 'Drag the D-pad and bomb button') + '</p><button class="btn pri" id="proDone">' + (getLang() === 'rm' ? 'Ho gaya' : 'Done') + '</button> <button class="btn" id="proReset">Reset</button>';
   document.body.appendChild(bar); edit = { abort, bar };
   let drag = null;
   const on = (ev, fn) => addEventListener(ev, fn, { capture: true, signal: abort.signal });
   on('pointerdown', e => {
     const el = e.target.closest('#dpad, #bombBtn'); if (!el) return;
     e.stopPropagation(); e.preventDefault();
-    const r = el.getBoundingClientRect(), o = (store.get('ba-layout') || {})[el.id] || [0, 0];
+    const boxes = group(el).map(x => x.getBoundingClientRect()).filter(b => b.width);
+    const r = { left: Math.min(...boxes.map(b => b.left)), top: Math.min(...boxes.map(b => b.top)), right: Math.max(...boxes.map(b => b.right)), bottom: Math.max(...boxes.map(b => b.bottom)) }, o = (store.get('ba-layout') || {})[el.id] || [0, 0];
     drag = { el, x: e.clientX, y: e.clientY, o, r };
   });
   on('pointermove', e => {

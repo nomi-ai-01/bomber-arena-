@@ -45,7 +45,7 @@ R.editor = () => {
   <div class="seg" style="margin-bottom:8px"><button class="${L.m === 'clear' ? 'on' : ''}" data-a="edMission" data-m="clear">${t('edKill')}</button><button class="${L.m === 'coins' ? 'on' : ''}" data-a="edMission" data-m="coins">${t('edCollect')}</button></div>
   <div class="wtabs">${worlds}</div>
   <div class="btns3"><button class="btn pri" data-a="edTest">${svg('play')} ${t('play')}</button><button class="btn" data-a="edSave">${svg('check')} ${t('save')}</button><button class="btn" data-a="edShare">${svg('share')} ${t('share')}</button>
-  <button class="btn" data-a="edMine">${svg('list')} ${t('edMine')}</button><button class="btn" data-a="edImport">${svg('download')} ${t('import')}</button><button class="btn bad" data-a="edClear">${svg('close')} ${t('reset')}</button></div></div>`;
+  <button class="btn" data-a="edMine">${svg('list')} ${t('edMine')}</button><button class="btn" data-a="edImport">${svg('download')} ${t('import')}</button><button class="btn bad" data-a="edClear">${svg('close')} ${t('edClearBtn')}</button></div></div>`;
 };
 R.editor.post = el => {
   const cv = el.querySelector('#board');
