@@ -1,6 +1,6 @@
 /* Bomber Arena 3D - static game data (no DOM, safe to import from Node tests) */
 
-export const VERSION = '6.7.0';
+export const VERSION = '6.8.0';
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 
 /* ---------------- worlds ---------------- */
@@ -193,7 +193,7 @@ export const BOOSTS = [
   { id: 'remote', name: 'Remote', icon: 'remote', color: '#ff4f9a', price: 140, desc: 'Remote bombs 20s' },
   { id: 'magnet', name: 'Magnet', icon: 'magnet', color: '#ff8a5a', price: 60, desc: 'Pulls items 30s' }
 ];
-/* which game modes boosters work in (ranked and online games stay equal for everyone) */
+/* which offline modes boosters work in (ranked modes stay equal for everyone; online.js handles online matches) */
 export const BOOST_MODES = ['campaign', 'coop'];
 export function applyBoost(p, id) {
   if (id === 'shield') p.sh += 1;

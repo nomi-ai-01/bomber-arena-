@@ -7,7 +7,7 @@ import { S, persist, cleanName, weekKey } from './storage.js';
 import { getLang } from './i18n.js';
 import { input } from './input.js';
 import { svg } from './icons.js';
-import { STAGES, WORLDS, HEROES, TINTS, AURAS, ENEMY_TYPES, VERSION } from './config.js';
+import { STAGES, WORLDS, HEROES, TINTS, AURAS, ENEMY_TYPES, VERSION, POWERS, upgradedHero, BOOSTS, applyBoost } from './config.js';
 
 const L = (en, rm) => (getLang() === 'rm' ? rm : en);
 const $ = id => document.getElementById(id);
@@ -47,8 +47,10 @@ async function loadUser() {
   O.user = user; O.profile = profile; // only signed in once the database answered too
   S().name = profile.name; persist(true);
 }
+/* the boosters this phone has switched on (an extra life means nothing in a match, so it is kept for later) */
+const myBoosts = () => BOOSTS.filter(b => b.id !== 'life' && (S().boost[b.id] || 0) > 0 && !S().boostOff[b.id]).map(b => b.id);
 function me(isHost, at) {
-  return { uid: O.user.id, name: O.profile.name, hero: S().hero, tint: S().tint, aura: S().aura, host: !!isHost, at, v: VERSION };
+  return { uid: O.user.id, name: O.profile.name, hero: S().hero, tint: S().tint, aura: S().aura, upg: S().upg[S().hero] || {}, boost: myBoosts(), host: !!isHost, at, v: VERSION };
 }
 
 /* ---------- screens ---------- */
@@ -151,11 +153,13 @@ async function leaveRoom(silent) {
 /* ---------- a match ---------- */
 const spec = m => {
   const h = HEROES.find(x => x.id === m.hero) || HEROES[0], tint = TINTS.find(x => x.id === m.tint), aura = AURAS.find(x => x.id === m.aura);
-  return { hero: h, tint: tint && tint.color, aura: aura && aura.color };
+  // the power dots the player bought count online too (cleaned, since they come from another phone)
+  const upg = {}; for (const p of POWERS) upg[p.k] = Math.floor(Number(m.upg && m.upg[p.k])) || 0;
+  return { hero: upgradedHero(h, upg), tint: tint && tint.color, aura: aura && aura.color };
 };
 function matchConfig(r) {
   const people = r.kind === 'coop' ? r.members.slice(0, 2) : r.members;
-  const cfg = { mode: r.kind, online: true, humans: people.length, salt: Math.floor(Math.random() * 90000) + 1, diff: S().cfg.diff, heroes: people.map(spec), names: people.map(p => p.name), stage: r.stage, world: r.kind === 'coop' ? STAGES[r.stage].world : r.world };
+  const cfg = { mode: r.kind, online: true, humans: people.length, salt: Math.floor(Math.random() * 90000) + 1, diff: S().cfg.diff, heroes: people.map(spec), boosts: people.map(p => BOOSTS.map(b => b.id).filter(id => id !== 'life' && Array.isArray(p.boost) && p.boost.includes(id))), names: people.map(p => p.name), stage: r.stage, world: r.kind === 'coop' ? STAGES[r.stage].world : r.world };
   if (r.kind === 'battle') {
     const used = new Set(people.map(p => p.hero));
     cfg.rivals = HEROES.filter(h => !used.has(h.id)).sort(() => Math.random() - 0.5).slice(0, 3);
@@ -175,6 +179,7 @@ async function beginMatch(r, info) {
   const g = await app.netStart(cfg, { host: m.host, slot });
   if (O.match !== m || !g) return;
   m.g = g; m.lastSnap = performance.now();
+  useBoosts(r, m, info.cfg.boosts);
   if (m.host) {
     m.mem = newSender(g);
     // the engine reads our own live controls in our slot; the friends' slots are filled from their messages
@@ -183,6 +188,16 @@ async function beginMatch(r, info) {
     checkGo(m);
     setTimeout(() => startNow(m), 9000); // never wait for ever on a slow phone
   } else { g.own = slot; g.held[slot] = input.held[0]; r.ch.send('ready', { uid: O.user.id, id: m.id }); }
+}
+/* the host applies everyone's boosters; each phone pays for its own */
+function useBoosts(r, m, boosts) {
+  if (!boosts) return;
+  if (m.host) boosts.forEach((ids, slot) => { const p = m.g.ps.find(q => q.human === slot); if (p) for (const id of ids) applyBoost(p, id); });
+  const mine = (boosts[m.slot] || []).filter(id => (S().boost[id] || 0) > 0);
+  if (!mine.length) return;
+  for (const id of mine) S().boost[id]--;
+  persist(true); r.ch.track(me(r.host, r.at)); // so the next match sees what is left
+  UI.toast(L('Boosters', 'Boosters') + ': ' + mine.map(id => BOOSTS.find(b => b.id === id).name).join(', '), 'gold', 'check');
 }
 function checkGo(m) { if (Object.keys(m.slots).every(u => m.ready.has(u))) startNow(m); }
 function startNow(m) {
