@@ -1,5 +1,5 @@
 /* Screens added in 3.2: level editor, weekly event, season pass. */
-import { UI, screens as R, actions as A } from './ui.js';
+import { UI, screens as R, actions as A, emblem, claimedTag, meter } from './ui.js';
 import { svg } from './icons.js';
 import { t } from './i18n.js';
 import { S, persist } from './storage.js';
@@ -69,12 +69,12 @@ const check = L => { const p = problem(L); if (p) { UI.toast(t(p), 'bad'); sfx('
 export async function shareLevel(L) {
   const url = location.origin + location.pathname + '?lvl=' + encode(L);
   if (navigator.share) { try { await navigator.share({ title: 'Bomber Arena: ' + L.n, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  UI.modal(`<h2>${t('share')}</h2><textarea class="txtin" id="codebox" readonly>${esc(url)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="copyCode">${t('copy')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true);
+  UI.modal(`${emblem('share')}<h2>${t('share')}</h2><textarea class="txtin" id="codebox" readonly>${esc(url)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="copyCode">${t('copy')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true);
 }
 const myLevels = () => S().levels || (S().levels = []);
 function mineModal() {
   const rows = myLevels().map((L, i) => `<div class="etype"><span class="grow"><b>${esc(L.n)}</b><br><span class="mut small">${WORLDS[L.world].name}</span></span><button class="btn sm pri" data-a="edLoad" data-i="${i}">${t('edOpen')}</button><button class="btn sm bad" data-a="edDel" data-i="${i}" aria-label="delete">${svg('close')}</button></div>`).join('') || `<p class="mut">${t('edNone')}</p>`;
-  UI.modal(`<h2>${t('edMine')}</h2>${rows}<button class="btn" style="width:100%;margin-top:10px" data-a="closeM">${t('back')}</button>`);
+  UI.modal(`${emblem('list')}<h2>${t('edMine')}</h2>${rows}<button class="btn" style="width:100%;margin-top:10px" data-a="closeM">${t('back')}</button>`);
 }
 Object.assign(A, {
   editor() { UI.screen('editor'); },
@@ -93,7 +93,7 @@ Object.assign(A, {
   edMine() { mineModal(); },
   edLoad(a) { S().draft = { ...myLevels()[+a.dataset.i] }; UI.closeModal(); redraw(); },
   edDel(a) { myLevels().splice(+a.dataset.i, 1); persist(true); mineModal(); },
-  edImport() { UI.modal(`<h2>${t('import')}</h2><textarea class="txtin" id="codein" placeholder="BA1..."></textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="edDoImport">${t('import')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
+  edImport() { UI.modal(`${emblem('download')}<h2>${t('import')}</h2><textarea class="txtin" id="codein" placeholder="BA1..."></textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="edDoImport">${t('import')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
   edDoImport() { const L = decode($('codein').value); UI.closeModal(); if (!L) { UI.toast(t('invalid'), 'bad'); return; } S().draft = L; redraw(); UI.toast(t('imported'), 'good'); },
   edClear() { UI.confirm(t('edConfirmClear'), () => { S().draft = blankLevel(); redraw(); }); },
   edPlayShared() { UI.closeModal(); UI.app.startCustom(sanitize(draft())); }
@@ -101,21 +101,21 @@ Object.assign(A, {
 export function openShared(code) {
   const L = decode(code); if (!L) { UI.toast(t('invalid'), 'bad'); return; }
   S().draft = L; persist(); UI.screen('editor');
-  if (!problem(L)) UI.modal(`<h2>${esc(L.n)}</h2><p class="mut">${t('edShared')}</p><div class="row" style="margin-top:14px"><button class="btn pri grow" data-a="edPlayShared">${svg('play')} ${t('play')}</button><button class="btn grow" data-a="closeM">${t('edOpen')}</button></div>`, true);
+  if (!problem(L)) UI.modal(`${emblem('gamepad')}<h2>${esc(L.n)}</h2><p class="mut">${t('edShared')}</p><div class="row" style="margin-top:14px"><button class="btn pri grow" data-a="edPlayShared">${svg('play')} ${t('play')}</button><button class="btn grow" data-a="closeM">${t('edOpen')}</button></div>`, true);
 }
 
 /* ---------- weekly event ---------- */
 R.event = () => {
   const E = eventInfo(), s = eventState(), W = WORLDS[E.world];
   const steps = E.stages.map((i, k) => `<div class="glass ach ${k < s.step || s.done ? 'done' : ''}"><img class="sth sm" src="ui/stage_${i}.webp" alt=""><span class="ai">${svg(k < s.step || s.done ? 'check' : k === s.step ? 'play' : 'lock')}</span><span class="grow"><b>${k + 1}. ${esc(STAGES[i].name)}</b></span></div>`).join('');
-  return bar(t('event')) + `<div class="scroll"><div class="wpic" style="background-image:url(ui/world_${W.id}.webp)"><div><b>${E.mod.name}</b></div></div><div class="glass pad" style="margin-bottom:10px"><p class="mut small">${t('evDesc')}</p><p class="small gold" style="margin-top:6px">${svg('coin')} ${EVENT_REWARD} + ${EVENT_XP} XP · ${t('daysLeft', { n: E.daysLeft })}</p></div>${steps}<button class="btn pri big" style="width:100%" data-a="playEvent">${svg('play')} ${s.done ? t('evAgain') : t('play')}</button></div>`;
+  return bar(t('event')) + `<div class="scroll"><div class="wpic" style="background-image:url(ui/world_${W.id}.webp)"><div><b>${E.mod.name}</b></div></div><div class="glass pad" style="margin-bottom:10px"><p class="mut small">${t('evDesc')}</p><div class="tags"><span class="tag coin">${svg('coin')}<b>${EVENT_REWARD}</b></span><span class="tag off">${svg('bolt')}<b>+${EVENT_XP} XP</b></span><span class="tag off">${svg('clock')}<b>${t('daysLeft', { n: E.daysLeft })}</b></span></div></div>${steps}<button class="btn pri big" style="width:100%" data-a="playEvent">${svg('play')} ${s.done ? t('evAgain') : t('play')}</button></div>`;
 };
 /* ---------- season pass ---------- */
 const rewardName = r => r.coins ? r.coins + ' ' + t('coins') : r.aura ? AURAS.find(x => x.id === r.aura).name + ' (' + t('aura') + ')' : TINTS.find(x => x.id === r.tint).name + ' (' + t('tint') + ')';
 R.season = () => {
   const s = season(), got = tierReached(), into = got >= TIERS.length ? TIER_XP : s.xp % TIER_XP;
-  const rows = TIERS.map((r, i) => `<div class="glass ach ${i < got ? 'done' : ''}"><span class="ai pic ${i < got ? '' : 'dimpic'}"><img src="ui/${s.claimed[i] ? 'awards' : r.coins ? 'daily' : 'shop'}.webp" alt=""></span><span class="grow"><b>${t('tier')} ${i + 1}</b><br><span class="mut small">${rewardName(r)}</span></span>${s.claimed[i] ? '<span class="mut small">' + t('claimed') + '</span>' : i < got ? `<button class="btn gold sm" data-a="claimTier" data-i="${i}">${t('claim')}</button>` : ''}</div>`).join('');
-  return bar(t('season')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2>${t('tier')} ${got}/${TIERS.length}</h2><div class="bar2"><i style="width:${into / TIER_XP * 100}%"></i></div><p class="mut small" style="margin-top:8px">${into}/${TIER_XP} XP · ${t('daysLeft', { n: seasonDaysLeft() })}<br>${t('seasonHow')}</p></div>${rows}</div>`;
+  const rows = TIERS.map((r, i) => { const open = i < got, cl = !!s.claimed[i], pic = r.coins ? '<img class="ic" src="ui/daily.webp" alt="">' : svg(r.aura ? 'flame' : 'gift'); return `<div class="glass ach tier ${open ? 'done' : 'locked'} ${cl ? 'got' : ''}"><span class="ai">${pic}${open ? '' : svg('lock', 'lk')}</span><span class="grow"><small class="tno">${t('tier')} ${i + 1}</small><br><b>${rewardName(r)}</b></span>${cl ? claimedTag() : open ? `<button class="btn gold sm claim" data-a="claimTier" data-i="${i}">${t('claim')}</button>` : '<span class="tag off">' + svg('lock') + '<b>' + (i + 1) * TIER_XP + ' XP</b></span>'}</div>`; }).join('');
+  return bar(t('season')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><div class="hero3d"><img src="ui/season.webp" alt=""><div class="grow"><h2>${t('tier')} ${got}/${TIERS.length}</h2>${meter(into, TIER_XP)}</div></div><p class="mut small" style="margin-top:8px">${t('daysLeft', { n: seasonDaysLeft() })}<br>${t('seasonHow')}</p></div>${rows}</div>`;
 };
 Object.assign(A, {
   event() { UI.screen('event'); },

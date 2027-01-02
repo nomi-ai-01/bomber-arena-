@@ -4,7 +4,7 @@
  * - models, lib, images: cache-first -> instant + offline (the page asks for everything after
  *   each start, see FILL below; Settings > Download for offline does the same and shows the result)
  */
-const V='7.1.0',C='bomber-'+V;
+const V='7.2.0',C='bomber-'+V;
 // models live in their own cache so a code update does not force players to download them again.
 // Change MODELS only when a file inside models/ changes.
 const MODELS='bomber-models-5';

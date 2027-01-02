@@ -59,7 +59,7 @@ const btn = (a, cls, label, icon) => `<button class="btn ${cls} big netbtn" data
 
 screens.online = () => {
   if (!O.user) {
-    return bar('Online') + `<div class="scroll"><div class="card glass netcard"><h3>${L('Sign in to play online', 'Online khelne ke liye login karein')}</h3>
+    return bar('Online') + `<div class="scroll"><div class="card glass netcard"><img class="art3d" src="ui/modes.webp" alt=""><h3>${L('Sign in to play online', 'Online khelne ke liye login karein')}</h3>
       <p class="mut small">${L('Play with friends on their own phones.', 'Doston ke saath apne apne phone par khelein.')}</p>
       ${btn('netGoogle', 'gold', L('Sign in with Google', 'Google se login'), 'globe')}
       ${btn('netGuest', 'pri', L('Play as guest', 'Guest ban kar khelein'), 'hero')}
@@ -296,7 +296,7 @@ export const online = {
       net.saveProfile(O.user.id, p).catch(() => {});
     }
     showEmotes(false); UI.hud.show(false);
-    UI.modal(`<h2>${won ? L('You win!', 'Aap jeet gaye!') : draw ? L('Draw', 'Barabar') : L('You lose', 'Aap haar gaye')}</h2>
+    UI.modal(`<div class="emblem">${svg(won ? 'trophy' : draw ? 'modes' : 'skull')}</div><h2>${won ? L('You win!', 'Aap jeet gaye!') : draw ? L('Draw', 'Barabar') : L('You lose', 'Aap haar gaye')}</h2>
       <p class="mut">${champ && !won && champ !== mine ? esc(champ.name) + ' ' + L('won the match.', 'jeet gaya.') + ' ' : ''}+${coins} ${L('coins', 'sikkay')}${cup ? ' · ' + (cup > 0 ? '+' : '') + cup + ' ' + svg('trophy') : ''}</p>
       <div class="btns"><button class="btn pri big" data-a="netLobby">${L('Back to room', 'Room mein wapas')}</button><button class="btn" data-a="netLeave">${L('Leave', 'Niklein')}</button></div>`, true);
     $('modal').onclick = e => { const a = e.target.closest('[data-a]'); if (a) actions[a.dataset.a](a); };
@@ -318,7 +318,7 @@ Object.assign(actions, {
     busy(async () => {
       const has = O.profile.trophies !== undefined, list = await (has ? net.topPlayers(all ? null : weekKey()) : net.topPlayers(null));
       const rows = list.map((p, i) => `<div class="netrow"><b>${i + 1}. ${esc(p.name)}</b><span class="chip s">${svg('trophy')} ${(all ? p.trophies : p.week_trophies) | 0} · ${p.wins | 0}/${p.games | 0}</span></div>`).join('');
-      UI.modal(`<h2>${L('Top players', 'Behtareen khilari')}</h2><div class="seg netseg"><button class="${all ? '' : 'on'}" data-a="netTop" data-v="week">${L('This week', 'Is hafte')}</button><button class="${all ? 'on' : ''}" data-a="netTop" data-v="all">${L('All time', 'Hamesha')}</button></div>${rows || '<p class="mut">' + L('No matches yet.', 'Abhi koi muqabla nahi hua.') + '</p>'}<div class="btns"><button class="btn pri" data-a="closeM">OK</button></div>`, true);
+      UI.modal(`<div class="emblem">${svg('trophy')}</div><h2>${L('Top players', 'Behtareen khilari')}</h2><div class="seg netseg"><button class="${all ? '' : 'on'}" data-a="netTop" data-v="week">${L('This week', 'Is hafte')}</button><button class="${all ? 'on' : ''}" data-a="netTop" data-v="all">${L('All time', 'Hamesha')}</button></div>${rows || '<p class="mut">' + L('No matches yet.', 'Abhi koi muqabla nahi hua.') + '</p>'}<div class="btns"><button class="btn pri" data-a="closeM">OK</button></div>`, true);
     });
   },
   netQuick() { busy(quickMatch); },

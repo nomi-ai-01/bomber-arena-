@@ -372,7 +372,7 @@ function canRevive(g) {
 function offerRevive(g) {
   const cost = main.run.mode === 'custom' ? 0 : REVIVE_COST;
   main.state = 'revive'; input.enabled = false; input.clear(); UI.banner(''); $('touch').hidden = true; $('touch2').hidden = true;
-  const m = UI.modal('<h2>' + t('reviveQ') + '</h2><p class="mut">' + t('reviveD') + '</p><div class="btns"><button class="btn gold big" id="rvYes">' + svg('heart') + ' ' + t('revive') + (cost ? ' (' + cost + ' ' + t('coins') + ')' : '') + '</button><button class="btn" id="rvNo">' + t('noThanks') + '</button></div>', true);
+  const m = UI.modal('<div class="emblem beat">' + svg('heart') + '</div><h2>' + t('reviveQ') + '</h2><p class="mut">' + t('reviveD') + '</p><div class="btns"><button class="btn gold big" id="rvYes">' + svg('heart') + ' ' + t('revive') + (cost ? ' <span class="cost">' + svg('coin') + cost + '</span>' : '') + '</button><button class="btn" id="rvNo">' + t('noThanks') + '</button></div>', true);
   m.onclick = null; // the choice must be made with one of the two buttons
   $('rvYes').onclick = () => {
     UI.closeModal(); main.run.revived = true; S().coins -= cost; store.persist(true);

@@ -78,16 +78,19 @@ export const UI = {
   pumpToasts() {
     const box = $('toasts');
     while (this.tq.length && box.children.length < ($('hud').hidden && $('modal').hidden ? 2 : 1)) {
-      const { msg, kind, icon } = this.tq.shift(), d = document.createElement('div'); d.className = 'toast ' + kind; d.innerHTML = (icon ? svg(icon) : '') + '<span>' + esc(msg) + '</span>';
+      const { msg, kind, icon } = this.tq.shift(), d = document.createElement('div'); d.className = 'toast ' + (kind || 'info');
+      const pr = /^(.*?)\s*\+(\d+)$/.exec(msg), ic = icon || { good: 'check', bad: 'close', gold: 'gift' }[kind] || 'info';
+      const head = ic === 'trophy' ? L('Achievement!', 'Kamyabi!') : kind === 'gold' && ic !== 'check' ? L('Reward!', 'Inaam!') : kind === 'bad' ? L('Oops!', 'Ruko!') : kind === 'good' || ic === 'check' ? L('Done!', 'Ho gaya!') : L('Notice', 'Khabar');
+      d.innerHTML = '<span class="tico">' + svg(ic) + '</span><span class="ttx"><small>' + head + '</small><b>' + esc(pr ? pr[1] || L('Coins added', 'Coins mil gaye') : msg) + '</b></span>' + (pr ? '<span class="tpay">' + svg('coin') + '<b>+' + pr[2] + '</b></span>' : '');
       box.appendChild(d); setTimeout(() => { d.remove(); this.pumpToasts(); }, this.tq.length ? 2000 : 3100);
     }
   },
   confirm(msg, onYes) {
-    this.modal('<h2>' + esc(msg) + '</h2><div class="row" style="margin-top:14px"><button class="btn bad grow" data-a="confirmYes">' + t('yes') + '</button><button class="btn grow" data-a="confirmNo">' + t('no') + '</button></div>', true);
+    this.modal(emblem('info') + '<h2>' + esc(msg) + '</h2><div class="row" style="margin-top:14px"><button class="btn bad grow" data-a="confirmYes">' + t('yes') + '</button><button class="btn grow" data-a="confirmNo">' + t('no') + '</button></div>', true);
     this._yes = onYes;
   },
   askName(cb) {
-    this.modal('<h2>' + t('yourName') + '</h2><p class="mut small" style="margin-bottom:10px">A-Z, 0-9, max 12</p><input id="nmi" class="txtin" maxlength="12" autocomplete="off" value="' + esc(S().name) + '" placeholder="Player"><div class="row" style="margin-top:14px"><button class="btn pri grow" data-a="nameOk">' + t('save') + '</button><button class="btn grow" data-a="nameNo">' + t('skip') + '</button></div>', true);
+    this.modal(emblem('hero') + '<h2>' + t('yourName') + '</h2><p class="mut small" style="margin-bottom:10px">A-Z, 0-9, max 12</p><input id="nmi" class="txtin" maxlength="12" autocomplete="off" value="' + esc(S().name) + '" placeholder="Player"><div class="row" style="margin-top:14px"><button class="btn pri grow" data-a="nameOk">' + t('save') + '</button><button class="btn grow" data-a="nameNo">' + t('skip') + '</button></div>', true);
     this._nameCb = cb; setTimeout(() => { const i = $('nmi'); if (i) { i.focus(); i.onkeydown = e => { if (e.key === 'Enter') A.nameOk(); }; } }, 60);
   },
 
@@ -311,18 +314,27 @@ function heroPost(el, p) {
   const hr = el.querySelector('.hrow'); const on = el.querySelector('.hcard.sel'); if (on && hr) hr.scrollLeft = on.offsetLeft - 120;
 }
 
+/* shared 3D pieces: a big icon medal, a "claimed" plate and a thick progress bar */
+export const emblem = icon => '<div class="emblem">' + svg(icon) + '</div>';
+export const claimedTag = () => '<span class="tag ok">' + svg('check') + '<b>' + t('claimed') + '</b></span>';
+export const meter = (v, n) => '<div class="pb"><i style="width:' + Math.round(Math.min(1, v / n) * 100) + '%"></i><em>' + Math.min(v, n) + ' / ' + n + '</em></div>';
+export const reward = n => '<span class="tag coin">' + svg('coin') + '<b>' + n + '</b></span>';
+const MIS_ICON = { bricks: 'boom', kills: 'skull', items: 'gift', wins: 'trophy', plays: 'gamepad', coins: 'coin' };
+const ACH_ICON = { wins: 'trophy', bricks: 'boom', kills: 'skull', maxCombo: 'flame', bossWins: 'crown', items: 'gift', coinsEarned: 'coin', stars: 'star', noHit: 'shield', speedStars: 'bolt', dailyWins: 'daily', bestStreak: 'medal', waveBest: 'tower', battleWins: 'modes', coopWins: 'heroes', teleUses: 'refresh', purchases: 'cart' };
+
 R.daily = () => {
   rollDaily(); const D = S().daily, info = dailyInfo(), st = streakStatus(), W = WORLDS[info.world];
-  const days = DAILY_REWARDS.map((r, i) => `<div class="day ${i === st.count % 7 ? 'cur' : ''} ${i < st.count % 7 ? 'done' : ''}">${i === st.count % 7 && st.canClaim ? t('today') : 'D' + (i + 1)}<img src="ui/daily.webp" alt="">${r}</div>`).join('');
-  const ms = D.missions.map(id => { const m = DAILY_MISSIONS.find(x => x.id === id), pr = Math.min(m.n, D.progress[id] || 0), done = pr >= m.n, cl = D.claimed[id]; return `<div class="glass ach ${done ? 'done' : ''}"><span class="ai">${svg(done ? 'check' : 'target')}</span><span class="grow"><b>${t('m_' + 'x') && m.name.replace('{n}', m.n)}</b><div class="pb"><i style="width:${pr / m.n * 100}%"></i></div></span>${cl ? '<span class="mut small">' + t('claimed') + '</span>' : done ? `<button class="btn gold sm" data-a="claimM" data-id="${id}">+${m.reward}</button>` : `<span class="small gold">${svg('coin')}${m.reward}</span>`}</div>`; }).join('');
+  const k = !st.canClaim && st.count && st.count % 7 === 0 ? 7 : st.count % 7;
+  const days = DAILY_REWARDS.map((r, i) => { const done = i < k, cur = i === k; return `<div class="day ${cur ? 'cur' : ''} ${done ? 'done' : ''} ${i === 6 ? 'last' : ''}"><small>${cur && st.canClaim ? t('today') : L('Day', 'Din') + ' ' + (i + 1)}</small><span class="dpic">${i === 6 ? svg('gift') : i > 2 ? '<img src="ui/daily.webp" alt="">' : svg('coin')}${done ? svg('check', 'dok') : ''}</span><b>+${r}</b></div>`; }).join('');
+  const ms = D.missions.map(id => { const m = DAILY_MISSIONS.find(x => x.id === id), pr = Math.min(m.n, D.progress[id] || 0), done = pr >= m.n, cl = D.claimed[id]; return `<div class="glass ach ${done ? 'done' : ''} ${cl ? 'got' : ''}"><span class="ai">${svg(MIS_ICON[m.id] || 'target')}</span><span class="grow"><b>${m.name.replace('{n}', m.n)}</b>${meter(pr, m.n)}</span>${cl ? claimedTag() : done ? `<button class="btn gold sm claim" data-a="claimM" data-id="${id}">${svg('coin')} +${m.reward}</button>` : reward(m.reward)}</div>`; }).join('');
   return topbar(t('daily')) + `<div class="scroll"><div class="glass pad" style="margin-bottom:10px"><h2>${t('dailyChallenge')}</h2><p><b style="color:${W.accent}">${W.name}</b> · ${esc(info.mod.name)}</p><p class="mut small">${esc(info.mod.desc)}</p><div class="row" style="margin-top:10px"><button class="btn pri grow" data-a="playDaily">${svg('play')} ${t('play')}</button></div>${D.done ? '<p class="small gold" style="margin-top:6px">' + svg('check') + ' ' + t('cleared') + '</p>' : ''}</div>
-  <div class="glass pad" style="margin-bottom:10px"><h2>${svg('gift')} ${t('streak')}: ${st.count}</h2><div class="days">${days}</div><button class="btn gold ${st.canClaim ? '' : 'dis'}" style="width:100%;margin-top:10px" data-a="claimStreak">${st.canClaim ? t('claim') + ' +' + DAILY_REWARDS[st.count % 7] : t('claimed')}</button></div>
-  <div class="glass pad" style="margin-bottom:10px"><h2>${svg('target')} ${L('Lucky spin', 'Qismat ka chakkar')}</h2><p class="mut small">${L('One free spin every day.', 'Rozana ek muft chakkar.')}</p><button class="btn pri ${S().spinDay === dayKey() ? 'dis' : ''}" style="width:100%;margin-top:8px" data-a="spin">${S().spinDay === dayKey() ? L('Come back tomorrow', 'Kal phir aayein') : L('Spin', 'Ghumayein')}</button></div>
+  <div class="glass pad" style="margin-bottom:10px"><h2>${svg('gift')} ${t('streak')}: ${st.count}</h2><div class="days">${days}</div>${st.canClaim ? `<button class="btn gold big claim" style="width:100%;margin-top:10px" data-a="claimStreak">${svg('gift')} ${t('claim')} +${DAILY_REWARDS[st.count % 7]}</button>` : `<div class="claimbar">${svg('check')}<span><b>${t('claimed')}</b><small>${L('Come back tomorrow for', 'Kal aayein aur lein')} +${DAILY_REWARDS[st.count % 7]}</small></span>${svg('gift')}</div>`}</div>
+  <div class="glass pad" style="margin-bottom:10px"><h2>${svg('target')} ${L('Lucky spin', 'Qismat ka chakkar')}</h2><p class="mut small">${L('One free spin every day.', 'Rozana ek muft chakkar.')}</p>${S().spinDay === dayKey() ? `<div class="claimbar wait">${svg('clock')}<span><b>${L('Done for today', 'Aaj ho gaya')}</b><small>${L('Come back tomorrow', 'Kal phir aayein')}</small></span>${svg('gift')}</div>` : `<button class="btn pri big claim" style="width:100%;margin-top:8px" data-a="spin">${svg('refresh')} ${L('Spin', 'Ghumayein')}</button>`}</div>
   <h2>${t('dailyMissions')}</h2>${ms}</div>`;
 };
 R.awards = () => {
   const stats = { ...S().stats, stars: totalStars() }, done = ACHIEVEMENTS.filter(a => S().ach[a.id]).length;
-  return topbar(t('achievements') + ' ' + done + '/' + ACHIEVEMENTS.length) + '<div class="scroll">' + ACHIEVEMENTS.map(a => { const v = Math.min(a.n, stats[a.key] || 0), d = !!S().ach[a.id]; return `<div class="glass ach ${d ? 'done' : ''}"><span class="ai pic"><img src="ui/${d ? 'awards' : 'shop'}.webp" alt=""></span><span class="grow"><b>${esc(a.name)}</b><br><span class="mut small">${esc(a.desc)}</span><div class="pb"><i style="width:${v / a.n * 100}%"></i></div></span><span class="small gold">${svg('coin')}${a.reward}</span></div>`; }).join('') + '</div>';
+  return topbar(t('achievements')) + `<div class="scroll"><div class="glass pad hero3d"><img src="ui/awards.webp" alt=""><div class="grow"><h2>${done} / ${ACHIEVEMENTS.length}</h2>${meter(done, ACHIEVEMENTS.length)}</div></div>` + ACHIEVEMENTS.map(a => { const v = Math.min(a.n, stats[a.key] || 0), d = !!S().ach[a.id]; return `<div class="glass ach ${d ? 'done got' : 'locked'}"><span class="ai">${svg(ACH_ICON[a.key] || 'medal')}${d ? '' : svg('lock', 'lk')}</span><span class="grow"><b>${esc(a.name)}</b><br><span class="mut small">${esc(a.desc)}</span>${d ? '' : meter(v, a.n)}</span>${d ? '<span class="tag ok col">' + svg('medal') + '<b>+' + a.reward + '</b></span>' : reward(a.reward)}</div>`; }).join('') + '</div>';
 };
 R.ranks = (p) => {
   const tab = p.tab || 'local';
@@ -330,7 +342,8 @@ R.ranks = (p) => {
 };
 R.ranks.post = async (el, p) => {
   const body = el.querySelector('#lbbody'), tab = p.tab || 'local';
-  const rows = a => a.length ? a.map((x, i) => `<div class="lbrow"><span class="rk r${i}">${i + 1}</span><span class="grow">${esc(x.n)}</span><span class="gold">${x.s}</span></div>`).join('') : `<div class="glass pad" style="text-align:center"><img src="ui/ranks.webp" alt="" style="width:110px;height:110px;object-fit:contain"><p>${L('No scores yet. Play a game to get on the list!', 'Abhi koi score nahi. Game khelo aur list mein aao!')}</p></div>`;
+  const top = (x, i) => x ? `<div class="pod p${i}">${svg(i ? 'medal' : 'crown')}<b>${esc(x.n)}</b><span>${svg('star')}${x.s}</span><i>${i + 1}</i></div>` : '<div></div>';
+  const rows = a => a.length ? `<div class="podium">${top(a[1], 1)}${top(a[0], 0)}${top(a[2], 2)}</div>` + a.slice(3).map((x, i) => `<div class="lbrow"><span class="rk">${i + 4}</span><span class="grow">${esc(x.n)}</span><span class="gold">${svg('star')} ${x.s}</span></div>`).join('') : `<div class="glass pad" style="text-align:center"><img src="ui/ranks.webp" alt="" style="width:110px;height:110px;object-fit:contain"><p>${L('No scores yet. Play a game to get on the list!', 'Abhi koi score nahi. Game khelo aur list mein aao!')}</p></div>`;
   if (tab === 'local') { const a = (S().lb || []).slice().sort((x, y) => y.s - x.s).slice(0, 10); body.innerHTML = rows(a); return; }
   const a = await fetchTop(tab === 'week'); if (UI.curName !== 'ranks') return;
   body.innerHTML = a ? rows(a) : '<p class="mut">' + t('onlineSoon') + '</p>' + rows([]);
@@ -400,9 +413,10 @@ R.pause.cls = 'dim center';
 R.result = (r) => {
   const win = r.result === 'win';
   const title = r.title || (win ? t('victory') : r.result === 'draw' ? t('draw') : r.gameOver ? t('gameOver') : t('defeat'));
-  const rows = (r.rows || []).map(([k, v]) => `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>`).join('');
+  const ri = { [t('time')]: 'clock', [t('kills')]: 'skull', [t('score')]: 'star', [t('lives')]: 'heart', [t('coins')]: 'coin', XP: 'bolt', [t('bossRush')]: 'crown', [t('wavesReached')]: 'flame' };
+  const rows = (r.rows || []).map(([k, v]) => `<div class="stat">${svg(ri[k] || 'info')}<span class="mut">${k}</span><span>${v}</span></div>`).join('');
   const stars = r.stars != null ? `<div class="bigstars">${[0, 1, 2].map(i => svg('star', i < r.stars ? 'on' : '').replace('class="ic', `style="animation-delay:${0.4 + i * 0.35}s" class="ic`)).join('')}</div>` : '';
-  return `<div class="res glass"><h1 style="color:${win ? 'var(--gold)' : 'var(--bad)'}">${esc(title)}</h1>${r.sub ? '<p class="mut">' + esc(r.sub) + '</p>' : ''}${stars}${(r.awards || []).length ? '<div class="resawards">' + r.awards.slice(0, 4).map(a => '<span class="chip gold">' + (a.icon ? svg(a.icon) : '') + ' ' + esc(a.msg) + '</span>').join('') + (r.awards.length > 4 ? '<span class="chip gold">+' + (r.awards.length - 4) + '</span>' : '') + '</div>' : ''}${rows}<div class="stat"><span class="mut">${t('coins')}</span><span class="gold">${svg('coin')} <b id="coinCount">0</b></span></div><div class="btns">${(r.buttons || []).map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}">${b.icon ? svg(b.icon) : ''} ${b.label}</button>`).join('')}</div></div>`;
+  return `<div class="res glass"><h1 style="color:${win ? 'var(--gold)' : 'var(--bad)'}">${esc(title)}</h1>${r.sub ? '<p class="mut">' + esc(r.sub) + '</p>' : ''}${stars}${(r.awards || []).length ? '<div class="resawards">' + r.awards.slice(0, 4).map(a => '<span class="chip gold">' + (a.icon ? svg(a.icon) : '') + ' ' + esc(a.msg) + '</span>').join('') + (r.awards.length > 4 ? '<span class="chip gold">+' + (r.awards.length - 4) + '</span>' : '') + '</div>' : ''}<div class="stats">${rows}<div class="stat purse">${svg('coin')}<span class="mut">${t('coins')}</span><span class="gold">+<b id="coinCount">0</b></span></div></div><div class="btns">${(r.buttons || []).map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}">${b.icon ? svg(b.icon) : ''} ${b.label}</button>`).join('')}</div></div>`;
 };
 R.result.cls = 'dim bottom';
 R.result.post = (el, r) => {
@@ -430,7 +444,7 @@ const A = {
     S().spinDay = dayKey(); S().coins += win; S().stats.coinsEarned += win; persist(true);
     UI.refresh();
     const still = S().cfg.rm;
-    UI.modal(`<h2>${L('Lucky spin', 'Qismat ka chakkar')}</h2><div class="wheelbox"><i class="wpin"></i><div class="wheel" id="wheel">${SPIN.map((x, k) => `<span style="transform:rotate(${k * 45 + 22.5}deg)"><b>${x[0]}</b></span>`).join('')}</div></div><p class="wres" id="wres">&nbsp;</p><button class="btn pri big" style="width:100%" data-a="closeM">OK</button>`, true);
+    UI.modal(`${emblem('gift')}<h2>${L('Lucky spin', 'Qismat ka chakkar')}</h2><div class="wheelbox"><i class="wpin"></i><div class="wheel" id="wheel">${SPIN.map((x, k) => `<span style="transform:rotate(${k * 45 + 22.5}deg)"><b>${x[0]}</b></span>`).join('')}</div></div><p class="wres" id="wres">&nbsp;</p><button class="btn pri big" style="width:100%" data-a="closeM">OK</button>`, true);
     const turn = 360 * (still ? 0 : 5) - (i * 45 + 22.5);
     const done = () => { const el = $('wres'); if (el && !el.dataset.won) { el.dataset.won = 1; el.textContent = L('You won ', 'Aap ne jeete ') + win + ' ' + t('coins') + '!'; sfx('buy'); if (!still) { const r = el.getBoundingClientRect(); juice.coinFly(r.left + r.width / 2, r.top + r.height / 2, document.querySelector('.coinchip'), 8); } } };
     requestAnimationFrame(() => requestAnimationFrame(() => { const w = $('wheel'); if (w) w.style.transform = 'rotate(' + turn + 'deg)'; }));
@@ -506,13 +520,13 @@ const A = {
   storyReset() { S().seen = {}; persist(true); UI.toast(L('The story will play again', 'Kahani phir se chalegi'), 'good', 'check'); },
   tutorial() { S().tutorialDone = false; persist(true); UI.toast(L('Tutorial starts on stage 1', 'Tutorial stage 1 par chalega'), 'good', 'check'); },
   resetCfg() { UI.confirm(L('Restore default settings?', 'Asal settings wapas karein?'), () => { UI.app.resetCfg(); UI.refresh(); }); },
-  credits() { UI.modal(`<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com; also the animal heroes), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>, OpenGameArt and Freesound authors (CC0). Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
+  credits() { UI.modal(`${emblem('info')}<h2>Credits</h2><p class="small">3D models: <b>KayKit</b> (Kay Lousberg, kaylousberg.com), <b>Quaternius</b> (quaternius.com; also the animal heroes), <b>Kenney</b> (kenney.nl). CC0.<br>Sounds: <b>Kenney</b>, OpenGameArt and Freesound authors (CC0). Music: <b>Pixel-boy</b> (Sparklin Labs), <b>Juhani Junkala</b>, <b>cynicmusic</b>. CC0.<br>Icons: original, made for Bomber Arena. 3D letters: <b>Helvetiker</b> font (see lib/fonts/LICENSE).<br>3D engine: three.js (MIT).</p><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="closeM">OK</button></div>`, true); },
   setName() { UI.askName(n => { if (n) { S().name = n; persist(true); } UI.refresh(); }); },
   nameOk() { const n = cleanName(($('nmi') || {}).value) || 'Player'; UI.closeModal(); if (UI._nameCb) UI._nameCb(n); },
   nameNo() { UI.closeModal(); if (UI._nameCb) UI._nameCb(null); },
-  exp() { const code = UI.app.exportCode(); UI.modal(`<h2>${t('saveCode')}</h2><textarea class="txtin" readonly id="codebox">${esc(code)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="copyCode">${t('copied').replace('!', '')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
+  exp() { const code = UI.app.exportCode(); UI.modal(`${emblem('share')}<h2>${t('saveCode')}</h2><textarea class="txtin" readonly id="codebox">${esc(code)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="copyCode">${t('copied').replace('!', '')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
   copyCode() { const b = $('codebox'); b.select(); try { navigator.clipboard.writeText(b.value); } catch (e) { document.execCommand('copy'); } UI.toast(t('copied'), 'good'); },
-  imp() { UI.modal(`<h2>${t('saveCode')}</h2><textarea class="txtin" id="codein" placeholder="..."></textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="doImport">${t('import')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
+  imp() { UI.modal(`${emblem('download')}<h2>${t('saveCode')}</h2><textarea class="txtin" id="codein" placeholder="..."></textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-a="doImport">${t('import')}</button><button class="btn grow" data-a="closeM">${t('back')}</button></div>`, true); },
   doImport() { const ok = UI.app.importCode($('codein').value); UI.closeModal(); UI.toast(t(ok ? 'imported' : 'invalid'), ok ? 'good' : 'bad'); if (ok) UI.app.cfgChanged('all'); UI.refresh(); },
   closeM() { UI.closeModal(); },
   offline() { UI.app.offline(); },
@@ -531,6 +545,6 @@ const A = {
 };
 function worldPicker(mode) {
   const chips = WORLDS.map((w, i) => `<button class="btn sm ${worldUnlocked(i) ? '' : 'dis'}" style="margin:3px;border-color:${w.accent}" data-a="pickWorld" data-mode="${mode}" data-w="${i}">${worldUnlocked(i) ? '' : svg('lock')}${w.name}</button>`).join('');
-  UI.modal(`<h2>${t(mode)}</h2><p class="mut small" style="margin-bottom:8px">${t('world')}</p><div class="row wrap">${chips}</div>`);
+  UI.modal(`${emblem('map')}<h2>${t(mode)}</h2><p class="mut small" style="margin-bottom:8px">${t('world')}</p><div class="row wrap">${chips}</div>`);
 }
 export { R as screens, A as actions, TIPS };
