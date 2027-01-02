@@ -722,4 +722,4 @@ body.coop #touch2 .skill.s1{right:calc(var(--sar) + 66px);left:auto}
 @media (orientation:landscape) and (max-height:460px){.skchip small,.herop .pas{display:none}.skchip img{width:18px;height:18px}.skchips{margin-top:0}}
 @media (orientation:landscape) and (max-height:460px){.herop .skchips{gap:2px 8px}.herop .skchip{font-size:10px}.screen.hs>.glass.herop{gap:0}.herop .hbody h2{font-size:15px}.herop .powers{gap:2px}}
 @media (orientation:landscape) and (max-height:460px){.herop .skchips{flex-wrap:nowrap}.herop .skchip img{width:16px;height:16px}.screen.hs>.glass.herop{padding-top:2px;padding-bottom:2px}.herop .act{margin:1px 0}}
-@media(orientation:landscape) and (max-height:560px){.screen.hs .herop>.seg{margin-bottom:4px!important}}
+@media(orientation:landscape) and (max-height:560px){.screen.hs .herop>.seg{margin-bottom:3px!important}}
